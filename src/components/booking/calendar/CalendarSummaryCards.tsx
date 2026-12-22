@@ -94,10 +94,10 @@ export function CalendarSummaryCards({
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
       {/* CARD 1: TODAY'S SCHEDULE */}
-      <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-4 flex items-center justify-between gap-3 hover:border-violet-500/35 transition-colors">
+      <div className="os-panel p-4 flex items-center justify-between gap-3 hover:border-sky-400/35 transition-colors">
         <div className="min-w-0 space-y-1">
           <div className="flex items-center gap-1.5 text-[10px] font-mono-num uppercase tracking-wider text-slate-400">
-            <CalendarDays className="w-3.5 h-3.5 text-violet-400 shrink-0" />
+            <CalendarDays className="w-3.5 h-3.5 text-sky-400 shrink-0" />
             <span>Today&apos;s Schedule</span>
           </div>
           <p className="font-display text-sm sm:text-[15px] font-bold text-slate-50 truncate">
@@ -110,7 +110,7 @@ export function CalendarSummaryCards({
               ? 'Booked Job'
               : 'Booked Jobs'}{' '}
             <span className="text-slate-500 font-normal">·</span>{' '}
-            <span className="font-mono-num text-violet-300">
+            <span className="font-mono-num text-sky-300">
               {todayBookedHours}h
             </span>
           </p>
@@ -140,7 +140,7 @@ export function CalendarSummaryCards({
               count === 0
                 ? 'bg-slate-700/60'
                 : idx % 2 === 0
-                ? 'bg-violet-500'
+                ? 'bg-sky-400'
                 : 'bg-emerald-400';
             return (
               <div
@@ -158,7 +158,7 @@ export function CalendarSummaryCards({
       </div>
 
       {/* CARD 2: TASK PRIORITY */}
-      <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-4 flex items-center justify-between gap-3 hover:border-violet-500/35 transition-colors">
+      <div className="os-panel p-4 flex items-center justify-between gap-3 hover:border-sky-400/35 transition-colors">
         <div className="min-w-0 space-y-1">
           <div className="flex items-center gap-1.5 text-[10px] font-mono-num uppercase tracking-wider text-slate-400">
             <ListChecks className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
@@ -229,10 +229,10 @@ export function CalendarSummaryCards({
       </div>
 
       {/* CARD 3: MEETING / JOB PREP */}
-      <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-4 flex items-center justify-between gap-3 hover:border-violet-500/35 transition-colors">
+      <div className="os-panel p-4 flex items-center justify-between gap-3 hover:border-sky-400/35 transition-colors">
         <div className="min-w-0 space-y-1">
           <div className="flex items-center gap-1.5 text-[10px] font-mono-num uppercase tracking-wider text-slate-400">
-            <Sparkles className="w-3.5 h-3.5 text-violet-400 shrink-0" />
+            <Sparkles className="w-3.5 h-3.5 text-violet-300 shrink-0" />
             <span>{isHQ ? 'Meeting Prep' : 'Job Prep'}</span>
           </div>
           <p className="font-display text-sm sm:text-[15px] font-bold text-slate-50 truncate">
@@ -247,7 +247,7 @@ export function CalendarSummaryCards({
               <button
                 type="button"
                 onClick={() => onNavigate('booking_hub')}
-                className="inline-flex items-center gap-0.5 text-violet-300 hover:text-violet-200 font-medium shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-0.5 text-sky-300 hover:text-sky-200 font-medium shrink-0 cursor-pointer"
               >
                 Open Prep
                 <ArrowUpRight className="w-3 h-3" />
@@ -255,7 +255,7 @@ export function CalendarSummaryCards({
             ) : (
               <Link
                 href={prepHref}
-                className="inline-flex items-center gap-0.5 text-violet-300 hover:text-violet-200 font-medium shrink-0"
+                className="inline-flex items-center gap-0.5 text-sky-300 hover:text-sky-200 font-medium shrink-0"
               >
                 Open Prep
                 <ArrowUpRight className="w-3 h-3" />
@@ -278,7 +278,7 @@ export function CalendarSummaryCards({
                 x2="100%"
                 y2="0%"
               >
-                <stop offset="0%" stopColor="#7C3AED" />
+                <stop offset="0%" stopColor="#38BDF8" />
                 <stop offset="100%" stopColor="#10B981" />
               </linearGradient>
             </defs>
@@ -312,7 +312,7 @@ export function CalendarSummaryCards({
       </div>
 
       {/* CARD 4: TIME-BLOCKING */}
-      <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-4 flex items-center justify-between gap-3 hover:border-violet-500/35 transition-colors">
+      <div className="os-panel p-4 flex items-center justify-between gap-3 hover:border-sky-400/35 transition-colors">
         <div className="min-w-0 space-y-1">
           <div className="flex items-center gap-1.5 text-[10px] font-mono-num uppercase tracking-wider text-slate-400">
             <Clock className="w-3.5 h-3.5 text-emerald-400 shrink-0" />

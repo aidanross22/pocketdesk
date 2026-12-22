@@ -125,7 +125,7 @@ function viewFromPathname(pathname: string, isHQ: boolean): WorkspaceView {
     return 'command_center';
   }
   if (pathname.endsWith('/inbox')) return 'inbox';
-  if (pathname.endsWith('/contacts')) return 'contacts';
+  if (pathname.includes('/contacts')) return 'contacts';
   if (pathname.endsWith('/calendar')) return 'calendar';
   if (pathname.includes('/booking')) return 'booking_hub';
   if (pathname.endsWith('/website')) return 'landing_page';
@@ -837,12 +837,15 @@ export function WorkspaceShell({
   }
 
   return (
-    <div className="min-h-screen bg-[#07080D] text-[#F8FAFC] flex flex-col">
+    <div className="min-h-screen bg-[#07080D] text-[#F8FAFC] flex flex-col relative">
+      {/* Ultra-subtle anti-banding micro-grain behind OS workspace */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 mkt-grain opacity-[0.02]" />
+
       {/* Zero-Setup Magic Link Welcome Pill */}
       {magicWelcomeBusinessName && !magicBannerDismissed && (
-        <div className="bg-gradient-to-r from-violet-600/30 via-indigo-600/25 to-emerald-600/25 border-b border-violet-400/30 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="relative z-10 bg-gradient-to-r from-blue-600/25 via-sky-500/15 to-emerald-500/20 border-b border-sky-400/30 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2 text-slate-100">
-            <Sparkles className="w-4 h-4 text-violet-300 shrink-0" />
+            <Sparkles className="w-4 h-4 text-sky-300 shrink-0" />
             <span>
               <strong>Welcome, {magicWelcomeBusinessName}</strong> — your workspace is configured. Add your first job request or connect Google Workspace in Settings.
             </span>
@@ -851,7 +854,7 @@ export function WorkspaceShell({
             <button
               type="button"
               onClick={handleOpenNewRequestDrawer}
-              className="px-3 py-1 rounded-full bg-violet-600/30 hover:bg-violet-600/45 border border-violet-400/40 text-violet-100 font-semibold inline-flex items-center gap-1 cursor-pointer"
+              className="px-3 py-1 rounded-full bg-blue-600/30 hover:bg-blue-600/45 border border-sky-400/40 text-sky-100 font-semibold inline-flex items-center gap-1 cursor-pointer"
             >
               <Plus className="w-3 h-3" />
               New Job Request
@@ -870,13 +873,13 @@ export function WorkspaceShell({
 
       {/* Founder Viewing-As Client Top Bar (Founder only) */}
       {!isHQ && !magicWelcomeBusinessName && isFounder && (
-        <div className="bg-[#11131D] border-b border-white/10 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="relative z-10 bg-[#11131D]/90 backdrop-blur-xl border-b border-white/10 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2 text-slate-300">
             <span className="w-2 h-2 rounded-full bg-emerald-400" />
             <span>
               Viewing as <strong className="text-white">{tenant.name}</strong> ·
               Plan:{' '}
-              <span className="font-mono-num text-violet-300 uppercase">
+              <span className="font-mono-num text-sky-300 uppercase">
                 {tenant.isSandbox
                   ? 'Internal Sandbox'
                   : tenant.planTier === 'full_os'
@@ -911,7 +914,7 @@ export function WorkspaceShell({
             <button
               type="button"
               onClick={() => router.push('/hq')}
-              className="px-2.5 py-1 rounded-lg bg-violet-600/30 hover:bg-violet-600/50 border border-violet-400/40 text-[11px] font-medium text-violet-100 inline-flex items-center gap-1 cursor-pointer"
+              className="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-[11px] font-medium text-sky-100 inline-flex items-center gap-1 cursor-pointer"
             >
               <ArrowLeft className="w-3 h-3" />
               Back to Founder HQ
@@ -920,10 +923,10 @@ export function WorkspaceShell({
         </div>
       )}
 
-      <div className="flex-1 flex min-h-0">
+      <div className="relative z-10 flex-1 flex min-h-0">
         {/* DESKTOP COLLAPSIBLE SIDEBAR */}
         <aside
-          className={`hidden md:flex flex-col border-r border-white/[0.06] bg-[#090B11]/95 backdrop-blur-xl transition-all duration-200 shrink-0 ${
+          className={`hidden md:flex flex-col border-r border-white/[0.06] bg-[#090B11]/90 backdrop-blur-2xl transition-all duration-200 shrink-0 ${
             sidebarCollapsed ? 'w-[72px]' : 'w-[256px]'
           }`}
         >
@@ -933,13 +936,13 @@ export function WorkspaceShell({
               <button
                 type="button"
                 onClick={() => setSwitcherOpen((v) => !v)}
-                className="w-full rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] hover:border-white/[0.14] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] p-2.5 flex items-center justify-between gap-2 transition-all cursor-pointer"
+                className="w-full rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] hover:border-sky-400/25 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] p-2.5 flex items-center justify-between gap-2 transition-all cursor-pointer"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div
                     className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
                       isHQ
-                        ? 'bg-gradient-to-b from-violet-500 to-violet-700 text-white shadow-[0_0_14px_-2px_rgba(124,58,237,0.65),inset_0_1px_0_0_rgba(255,255,255,0.25)]'
+                        ? 'bg-gradient-to-b from-sky-400/25 to-blue-600/30 border border-sky-400/40 text-white shadow-[0_0_14px_-2px_rgba(56,189,248,0.55),inset_0_1px_0_0_rgba(255,255,255,0.22)]'
                         : tenant.isSandbox
                         ? 'bg-amber-500/15 text-amber-300 border border-amber-400/35 shadow-[0_0_12px_-3px_rgba(245,158,11,0.5)]'
                         : 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 shadow-[0_0_12px_-3px_rgba(16,185,129,0.5)]'
@@ -996,8 +999,8 @@ export function WorkspaceShell({
                   initial={{ opacity: 0, y: -4, scale: 0.98 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -4, scale: 0.98 }}
-                  transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                  className="absolute left-3 right-3 top-full mt-1.5 z-50 rounded-2xl bg-[#131622]/98 backdrop-blur-2xl border border-white/[0.1] p-2 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.85),inset_0_1px_0_0_rgba(255,255,255,0.08)] space-y-1 min-w-[236px]"
+                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                  className="absolute left-3 right-3 top-full mt-1.5 z-50 rounded-2xl bg-[#11131D]/95 backdrop-blur-2xl border border-white/[0.12] p-2 shadow-[0_24px_60px_-14px_rgba(0,0,0,0.88),inset_0_1px_0_0_rgba(255,255,255,0.1)] space-y-1 min-w-[236px]"
                 >
                   <p className="px-2 py-1 text-[10px] uppercase tracking-wider font-semibold text-zinc-500">
                     Switch Workspace
@@ -1014,7 +1017,7 @@ export function WorkspaceShell({
                         }}
                         className={`w-full text-left px-2.5 py-2 rounded-xl text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
                           active
-                            ? 'bg-gradient-to-r from-violet-500/20 to-violet-500/5 border border-violet-500/25 text-white'
+                            ? 'bg-gradient-to-r from-sky-500/20 to-blue-600/5 border border-sky-400/30 text-white'
                             : 'text-zinc-300 hover:bg-white/[0.06] border border-transparent'
                         }`}
                       >
@@ -1023,7 +1026,7 @@ export function WorkspaceShell({
                           {t.isSandbox ? ' [Sandbox]' : ''}
                         </span>
                         {t.id === 'hq' && (
-                          <span className="text-[10px] font-mono-num text-violet-300">
+                          <span className="text-[10px] font-mono-num text-sky-300">
                             HQ
                           </span>
                         )}
@@ -1084,21 +1087,21 @@ export function WorkspaceShell({
                         >
                           {active && (
                             <motion.span
-                              layoutId="pd-sidebar-active-pill"
+                              layoutId="active-sidebar-nav"
                               transition={{
                                 type: 'spring',
                                 stiffness: 460,
                                 damping: 36,
                               }}
-                              className="absolute inset-0 rounded-xl bg-gradient-to-r from-violet-500/15 to-violet-500/5 border border-violet-500/25 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)]"
+                              className="absolute inset-0 rounded-xl bg-gradient-to-r from-sky-500/15 to-blue-600/5 border border-sky-400/25 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)]"
                             >
-                              <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-full bg-violet-400 shadow-[0_0_10px_rgba(167,139,250,0.9)]" />
+                              <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-full bg-sky-400 shadow-[0_0_12px_rgba(56,189,248,0.95)]" />
                             </motion.span>
                           )}
                           <div className="relative flex items-center gap-2.5 min-w-0">
                             <Icon
                               className={`w-4 h-4 shrink-0 transition-colors ${
-                                active ? 'text-violet-300' : 'text-zinc-500'
+                                active ? 'text-sky-300' : 'text-zinc-500'
                               }`}
                             />
                             {!sidebarCollapsed && (
@@ -1114,7 +1117,7 @@ export function WorkspaceShell({
                               )}
                               {typeof item.badge === 'number' &&
                                 item.badge > 0 && (
-                                  <span className="font-mono-num text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-violet-600/90 text-white shadow-[0_0_10px_-2px_rgba(124,58,237,0.8)]">
+                                  <span className="font-mono-num text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-blue-600/95 text-white shadow-[0_0_10px_-2px_rgba(37,99,235,0.85)]">
                                     {item.badge}
                                   </span>
                                 )}
@@ -1146,8 +1149,8 @@ export function WorkspaceShell({
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 6 }}
-                  transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                  className="absolute bottom-full left-2.5 right-2.5 mb-2 rounded-2xl bg-[#131622]/98 backdrop-blur-2xl border border-white/[0.1] p-3.5 shadow-2xl z-50 space-y-2.5 min-w-[220px]"
+                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                  className="absolute bottom-full left-2.5 right-2.5 mb-2 rounded-2xl bg-[#11131D]/95 backdrop-blur-2xl border border-white/[0.12] p-3.5 shadow-[0_24px_50px_-14px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)] z-50 space-y-2.5 min-w-[220px]"
                 >
                   <p className="text-xs font-semibold text-slate-100">
                     Pocket Desk Shortcuts
@@ -1192,9 +1195,9 @@ export function WorkspaceShell({
         </aside>
 
         {/* MAIN CONTENT AREA */}
-        <div className="flex-1 flex flex-col min-w-0 pd-ambient-workspace">
-          {/* De-cluttered Sticky Top Breadcrumb Bar */}
-          <header className="sticky top-0 z-30 h-14 border-b border-white/[0.06] bg-[#07080D]/80 backdrop-blur-xl px-4 sm:px-6 flex items-center justify-between gap-3">
+        <div className="flex-1 flex flex-col min-w-0 os-ambient-wash">
+          {/* Liquid-Glass Sticky Top Breadcrumb Bar */}
+          <header className="sticky top-0 z-30 h-14 mkt-liquid-glass !bg-[#07080D]/80 !border-x-0 !border-t-0 !border-b !border-white/[0.06] !shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_8px_28px_-14px_rgba(0,0,0,0.65)] px-4 sm:px-6 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 min-w-0">
               <a
                 href={buildSiteUrl('/')}
@@ -1472,7 +1475,7 @@ export function WorkspaceShell({
       />
 
       {/* MOBILE THUMB-FRIENDLY 4-ICON BOTTOM NAVIGATION BAR */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-[#0B0D14]/95 backdrop-blur-xl border-t border-white/10 grid grid-cols-4 px-2">
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-[#07080D]/90 backdrop-blur-2xl border-t border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] grid grid-cols-4 px-2">
         {[
           { id: 'command_center' as const, label: 'Home', icon: LayoutDashboard },
           {
@@ -1495,14 +1498,21 @@ export function WorkspaceShell({
               key={item.id}
               type="button"
               onClick={() => setActiveView(item.id)}
-              className={`flex flex-col items-center justify-center gap-1 relative cursor-pointer ${
-                active ? 'text-violet-300' : 'text-slate-400'
+              className={`flex flex-col items-center justify-center gap-1 relative cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 focus-visible:ring-inset rounded-xl ${
+                active ? 'text-sky-300' : 'text-slate-400'
               }`}
             >
+              {active && (
+                <motion.span
+                  layoutId="mobile-bottom-active-bar"
+                  transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                  className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[2px] rounded-full bg-sky-400 shadow-[0_0_10px_rgba(56,189,248,0.8)]"
+                />
+              )}
               <div className="relative">
                 <Icon className="w-5 h-5" />
                 {typeof item.badge === 'number' && item.badge > 0 && (
-                  <span className="absolute -top-1 -right-2 w-4 h-4 rounded-full bg-violet-600 text-[9px] font-mono-num text-white flex items-center justify-center">
+                  <span className="absolute -top-1 -right-2 w-4 h-4 rounded-full bg-blue-600 text-[9px] font-mono-num text-white flex items-center justify-center shadow-[0_0_8px_rgba(37,99,235,0.6)]">
                     {item.badge}
                   </span>
                 )}
@@ -1516,15 +1526,25 @@ export function WorkspaceShell({
       {/* GLOBAL COMMAND PALETTE (Cmd/Ctrl + K) */}
       <AnimatePresence>
         {cmdOpen && (
-          <div className="fixed inset-0 z-[95] bg-black/70 backdrop-blur-sm flex items-start justify-center pt-[12vh] px-4">
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.14 }}
+            className="fixed inset-0 z-[95] bg-black/70 backdrop-blur-md flex items-start justify-center pt-[12vh] px-4"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setCmdOpen(false);
+            }}
+          >
             <motion.div
               initial={{ opacity: 0, scale: 0.96, y: -10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: -10 }}
-              className="w-full max-w-lg rounded-2xl bg-[#11131D] border border-white/15 shadow-2xl overflow-hidden"
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+              className="w-full max-w-lg rounded-2xl bg-[#11131D]/90 backdrop-blur-2xl border border-white/[0.12] shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_28px_80px_-20px_rgba(0,0,0,0.85)] overflow-hidden"
             >
-              <div className="p-3.5 border-b border-white/10 flex items-center gap-2.5">
-                <Command className="w-4 h-4 text-violet-400 shrink-0" />
+              <div className="p-3.5 border-b border-white/[0.08] flex items-center gap-2.5">
+                <Command className="w-4 h-4 text-sky-400 shrink-0" />
                 <input
                   type="text"
                   autoFocus
@@ -1536,7 +1556,7 @@ export function WorkspaceShell({
                 <button
                   type="button"
                   onClick={() => setCmdOpen(false)}
-                  className="text-xs text-slate-400 hover:text-white cursor-pointer"
+                  className="px-1.5 py-0.5 rounded-md bg-white/[0.06] border border-white/[0.08] text-[10px] font-mono-num text-slate-400 hover:text-white cursor-pointer"
                 >
                   ESC
                 </button>
@@ -1551,7 +1571,7 @@ export function WorkspaceShell({
                       setCmdQuery('');
                       item.action();
                     }}
-                    className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-violet-600/20 flex items-center justify-between gap-2 cursor-pointer"
+                    className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-sky-500/15 hover:border-sky-400/20 border border-transparent flex items-center justify-between gap-2 transition-colors cursor-pointer"
                   >
                     <span className="text-xs font-medium text-slate-100">
                       {item.label}
@@ -1563,24 +1583,33 @@ export function WorkspaceShell({
                 ))}
               </div>
             </motion.div>
-          </div>
+          </motion.div>
         )}
       </AnimatePresence>
 
       {/* RIGHT-HAND SLIDE-OVER DRAWERS */}
       <AnimatePresence>
         {activeDrawer && (
-          <div className="fixed inset-0 z-[85] bg-black/60 backdrop-blur-sm flex justify-end">
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.14 }}
+            className="fixed inset-0 z-[85] bg-black/60 backdrop-blur-md flex justify-end"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setActiveDrawer(null);
+            }}
+          >
             <motion.div
               initial={{ x: '100%' }}
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', stiffness: 360, damping: 34 }}
-              className="w-full max-w-md bg-[#11131D] border-l border-white/15 h-full p-6 overflow-y-auto flex flex-col justify-between"
+              className="w-full max-w-md bg-[#11131D]/90 backdrop-blur-2xl border-l border-white/[0.12] shadow-[inset_1px_0_0_rgba(255,255,255,0.08),-24px_0_64px_-20px_rgba(0,0,0,0.8)] h-full p-6 overflow-y-auto flex flex-col justify-between"
             >
               <div>
-                <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-5">
-                  <h3 className="font-display text-lg font-bold text-slate-50">
+                <div className="flex items-center justify-between pb-4 border-b border-white/[0.08] mb-5">
+                  <h3 className="font-display text-lg font-bold tracking-tight text-slate-50">
                     {activeDrawer === 'new_account' && 'Provision Account / Prospect'}
                     {activeDrawer === 'new_request' &&
                       (isHQ ? 'Log New Outreach Contact' : 'Log New Job Request')}
@@ -1591,9 +1620,9 @@ export function WorkspaceShell({
                   <button
                     type="button"
                     onClick={() => setActiveDrawer(null)}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-white cursor-pointer"
+                    className="p-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] text-slate-400 hover:text-white transition-colors cursor-pointer"
                   >
-                    <X className="w-5 h-5" />
+                    <X className="w-4 h-4" />
                   </button>
                 </div>
 
@@ -1615,7 +1644,7 @@ export function WorkspaceShell({
                         value={reqName}
                         onChange={(e) => setReqName(e.target.value)}
                         placeholder={isHQ ? 'Business or Owner Name' : 'Customer Name'}
-                        className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-slate-100"
+                        className="w-full os-input px-3.5 py-2.5 text-sm"
                       />
                     </div>
                     <div className="grid grid-cols-2 gap-3">
@@ -1629,7 +1658,7 @@ export function WorkspaceShell({
                           value={reqPhone}
                           onChange={(e) => setReqPhone(e.target.value)}
                           placeholder="+1 (403) 555-0199"
-                          className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs font-mono-num text-slate-100"
+                          className="w-full os-input px-3 py-2 text-xs font-mono-num"
                         />
                       </div>
                       <div>
@@ -1641,7 +1670,7 @@ export function WorkspaceShell({
                           value={reqEmail}
                           onChange={(e) => setReqEmail(e.target.value)}
                           placeholder="customer@email.com"
-                          className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+                          className="w-full os-input px-3 py-2 text-xs"
                         />
                       </div>
                     </div>
@@ -1655,7 +1684,7 @@ export function WorkspaceShell({
                           value={reqService}
                           onChange={(e) => setReqService(e.target.value)}
                           placeholder={tenant.services[0]?.name || 'Service Estimate'}
-                          className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+                          className="w-full os-input px-3 py-2 text-xs"
                         />
                       </div>
                       <div>
@@ -1667,7 +1696,7 @@ export function WorkspaceShell({
                           min={0}
                           value={reqValue}
                           onChange={(e) => setReqValue(e.target.value)}
-                          className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs font-mono-num text-slate-100"
+                          className="w-full os-input px-3 py-2 text-xs font-mono-num"
                         />
                       </div>
                     </div>
@@ -1680,12 +1709,12 @@ export function WorkspaceShell({
                         value={reqNotes}
                         onChange={(e) => setReqNotes(e.target.value)}
                         placeholder="Details about the job request or conversation..."
-                        className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100 resize-none"
+                        className="w-full os-input px-3 py-2 text-xs resize-none"
                       />
                     </div>
                     <button
                       type="submit"
-                      className="w-full py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white cursor-pointer"
+                      className="w-full py-2.5 rounded-xl os-btn-primary text-xs font-semibold cursor-pointer"
                     >
                       {isHQ ? 'Create Outreach Thread' : 'Create Job Request'}
                     </button>
@@ -1695,7 +1724,7 @@ export function WorkspaceShell({
                 {/* Drawer 1: New Sub-Account / Add Prospect */}
                 {activeDrawer === 'new_account' && (
                   <div className="space-y-4">
-                    <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-white/[0.04] border border-white/10">
+                    <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-white/[0.04] border border-white/[0.08]">
                       {(
                         [
                           { id: 'ai', label: 'AI Auto-Setup' },
@@ -1707,13 +1736,20 @@ export function WorkspaceShell({
                           key={tab.id}
                           type="button"
                           onClick={() => setNewAccMode(tab.id)}
-                          className={`py-1.5 rounded-lg text-[11px] font-medium cursor-pointer ${
+                          className={`relative py-1.5 rounded-lg text-[11px] font-medium cursor-pointer transition-colors ${
                             newAccMode === tab.id
-                              ? 'bg-violet-600 text-white'
-                              : 'text-slate-400'
+                              ? 'text-white'
+                              : 'text-slate-400 hover:text-slate-200'
                           }`}
                         >
-                          {tab.label}
+                          {newAccMode === tab.id && (
+                            <motion.span
+                              layoutId="drawer-new-acc-mode"
+                              transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                              className="absolute inset-0 rounded-lg bg-gradient-to-b from-sky-500/80 to-blue-600/90 border border-sky-400/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
+                            />
+                          )}
+                          <span className="relative z-10">{tab.label}</span>
                         </button>
                       ))}
                     </div>
@@ -1729,12 +1765,12 @@ export function WorkspaceShell({
                           value={aiQuery}
                           onChange={(e) => setAiQuery(e.target.value)}
                           placeholder="e.g. Alpine Plumbing Banff"
-                          className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-slate-100"
+                          className="w-full os-input px-3.5 py-2.5 text-sm"
                         />
                         <button
                           type="submit"
                           disabled={aiCreating}
-                          className="w-full py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white cursor-pointer"
+                          className="w-full py-2.5 rounded-xl os-btn-primary text-xs font-semibold cursor-pointer disabled:opacity-60"
                         >
                           {aiCreating ? 'Provisioning...' : 'Build Sub-Account with AI'}
                         </button>
@@ -1749,19 +1785,19 @@ export function WorkspaceShell({
                           value={snapNewName}
                           onChange={(e) => setSnapNewName(e.target.value)}
                           placeholder="Business Name"
-                          className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-slate-100"
+                          className="w-full os-input px-3.5 py-2.5 text-sm"
                         />
                         <input
                           type="text"
                           value={snapNewCity}
                           onChange={(e) => setSnapNewCity(e.target.value)}
                           placeholder="City"
-                          className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-slate-100"
+                          className="w-full os-input px-3.5 py-2.5 text-sm"
                         />
                         <select
                           value={snapSelectedId}
                           onChange={(e) => setSnapSelectedId(e.target.value)}
-                          className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-slate-100"
+                          className="w-full os-input px-3.5 py-2.5 text-sm"
                         >
                           {db.snapshots.map((s) => (
                             <option key={s.id} value={s.id}>
@@ -1771,7 +1807,7 @@ export function WorkspaceShell({
                         </select>
                         <button
                           type="submit"
-                          className="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold cursor-pointer"
+                          className="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold shadow-[0_4px_16px_-2px_rgba(16,185,129,0.45)] transition-all cursor-pointer"
                         >
                           1-Click Clone Snapshot
                         </button>
@@ -1786,14 +1822,14 @@ export function WorkspaceShell({
                           value={prospectName}
                           onChange={(e) => setProspectName(e.target.value)}
                           placeholder="Prospect Business Name"
-                          className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-slate-100"
+                          className="w-full os-input px-3.5 py-2.5 text-sm"
                         />
                         <select
                           value={prospectVertical}
                           onChange={(e) =>
                             setProspectVertical(e.target.value as BusinessVertical)
                           }
-                          className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-slate-100"
+                          className="w-full os-input px-3.5 py-2.5 text-sm"
                         >
                           <option value="detailing">Detailing</option>
                           <option value="cleaning">Cleaning</option>
@@ -1806,18 +1842,18 @@ export function WorkspaceShell({
                           value={prospectCity}
                           onChange={(e) => setProspectCity(e.target.value)}
                           placeholder="City"
-                          className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-slate-100"
+                          className="w-full os-input px-3.5 py-2.5 text-sm"
                         />
                         <input
                           type="tel"
                           value={prospectPhone}
                           onChange={(e) => setProspectPhone(e.target.value)}
                           placeholder="Phone"
-                          className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-slate-100"
+                          className="w-full os-input px-3.5 py-2.5 text-sm font-mono-num"
                         />
                         <button
                           type="submit"
-                          className="w-full py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white cursor-pointer"
+                          className="w-full py-2.5 rounded-xl os-btn-primary text-xs font-semibold cursor-pointer"
                         >
                           Add to HQ Outreach + Generate Magic Link
                         </button>
@@ -1847,7 +1883,7 @@ export function WorkspaceShell({
                             });
                             pushToast({ title: 'Slot duration saved' });
                           }}
-                          className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+                          className="w-full os-input px-3 py-2 text-xs"
                         >
                           <option value={15}>15 mins</option>
                           <option value={30}>30 mins</option>
@@ -1868,7 +1904,7 @@ export function WorkspaceShell({
                             });
                             pushToast({ title: 'Buffer saved' });
                           }}
-                          className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+                          className="w-full os-input px-3 py-2 text-xs"
                         >
                           <option value={0}>0 mins</option>
                           <option value={15}>15 mins</option>
@@ -1896,28 +1932,43 @@ export function WorkspaceShell({
                         return (
                           <div
                             key={day}
-                            className="rounded-xl bg-white/[0.03] border border-white/10 p-2.5 flex items-center justify-between gap-2 text-xs"
+                            className="rounded-xl bg-white/[0.03] border border-white/[0.08] p-2.5 flex items-center justify-between gap-2 text-xs"
                           >
-                            <label className="flex items-center gap-2 uppercase font-mono-num text-[11px] text-slate-200 cursor-pointer">
-                              <input
-                                type="checkbox"
-                                checked={cfg.enabled}
-                                onChange={(e) => {
-                                  dataService.saveAvailabilityRule({
-                                    ...availabilityRule,
-                                    weeklyHours: {
-                                      ...availabilityRule.weeklyHours,
-                                      [day]: {
-                                        ...cfg,
-                                        enabled: e.target.checked,
-                                      },
+                            <button
+                              type="button"
+                              role="switch"
+                              aria-checked={cfg.enabled}
+                              onClick={() => {
+                                dataService.saveAvailabilityRule({
+                                  ...availabilityRule,
+                                  weeklyHours: {
+                                    ...availabilityRule.weeklyHours,
+                                    [day]: {
+                                      ...cfg,
+                                      enabled: !cfg.enabled,
                                     },
-                                  });
-                                }}
-                                className="accent-violet-500"
-                              />
-                              {day}
-                            </label>
+                                  },
+                                });
+                              }}
+                              className="flex items-center gap-2.5 uppercase font-mono-num text-[11px] text-slate-200 cursor-pointer"
+                            >
+                              <span
+                                className={`relative inline-flex h-5 w-9 shrink-0 rounded-full border transition-colors ${
+                                  cfg.enabled
+                                    ? 'bg-blue-600 border-sky-400/50 shadow-[0_0_12px_-2px_rgba(56,189,248,0.55)]'
+                                    : 'bg-white/10 border-white/10'
+                                }`}
+                              >
+                                <motion.span
+                                  layout
+                                  transition={{ type: 'spring', stiffness: 500, damping: 32 }}
+                                  className={`pointer-events-none block h-3.5 w-3.5 rounded-full bg-white shadow my-auto ${
+                                    cfg.enabled ? 'ml-[18px]' : 'ml-[2px]'
+                                  }`}
+                                />
+                              </span>
+                              <span>{day}</span>
+                            </button>
                             <div className="flex items-center gap-1.5 font-mono-num text-[11px]">
                               <input
                                 type="time"
@@ -1932,9 +1983,9 @@ export function WorkspaceShell({
                                     },
                                   })
                                 }
-                                className="bg-[#07080D] border border-white/10 rounded px-1.5 py-1 text-slate-200 disabled:opacity-40"
+                                className="os-input rounded-lg px-1.5 py-1 text-slate-200 disabled:opacity-40"
                               />
-                              <span>–</span>
+                              <span className="text-zinc-500">–</span>
                               <input
                                 type="time"
                                 value={cfg.end}
@@ -1948,7 +1999,7 @@ export function WorkspaceShell({
                                     },
                                   })
                                 }
-                                className="bg-[#07080D] border border-white/10 rounded px-1.5 py-1 text-slate-200 disabled:opacity-40"
+                                className="os-input rounded-lg px-1.5 py-1 text-slate-200 disabled:opacity-40"
                               />
                             </div>
                           </div>
@@ -1991,7 +2042,7 @@ export function WorkspaceShell({
                       ] as const
                     ).map(([key, label]) => (
                       <div key={key}>
-                        <label className="block font-mono-num text-[11px] text-violet-300 mb-1">
+                        <label className="block font-mono-num text-[11px] text-sky-300 mb-1">
                           {label}
                         </label>
                         <input
@@ -2003,13 +2054,13 @@ export function WorkspaceShell({
                               [key]: e.target.value,
                             }))
                           }
-                          className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+                          className="w-full os-input px-3 py-2 text-xs"
                         />
                       </div>
                     ))}
                     <button
                       type="submit"
-                      className="w-full py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white cursor-pointer"
+                      className="w-full py-2.5 rounded-xl os-btn-primary text-xs font-semibold cursor-pointer"
                     >
                       Save Custom Values
                     </button>
@@ -2032,7 +2083,7 @@ export function WorkspaceShell({
                         setSnippetBody('');
                         pushToast({ title: 'Text Snippet saved' });
                       }}
-                      className="space-y-2.5 rounded-xl bg-white/[0.03] border border-white/10 p-3.5"
+                      className="space-y-2.5 rounded-xl bg-white/[0.03] border border-white/[0.08] p-3.5"
                     >
                       <p className="text-xs font-semibold text-slate-200">
                         Add Quick Snippet
@@ -2043,14 +2094,14 @@ export function WorkspaceShell({
                           value={snippetShortcut}
                           onChange={(e) => setSnippetShortcut(e.target.value)}
                           placeholder="/quote"
-                          className="w-24 bg-[#07080D] border border-white/10 rounded-lg px-2.5 py-1.5 font-mono-num text-xs text-violet-300"
+                          className="w-24 os-input rounded-lg px-2.5 py-1.5 font-mono-num text-xs text-sky-300"
                         />
                         <input
                           type="text"
                           value={snippetTitle}
                           onChange={(e) => setSnippetTitle(e.target.value)}
                           placeholder="Snippet title"
-                          className="flex-1 bg-[#07080D] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-slate-100"
+                          className="flex-1 os-input rounded-lg px-2.5 py-1.5 text-xs"
                         />
                       </div>
                       <textarea
@@ -2058,11 +2109,11 @@ export function WorkspaceShell({
                         value={snippetBody}
                         onChange={(e) => setSnippetBody(e.target.value)}
                         placeholder="Message body (supports {{business_name}}, {{review_link}})"
-                        className="w-full bg-[#07080D] border border-white/10 rounded-lg p-2.5 text-xs text-slate-100 resize-none"
+                        className="w-full os-input rounded-lg p-2.5 text-xs resize-none"
                       />
                       <button
                         type="submit"
-                        className="w-full py-2 rounded-lg bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white cursor-pointer"
+                        className="w-full py-2 rounded-lg os-btn-primary text-xs font-semibold cursor-pointer"
                       >
                         Save Snippet
                       </button>
@@ -2072,10 +2123,10 @@ export function WorkspaceShell({
                       {dataService.getTextSnippets(tenant.id).map((s) => (
                         <div
                           key={s.id}
-                          className="rounded-xl bg-white/[0.03] border border-white/10 p-3"
+                          className="rounded-xl bg-white/[0.03] border border-white/[0.08] p-3"
                         >
                           <div className="flex items-center gap-2 mb-1">
-                            <span className="font-mono-num text-[11px] text-violet-300">
+                            <span className="font-mono-num text-[11px] text-sky-300">
                               {s.shortcut}
                             </span>
                             <span className="text-xs font-semibold text-slate-100">
@@ -2090,7 +2141,7 @@ export function WorkspaceShell({
                 )}
               </div>
             </motion.div>
-          </div>
+          </motion.div>
         )}
       </AnimatePresence>
     </div>

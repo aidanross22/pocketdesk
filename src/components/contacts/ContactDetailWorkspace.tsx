@@ -717,7 +717,7 @@ export function ContactDetailWorkspace({
   return (
     <div className="space-y-3">
       {/* TOP BREADCRUMB BAR */}
-      <div className="pd-card px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div className="os-panel px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <button
             type="button"
@@ -732,7 +732,7 @@ export function ContactDetailWorkspace({
             type="button"
             onClick={() => setShowListRail((v) => !v)}
             title={showListRail ? 'Hide contacts rail' : 'Show contacts rail'}
-            className="p-1.5 rounded-lg bg-[#0B0D14]/90 border border-white/[0.08] text-zinc-400 hover:text-white transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg bg-[#090B12]/90 border border-white/[0.08] text-zinc-400 hover:text-white transition-colors cursor-pointer"
           >
             {showListRail ? (
               <PanelLeftClose className="w-3.5 h-3.5" />
@@ -756,7 +756,7 @@ export function ContactDetailWorkspace({
             disabled={!prevContact}
             onClick={() => prevContact && onSelectContact(prevContact.id)}
             aria-label="Previous contact"
-            className="p-1.5 rounded-lg bg-[#0B0D14]/90 border border-white/[0.08] text-zinc-300 hover:text-white hover:border-white/[0.16] disabled:opacity-30 transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg bg-[#090B12]/90 border border-white/[0.08] text-zinc-300 hover:text-white hover:border-white/[0.16] disabled:opacity-30 transition-colors cursor-pointer"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
           </button>
@@ -765,7 +765,7 @@ export function ContactDetailWorkspace({
             disabled={!nextContact}
             onClick={() => nextContact && onSelectContact(nextContact.id)}
             aria-label="Next contact"
-            className="p-1.5 rounded-lg bg-[#07080D] border border-white/10 text-slate-300 hover:text-white disabled:opacity-30 cursor-pointer"
+            className="p-1.5 rounded-lg bg-[#090B12]/90 border border-white/[0.08] text-slate-300 hover:text-white disabled:opacity-30 transition-colors cursor-pointer"
           >
             <ChevronRight className="w-3.5 h-3.5" />
           </button>
@@ -773,20 +773,20 @@ export function ContactDetailWorkspace({
       </div>
 
       {/* MAIN DEEP PROFILE WORKBENCH */}
-      <div className="rounded-3xl bg-[#0D0F18] border border-white/10 overflow-hidden flex flex-col lg:flex-row min-h-[700px]">
+      <div className="rounded-3xl bg-[#0D0F18]/90 backdrop-blur-xl border border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_16px_48px_-16px_rgba(0,0,0,0.75)] overflow-hidden flex flex-col lg:flex-row min-h-[700px]">
         {/* Optional Collapsible Quick Contacts Rail */}
         {showListRail && (
-          <aside className="w-full lg:w-[240px] border-b lg:border-b-0 lg:border-r border-white/10 bg-[#080A10] flex flex-col shrink-0 max-h-[300px] lg:max-h-[780px]">
-            <div className="p-3 border-b border-white/10">
+          <aside className="w-full lg:w-[240px] border-b lg:border-b-0 lg:border-r border-white/[0.08] bg-[#080A10]/90 flex flex-col shrink-0 max-h-[300px] lg:max-h-[780px]">
+            <div className="p-3 border-b border-white/[0.08]">
               <input
                 type="text"
                 value={railSearch}
                 onChange={(e) => setRailSearch(e.target.value)}
                 placeholder="Jump to contact..."
-                className="w-full rounded-xl bg-[#11131D] border border-white/10 px-3 py-1.5 text-xs text-slate-100 placeholder:text-slate-500"
+                className="w-full os-input rounded-xl px-3 py-1.5 text-xs"
               />
             </div>
-            <div className="flex-1 overflow-y-auto divide-y divide-white/5">
+            <div className="flex-1 overflow-y-auto divide-y divide-white/[0.05]">
               {railContacts.map((c) => {
                 const active = c.id === contact.id;
                 return (
@@ -796,11 +796,11 @@ export function ContactDetailWorkspace({
                     onClick={() => onSelectContact(c.id)}
                     className={`w-full text-left px-3 py-2.5 flex items-center gap-2.5 transition cursor-pointer ${
                       active
-                        ? 'bg-violet-600/20 border-l-2 border-violet-400'
+                        ? 'bg-sky-500/15 border-l-2 border-sky-400'
                         : 'hover:bg-white/[0.03]'
                     }`}
                   >
-                    <div className="w-7 h-7 rounded-full bg-gradient-to-br from-violet-600/80 to-indigo-600/80 flex items-center justify-center text-[10px] font-bold text-white shrink-0">
+                    <div className="w-7 h-7 rounded-full bg-gradient-to-br from-sky-500/80 to-blue-600/85 flex items-center justify-center text-[10px] font-bold text-white shrink-0">
                       {c.name
                         .split(/\s+/)
                         .map((p) => p[0])
@@ -823,40 +823,23 @@ export function ContactDetailWorkspace({
           </aside>
         )}
 
-        {/* LEFT CONTACT PROFILE & METADATA COLUMN (~340px, Reference Inspired) */}
-        <section className="w-full lg:w-[340px] border-b lg:border-b-0 lg:border-r border-white/10 bg-[#11131D]/70 p-5 space-y-5 shrink-0 overflow-y-auto max-h-[780px]">
-          {/* Avatar + Name + Company + Status */}
-          <div className="flex items-start gap-3.5">
-            <div className="w-14 h-14 rounded-full bg-gradient-to-br from-violet-600 to-indigo-600 border border-violet-400/40 flex items-center justify-center text-base font-bold text-white shrink-0 shadow-lg">
-              {contact.name
-                .split(/\s+/)
-                .map((p) => p[0])
-                .join('')
-                .slice(0, 2)
-                .toUpperCase()}
-            </div>
-            <div className="min-w-0 flex-1 space-y-1">
-              <input
-                type="text"
-                value={contact.name}
-                onChange={(e) =>
-                  dataService.updateContact(contact.id, { name: e.target.value })
-                }
-                aria-label="Contact full name"
-                className="w-full font-display text-lg font-bold text-white bg-transparent border-b border-transparent focus:border-violet-400 focus:outline-none truncate"
-              />
-              <input
-                type="text"
-                value={contact.companyOrCity || ''}
-                onChange={(e) =>
-                  dataService.updateContact(contact.id, {
-                    companyOrCity: e.target.value || undefined,
-                  })
-                }
-                placeholder={isHQ ? 'Add business / city...' : 'Add city / company...'}
-                className="w-full text-xs text-slate-400 bg-transparent border-b border-transparent focus:border-violet-400 focus:outline-none"
-              />
-              <div className="pt-0.5">
+        {/* LEFT CONTACT PROFILE & METADATA COLUMN (~340px) */}
+        <section className="w-full lg:w-[340px] border-b lg:border-b-0 lg:border-r border-white/[0.08] bg-[#11131D]/70 shrink-0 overflow-y-auto max-h-[780px]">
+          {/* Sky Blue -> Emerald Gradient Mesh Banner */}
+          <div className="h-14 bg-gradient-to-r from-sky-500/22 via-blue-600/15 to-emerald-500/18 border-b border-white/[0.07]" />
+
+          <div className="px-5 pb-5 space-y-5">
+            {/* Avatar overlapping banner + Name + Company + Status */}
+            <div className="-mt-7 space-y-3">
+              <div className="flex items-end justify-between gap-2">
+                <div className="w-14 h-14 rounded-full bg-gradient-to-br from-sky-400 to-blue-600 border border-sky-300/40 ring-4 ring-[#11131D] flex items-center justify-center text-base font-bold text-white shrink-0 shadow-[0_8px_20px_-6px_rgba(37,99,235,0.65)]">
+                  {contact.name
+                    .split(/\s+/)
+                    .map((p) => p[0])
+                    .join('')
+                    .slice(0, 2)
+                    .toUpperCase()}
+                </div>
                 <span
                   className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-medium ${statusPillClasses(
                     currentStatus
@@ -866,41 +849,62 @@ export function ContactDetailWorkspace({
                   {currentStatus}
                 </span>
               </div>
+              <div className="min-w-0 space-y-1">
+                <input
+                  type="text"
+                  value={contact.name}
+                  onChange={(e) =>
+                    dataService.updateContact(contact.id, { name: e.target.value })
+                  }
+                  aria-label="Contact full name"
+                  className="w-full font-display text-lg font-bold tracking-tight text-white bg-transparent border-b border-transparent focus:border-sky-400 focus:outline-none truncate"
+                />
+                <input
+                  type="text"
+                  value={contact.companyOrCity || ''}
+                  onChange={(e) =>
+                    dataService.updateContact(contact.id, {
+                      companyOrCity: e.target.value || undefined,
+                    })
+                  }
+                  placeholder={isHQ ? 'Add business / city...' : 'Add city / company...'}
+                  className="w-full text-xs text-slate-400 bg-transparent border-b border-transparent focus:border-sky-400 focus:outline-none"
+                />
+              </div>
             </div>
-          </div>
 
-          {/* 5 Circular Quick Action Buttons (Reference Inspired) */}
-          <div className="flex items-center justify-between gap-2 pb-4 border-b border-white/10 relative">
-            <button
-              type="button"
-              title="Call Contact"
-              onClick={() => {
-                if (routeCtx && contact.phone) {
-                  routeCtx.openDialer({
-                    phone: contact.phone,
-                    contactName: contact.name,
-                    conversationId: matchingConversations[0]?.id,
-                  });
-                } else {
-                  setActiveTab('communications');
-                }
-              }}
-              className="w-10 h-10 rounded-full bg-white/[0.06] hover:bg-emerald-500/20 border border-white/10 hover:border-emerald-400/40 flex items-center justify-center text-slate-200 hover:text-emerald-300 transition cursor-pointer"
-            >
-              <Phone className="w-4 h-4" />
-            </button>
+            {/* 5 Circular Quick Action Buttons */}
+            <div className="flex items-center justify-between gap-2 pb-4 border-b border-white/[0.08] relative">
+              <button
+                type="button"
+                title="Call Contact"
+                onClick={() => {
+                  if (routeCtx && contact.phone) {
+                    routeCtx.openDialer({
+                      phone: contact.phone,
+                      contactName: contact.name,
+                      conversationId: matchingConversations[0]?.id,
+                    });
+                  } else {
+                    setActiveTab('communications');
+                  }
+                }}
+                className="w-10 h-10 rounded-full bg-white/[0.06] hover:bg-emerald-500/20 border border-white/10 hover:border-emerald-400/40 flex items-center justify-center text-slate-200 hover:text-emerald-300 transition cursor-pointer"
+              >
+                <Phone className="w-4 h-4" />
+              </button>
 
-            <button
-              type="button"
-              title="Open SMS / Chat"
-              onClick={() => {
-                const convId = ensureConversationId();
-                if (convId) onNavigate('inbox', convId);
-              }}
-              className="w-10 h-10 rounded-full bg-white/[0.06] hover:bg-violet-500/20 border border-white/10 hover:border-violet-400/40 flex items-center justify-center text-slate-200 hover:text-violet-300 transition cursor-pointer"
-            >
-              <MessageSquare className="w-4 h-4" />
-            </button>
+              <button
+                type="button"
+                title="Open SMS / Chat"
+                onClick={() => {
+                  const convId = ensureConversationId();
+                  if (convId) onNavigate('inbox', convId);
+                }}
+                className="w-10 h-10 rounded-full bg-white/[0.06] hover:bg-sky-500/20 border border-white/10 hover:border-sky-400/40 flex items-center justify-center text-slate-200 hover:text-sky-300 transition cursor-pointer"
+              >
+                <MessageSquare className="w-4 h-4" />
+              </button>
 
             <button
               type="button"
@@ -1020,7 +1024,7 @@ export function ContactDetailWorkspace({
                   })
                 }
                 placeholder="Add email address..."
-                className="flex-1 min-w-0 bg-transparent text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-b focus:border-violet-400"
+                className="flex-1 min-w-0 bg-transparent text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-b focus:border-sky-400"
               />
               {contact.email && (
                 <button
@@ -1029,7 +1033,7 @@ export function ContactDetailWorkspace({
                   onClick={() =>
                     copyWithFeedback('email', contact.email, 'Copy email')
                   }
-                  className="px-1.5 py-1 rounded-md bg-white/[0.04] hover:bg-violet-600/25 text-slate-400 hover:text-violet-200 inline-flex items-center gap-1 cursor-pointer"
+                  className="px-1.5 py-1 rounded-md bg-white/[0.04] hover:bg-sky-500/20 text-slate-400 hover:text-sky-200 inline-flex items-center gap-1 cursor-pointer"
                 >
                   {copiedField === 'email' ? (
                     <Check className="w-3 h-3 text-emerald-400" />
@@ -1052,7 +1056,7 @@ export function ContactDetailWorkspace({
                   })
                 }
                 placeholder="Add phone number..."
-                className="flex-1 min-w-0 font-mono-num bg-transparent text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-b focus:border-violet-400"
+                className="flex-1 min-w-0 font-mono-num bg-transparent text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-b focus:border-sky-400"
               />
               <span className="text-[10px] text-slate-500 shrink-0">
                 (Primary)
@@ -1064,7 +1068,7 @@ export function ContactDetailWorkspace({
                   onClick={() =>
                     copyWithFeedback('phone', contact.phone, 'Copy phone')
                   }
-                  className="px-1.5 py-1 rounded-md bg-white/[0.04] hover:bg-violet-600/25 text-slate-400 hover:text-violet-200 cursor-pointer"
+                  className="px-1.5 py-1 rounded-md bg-white/[0.04] hover:bg-sky-500/20 text-slate-400 hover:text-sky-200 cursor-pointer"
                 >
                   {copiedField === 'phone' ? (
                     <Check className="w-3 h-3 text-emerald-400" />
@@ -1096,7 +1100,7 @@ export function ContactDetailWorkspace({
                   onClick={() =>
                     copyWithFeedback('address', contact.address, 'Copy address')
                   }
-                  className="px-1.5 py-1 rounded-md bg-white/[0.04] hover:bg-violet-600/25 text-slate-400 hover:text-violet-200 cursor-pointer"
+                  className="px-1.5 py-1 rounded-md bg-white/[0.04] hover:bg-sky-500/20 text-slate-400 hover:text-sky-200 cursor-pointer"
                 >
                   {copiedField === 'address' ? (
                     <Check className="w-3 h-3 text-emerald-400" />
@@ -1135,7 +1139,7 @@ export function ContactDetailWorkspace({
             {addingProperty ? (
               <form
                 onSubmit={handleAddProperty}
-                className="rounded-xl bg-[#07080D] border border-violet-500/35 p-2.5 space-y-2"
+                className="rounded-xl bg-[#07080D] border border-sky-400/35 p-2.5 space-y-2"
               >
                 <input
                   type="text"
@@ -1143,7 +1147,7 @@ export function ContactDetailWorkspace({
                   value={propLabel}
                   onChange={(e) => setPropLabel(e.target.value)}
                   placeholder="Property (e.g. Vehicle, Gate Code)"
-                  className="w-full rounded-lg bg-[#11131D] border border-white/10 px-2.5 py-1.5 text-xs text-slate-100"
+                  className="os-input w-full rounded-lg px-2.5 py-1.5 text-xs"
                 />
                 <input
                   type="text"
@@ -1151,19 +1155,19 @@ export function ContactDetailWorkspace({
                   value={propValue}
                   onChange={(e) => setPropValue(e.target.value)}
                   placeholder="Value (e.g. 2024 Ford F-150)"
-                  className="w-full rounded-lg bg-[#11131D] border border-white/10 px-2.5 py-1.5 text-xs text-slate-100"
+                  className="os-input w-full rounded-lg px-2.5 py-1.5 text-xs"
                 />
                 <div className="flex justify-end gap-1.5">
                   <button
                     type="button"
                     onClick={() => setAddingProperty(false)}
-                    className="px-2.5 py-1 rounded-lg bg-white/10 text-[11px] text-slate-300 cursor-pointer"
+                    className="pd-btn-secondary px-2.5 py-1 rounded-lg text-[11px] text-slate-300 cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-3 py-1 rounded-lg bg-violet-600 text-[11px] font-semibold text-white cursor-pointer"
+                    className="os-btn-primary px-3 py-1 rounded-lg text-[11px] font-semibold cursor-pointer"
                   >
                     Save
                   </button>
@@ -1173,7 +1177,7 @@ export function ContactDetailWorkspace({
               <button
                 type="button"
                 onClick={() => setAddingProperty(true)}
-                className="text-xs font-medium text-violet-300 hover:text-violet-200 inline-flex items-center gap-1.5 pt-1 cursor-pointer"
+                className="text-xs font-medium text-sky-300 hover:text-sky-200 inline-flex items-center gap-1.5 pt-1 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Add a property
@@ -1184,7 +1188,7 @@ export function ContactDetailWorkspace({
           {/* Assigned Tags Section */}
           <div className="space-y-2.5 pb-4 border-b border-white/10">
             <p className="text-[11px] font-medium text-slate-400 flex items-center gap-1.5">
-              <Tag className="w-3 h-3 text-violet-400" />
+              <Tag className="w-3 h-3 text-sky-400" />
               Assigned Tags
             </p>
             <div className="flex flex-wrap gap-1.5">
@@ -1222,11 +1226,11 @@ export function ContactDetailWorkspace({
                 value={tagDraft}
                 onChange={(e) => setTagDraft(e.target.value)}
                 placeholder="Assign tag..."
-                className="flex-1 rounded-lg bg-[#07080D] border border-white/10 px-2.5 py-1.5 text-xs text-slate-100"
+                className="os-input flex-1 rounded-lg px-2.5 py-1.5 text-xs"
               />
               <button
                 type="submit"
-                className="px-2.5 py-1.5 rounded-lg bg-white/[0.08] hover:bg-violet-600 text-[11px] font-medium text-slate-200 cursor-pointer"
+                className="px-2.5 py-1.5 rounded-lg bg-white/[0.08] hover:bg-blue-600 text-[11px] font-medium text-slate-200 hover:text-white transition cursor-pointer"
               >
                 Add
               </button>
@@ -1267,14 +1271,14 @@ export function ContactDetailWorkspace({
                   });
                 }}
                 aria-label="Edit created date"
-                className="mt-1 w-full bg-[#07080D] border border-white/10 rounded-lg px-2.5 py-1 font-mono-num text-[11px] text-slate-300"
+                className="os-input mt-1 w-full rounded-lg px-2.5 py-1 font-mono-num text-[11px] text-slate-300"
               />
             </div>
 
             <div>
               <p className="text-[11px] text-slate-500">Date imported</p>
               {contact.importedAt ? (
-                <p className="font-medium text-violet-200 mt-0.5">
+                <p className="font-medium text-sky-200 mt-0.5">
                   {formatLongDate(contact.importedAt)}
                 </p>
               ) : (
@@ -1295,7 +1299,7 @@ export function ContactDetailWorkspace({
                   });
                 }}
                 aria-label="Edit import date"
-                className="mt-1 w-full bg-[#07080D] border border-white/10 rounded-lg px-2.5 py-1 font-mono-num text-[11px] text-slate-300"
+                className="os-input mt-1 w-full rounded-lg px-2.5 py-1 font-mono-num text-[11px] text-slate-300"
               />
             </div>
 
@@ -1321,7 +1325,7 @@ export function ContactDetailWorkspace({
                       assignedTo: e.target.value || undefined,
                     })
                   }
-                  className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+                  className="os-input w-full rounded-xl px-3 py-2 text-xs text-slate-100"
                 >
                   <option value="">Unassigned</option>
                   {assigneeOptions.map((op) => (
@@ -1344,7 +1348,7 @@ export function ContactDetailWorkspace({
                     statusLabel: e.target.value,
                   })
                 }
-                className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+                className="os-input w-full rounded-xl px-3 py-2 text-xs text-slate-100"
               >
                 {statusOptions.map((opt) => (
                   <option key={opt} value={opt}>
@@ -1354,12 +1358,13 @@ export function ContactDetailWorkspace({
               </select>
             </div>
           </div>
+          </div>
         </section>
 
         {/* RIGHT DEEP WORKSPACE PANE (Activity | Tasks | Emails | Communications | Documents) */}
         <section className="flex-1 flex flex-col min-w-0 bg-[#07080D]/60">
           {/* 5-Tab Bar (Exact Match to Reference Tabs) */}
-          <div className="border-b border-white/10 px-4 sm:px-6 flex items-center gap-1 sm:gap-2 overflow-x-auto bg-[#11131D]/50">
+          <div className="border-b border-white/[0.07] px-3 sm:px-4 flex items-center gap-0.5 sm:gap-1 overflow-x-auto bg-[#11131D]/50">
             {(
               [
                 {
@@ -1380,6 +1385,7 @@ export function ContactDetailWorkspace({
                 {
                   id: 'communications' as DetailTab,
                   label: `Communications (${totalCommunicationsCount})`,
+                  compactLabel: `Comms (${totalCommunicationsCount})`,
                   icon: PhoneCall,
                 },
                 {
@@ -1396,14 +1402,21 @@ export function ContactDetailWorkspace({
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`py-3.5 px-3 text-xs font-semibold border-b-2 inline-flex items-center gap-1.5 whitespace-nowrap transition cursor-pointer ${
+                  className={`py-3 px-2 xl:px-2.5 text-[11.5px] font-semibold border-b-2 inline-flex items-center gap-1 whitespace-nowrap transition cursor-pointer ${
                     active
-                      ? 'border-violet-400 text-white'
+                      ? 'border-sky-400 text-white'
                       : 'border-transparent text-slate-400 hover:text-slate-200'
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5" />
-                  {tab.label}
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  {'compactLabel' in tab && tab.compactLabel ? (
+                    <>
+                      <span className="2xl:hidden">{tab.compactLabel}</span>
+                      <span className="hidden 2xl:inline">{tab.label}</span>
+                    </>
+                  ) : (
+                    <span>{tab.label}</span>
+                  )}
                 </button>
               );
             })}
@@ -1416,14 +1429,14 @@ export function ContactDetailWorkspace({
               <div className="space-y-4">
                 <form
                   onSubmit={handleLogActivityNote}
-                  className="pd-card p-3.5 space-y-2.5"
+                  className="os-panel p-3.5 space-y-2.5"
                 >
                   <textarea
                     rows={2}
                     value={noteInput}
                     onChange={(e) => setNoteInput(e.target.value)}
                     placeholder={`Log a note, job detail, or follow-up update for ${contact.name}...`}
-                    className="w-full bg-[#07080D] border border-white/10 rounded-xl p-2.5 text-xs text-slate-100 resize-none"
+                    className="os-input w-full rounded-xl p-2.5 text-xs resize-none"
                   />
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap gap-1.5">
@@ -1442,7 +1455,7 @@ export function ContactDetailWorkspace({
                           onClick={() => setActivityFilter(flt.id)}
                           className={`px-2.5 py-1 rounded-lg text-[11px] border cursor-pointer ${
                             activityFilter === flt.id
-                              ? 'bg-violet-600/25 border-violet-400/45 text-violet-100'
+                              ? 'bg-sky-500/20 border-sky-400/45 text-sky-100'
                               : 'bg-[#07080D] border-white/10 text-slate-400'
                           }`}
                         >
@@ -1452,7 +1465,7 @@ export function ContactDetailWorkspace({
                     </div>
                     <button
                       type="submit"
-                      className="px-3.5 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white cursor-pointer"
+                      className="os-btn-primary px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer"
                     >
                       Log Note
                     </button>
@@ -1474,7 +1487,7 @@ export function ContactDetailWorkspace({
                     {unifiedActivities.map((ev) => (
                       <div
                         key={ev.id}
-                        className="pd-card p-4 space-y-1.5"
+                        className="os-panel p-4 space-y-1.5"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
@@ -1506,7 +1519,7 @@ export function ContactDetailWorkspace({
               <div className="space-y-4">
                 <form
                   onSubmit={handleAddContactTask}
-                  className="pd-card p-4 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center"
+                  className="os-panel p-4 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center"
                 >
                   <input
                     type="text"
@@ -1514,7 +1527,7 @@ export function ContactDetailWorkspace({
                     value={taskTitle}
                     onChange={(e) => setTaskTitle(e.target.value)}
                     placeholder={`New task for ${contact.name}...`}
-                    className="sm:col-span-6 bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+                    className="os-input sm:col-span-6 rounded-xl px-3 py-2 text-xs"
                   />
                   <select
                     value={taskPriority}
@@ -1523,7 +1536,7 @@ export function ContactDetailWorkspace({
                         e.target.value as 'high' | 'medium' | 'low'
                       )
                     }
-                    className="sm:col-span-2 bg-[#07080D] border border-white/15 rounded-xl px-2.5 py-2 text-xs text-slate-200"
+                    className="os-input sm:col-span-2 rounded-xl px-2.5 py-2 text-xs"
                   >
                     <option value="high">High</option>
                     <option value="medium">Medium</option>
@@ -1534,11 +1547,11 @@ export function ContactDetailWorkspace({
                     value={taskDue}
                     onChange={(e) => setTaskDue(e.target.value)}
                     placeholder="Due time"
-                    className="sm:col-span-2 bg-[#07080D] border border-white/15 rounded-xl px-2.5 py-2 text-xs text-slate-200"
+                    className="os-input sm:col-span-2 rounded-xl px-2.5 py-2 text-xs"
                   />
                   <button
                     type="submit"
-                    className="sm:col-span-2 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white cursor-pointer"
+                    className="os-btn-primary sm:col-span-2 py-2 rounded-xl text-xs font-semibold cursor-pointer"
                   >
                     + Add Task
                   </button>
@@ -1555,7 +1568,7 @@ export function ContactDetailWorkspace({
                     </p>
                   </div>
                 ) : (
-                  <div className="divide-y divide-white/10 rounded-2xl border border-white/10 bg-[#11131D]/80">
+                  <div className="divide-y divide-white/[0.07] rounded-2xl border border-white/[0.07] bg-[#11131D]/80">
                     {contactTasks.map((tsk) => (
                       <div
                         key={tsk.id}
@@ -1619,7 +1632,7 @@ export function ContactDetailWorkspace({
                           s === 'newest' ? 'oldest' : 'newest'
                         )
                       }
-                      className="px-3 py-1.5 rounded-xl bg-[#11131D] border border-white/10 text-xs text-slate-300 inline-flex items-center gap-1.5 cursor-pointer"
+                      className="pd-btn-secondary px-3 py-1.5 rounded-xl text-xs text-slate-300 inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <ArrowUpDown className="w-3.5 h-3.5" />
                       Sort: {emailSort === 'newest' ? 'Newest' : 'Oldest'}
@@ -1627,7 +1640,7 @@ export function ContactDetailWorkspace({
                     <button
                       type="button"
                       onClick={() => setComposeEmailOpen((v) => !v)}
-                      className="px-3.5 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
+                      className="os-btn-primary px-3.5 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Send className="w-3.5 h-3.5" />
                       {composeEmailOpen ? 'Close Composer' : 'Compose Email'}
@@ -1638,7 +1651,7 @@ export function ContactDetailWorkspace({
                 {composeEmailOpen && (
                   <form
                     onSubmit={handleSendEmail}
-                    className="rounded-2xl bg-[#11131D] border border-violet-500/35 p-4 space-y-3"
+                    className="os-panel border-sky-400/30 p-4 space-y-3"
                   >
                     <div className="flex items-center justify-between text-[11px] text-slate-400">
                       <span>
@@ -1659,7 +1672,7 @@ export function ContactDetailWorkspace({
                       value={emailSubject}
                       onChange={(e) => setEmailSubject(e.target.value)}
                       placeholder="Email subject..."
-                      className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+                      className="os-input w-full rounded-xl px-3 py-2 text-xs"
                     />
                     <textarea
                       rows={4}
@@ -1667,13 +1680,13 @@ export function ContactDetailWorkspace({
                       value={emailBody}
                       onChange={(e) => setEmailBody(e.target.value)}
                       placeholder={`Write your email to ${contact.name}...`}
-                      className="w-full bg-[#07080D] border border-white/15 rounded-xl p-3 text-xs text-slate-100 resize-y"
+                      className="os-input w-full rounded-xl p-3 text-xs resize-y"
                     />
                     <div className="flex justify-end gap-2">
                       <button
                         type="button"
                         onClick={() => setComposeEmailOpen(false)}
-                        className="px-3 py-1.5 rounded-xl bg-white/10 text-xs text-slate-200 cursor-pointer"
+                        className="pd-btn-secondary px-3 py-1.5 rounded-xl text-xs text-slate-200 cursor-pointer"
                       >
                         Cancel
                       </button>
@@ -1700,7 +1713,7 @@ export function ContactDetailWorkspace({
                     </p>
                   </div>
                 ) : (
-                  <div className="divide-y divide-white/10 rounded-2xl border border-white/10 bg-[#11131D]/80 overflow-hidden">
+                  <div className="divide-y divide-white/[0.07] rounded-2xl border border-white/[0.07] bg-[#11131D]/80 overflow-hidden">
                     {sortedEmails.map((em) => {
                       const expanded = expandedEmailId === em.id;
                       const senderName =
@@ -1720,7 +1733,7 @@ export function ContactDetailWorkspace({
                           }
                           className="w-full text-left px-5 py-3.5 hover:bg-white/[0.03] transition cursor-pointer flex items-start gap-3.5"
                         >
-                          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-sky-500/70 to-indigo-600/80 flex items-center justify-center text-xs font-bold text-white shrink-0 mt-0.5">
+                          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-sky-500/80 to-blue-600/85 flex items-center justify-center text-xs font-bold text-white shrink-0 mt-0.5">
                             {senderName.slice(0, 2).toUpperCase()}
                           </div>
                           <div className="min-w-0 flex-1 space-y-1">
@@ -1769,10 +1782,10 @@ export function ContactDetailWorkspace({
                   {/* Quick SMS */}
                   <form
                     onSubmit={handleSendQuickSms}
-                    className="pd-card p-4 space-y-2.5"
+                    className="os-panel p-4 space-y-2.5"
                   >
                     <p className="text-xs font-bold text-slate-100 flex items-center gap-1.5">
-                      <MessageSquare className="w-3.5 h-3.5 text-violet-400" />
+                      <MessageSquare className="w-3.5 h-3.5 text-sky-400" />
                       Quick SMS / Chat Message
                     </p>
                     <div className="flex gap-2">
@@ -1781,11 +1794,11 @@ export function ContactDetailWorkspace({
                         value={quickSms}
                         onChange={(e) => setQuickSms(e.target.value)}
                         placeholder={`Text ${contact.name}...`}
-                        className="flex-1 bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+                        className="os-input flex-1 rounded-xl px-3 py-2 text-xs"
                       />
                       <button
                         type="submit"
-                        className="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white cursor-pointer"
+                        className="os-btn-primary px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer"
                       >
                         Send
                       </button>
@@ -1795,7 +1808,7 @@ export function ContactDetailWorkspace({
                   {/* Quick Call Log */}
                   <form
                     onSubmit={handleLogCallManual}
-                    className="pd-card p-4 space-y-2.5"
+                    className="os-panel p-4 space-y-2.5"
                   >
                     <p className="text-xs font-bold text-slate-100 flex items-center gap-1.5">
                       <PhoneCall className="w-3.5 h-3.5 text-emerald-400" />
@@ -1809,7 +1822,7 @@ export function ContactDetailWorkspace({
                             e.target.value as 'connected' | 'missed' | 'voicemail'
                           )
                         }
-                        className="bg-[#07080D] border border-white/15 rounded-xl px-2.5 py-2 text-xs text-slate-200"
+                        className="os-input rounded-xl px-2.5 py-2 text-xs"
                       >
                         <option value="connected">Connected</option>
                         <option value="missed">Missed Call</option>
@@ -1820,7 +1833,7 @@ export function ContactDetailWorkspace({
                         value={callNotes}
                         onChange={(e) => setCallNotes(e.target.value)}
                         placeholder="Call summary notes..."
-                        className="flex-1 bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+                        className="os-input flex-1 rounded-xl px-3 py-2 text-xs"
                       />
                       <button
                         type="submit"
@@ -1881,7 +1894,7 @@ export function ContactDetailWorkspace({
                     {contactCallLogs.map((cl) => (
                       <div
                         key={cl.id}
-                        className="pd-card p-4 flex flex-wrap items-start justify-between gap-2"
+                        className="os-panel p-4 flex flex-wrap items-start justify-between gap-2"
                       >
                         <div className="space-y-1">
                           <p className="text-xs font-bold text-slate-100 inline-flex items-center gap-1.5">
@@ -1900,10 +1913,16 @@ export function ContactDetailWorkspace({
                     {smsMessages.map((msg) => (
                       <div
                         key={msg.id}
-                        className="pd-card p-4 space-y-1"
+                        className="os-panel p-4 space-y-1"
                       >
                         <div className="flex items-center justify-between text-xs">
-                          <span className="font-semibold text-violet-300 flex items-center gap-1.5">
+                          <span
+                            className={`font-semibold flex items-center gap-1.5 ${
+                              msg.sender === 'ai'
+                                ? 'text-violet-300'
+                                : 'text-sky-300'
+                            }`}
+                          >
                             {msg.sender === 'ai' ? (
                               <Sparkles className="w-3.5 h-3.5" />
                             ) : (
@@ -1937,7 +1956,7 @@ export function ContactDetailWorkspace({
                   <button
                     type="button"
                     onClick={() => setAddDocOpen((v) => !v)}
-                    className="px-3.5 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
+                    className="os-btn-primary px-3.5 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     {addDocOpen ? 'Close' : 'Add Document / Photo'}
@@ -1947,7 +1966,7 @@ export function ContactDetailWorkspace({
                 {addDocOpen && (
                   <form
                     onSubmit={handleAddDocument}
-                    className="rounded-2xl bg-[#11131D] border border-violet-500/35 p-4 space-y-3"
+                    className="os-panel border-sky-400/30 p-4 space-y-3"
                   >
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                       <input
@@ -1956,14 +1975,14 @@ export function ContactDetailWorkspace({
                         value={docName}
                         onChange={(e) => setDocName(e.target.value)}
                         placeholder="Document title (e.g. Site Photo / Scope)"
-                        className="sm:col-span-2 bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+                        className="os-input sm:col-span-2 rounded-xl px-3 py-2 text-xs"
                       />
                       <select
                         value={docKind}
                         onChange={(e) =>
                           setDocKind(e.target.value as ContactDocument['kind'])
                         }
-                        className="bg-[#07080D] border border-white/15 rounded-xl px-2.5 py-2 text-xs text-slate-200"
+                        className="os-input rounded-xl px-2.5 py-2 text-xs"
                       >
                         <option value="contract">Contract / Agreement</option>
                         <option value="estimate">Estimate / Scope</option>
@@ -1978,7 +1997,7 @@ export function ContactDetailWorkspace({
                         value={docUrl}
                         onChange={(e) => setDocUrl(e.target.value)}
                         placeholder="Paste Google Drive / PDF / image URL (optional)"
-                        className="flex-1 min-w-[220px] bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+                        className="os-input flex-1 min-w-[220px] rounded-xl px-3 py-2 text-xs"
                       />
                       <input
                         ref={docFileRef}
@@ -1990,7 +2009,7 @@ export function ContactDetailWorkspace({
                       <button
                         type="button"
                         onClick={() => docFileRef.current?.click()}
-                        className="px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs text-slate-200 inline-flex items-center gap-1.5 cursor-pointer"
+                        className="pd-btn-secondary px-3 py-2 rounded-xl text-xs text-slate-200 inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <Upload className="w-3.5 h-3.5" />
                         Upload File
@@ -2001,7 +2020,7 @@ export function ContactDetailWorkspace({
                       value={docContent}
                       onChange={(e) => setDocContent(e.target.value)}
                       placeholder="Optional inspection notes or text..."
-                      className="w-full bg-[#07080D] border border-white/15 rounded-xl p-2.5 text-xs text-slate-100 resize-none"
+                      className="os-input w-full rounded-xl p-2.5 text-xs resize-none"
                     />
                     <div className="flex justify-end">
                       <button
@@ -2029,11 +2048,11 @@ export function ContactDetailWorkspace({
                     {(contact.documents || []).map((doc) => (
                       <div
                         key={doc.id}
-                        className="pd-card p-4 flex flex-wrap items-start justify-between gap-3"
+                        className="os-panel p-4 flex flex-wrap items-start justify-between gap-3"
                       >
                         <div className="space-y-1.5 flex-1 min-w-[200px]">
                           <div className="flex items-center gap-2">
-                            <FileText className="w-4 h-4 text-violet-400" />
+                            <FileText className="w-4 h-4 text-sky-400" />
                             <p className="text-xs font-bold text-slate-100">
                               {doc.name}
                             </p>
@@ -2061,7 +2080,7 @@ export function ContactDetailWorkspace({
                               href={doc.url}
                               target="_blank"
                               rel="noreferrer"
-                              className="px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-xs text-violet-200 inline-flex items-center gap-1"
+                              className="pd-btn-secondary px-2.5 py-1 rounded-lg text-xs text-sky-200 inline-flex items-center gap-1"
                             >
                               <Link2 className="w-3 h-3" />
                               Open
@@ -2087,7 +2106,7 @@ export function ContactDetailWorkspace({
                     {contactEstimates.map((est) => (
                       <div
                         key={est.id}
-                        className="pd-card p-4 flex items-center justify-between gap-3"
+                        className="os-panel p-4 flex items-center justify-between gap-3"
                       >
                         <div className="space-y-1">
                           <div className="flex items-center gap-2">
@@ -2110,11 +2129,11 @@ export function ContactDetailWorkspace({
                     {contactSubmissions.map((sub) => (
                       <div
                         key={sub.id}
-                        className="pd-card p-4 space-y-2"
+                        className="os-panel p-4 space-y-2"
                       >
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-bold text-slate-100 inline-flex items-center gap-1.5">
-                            <UserCheck className="w-3.5 h-3.5 text-violet-400" />
+                            <UserCheck className="w-3.5 h-3.5 text-sky-400" />
                             {sub.itemName} ({sub.kind})
                           </span>
                           <span className="text-[11px] font-mono-num text-slate-400">

@@ -181,7 +181,7 @@ export function RichSystemEventCard({
         className={`mx-auto w-full max-w-2xl rounded-2xl border p-3.5 text-xs space-y-2.5 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05),0_10px_28px_-14px_rgba(0,0,0,0.65)] ${
           isMissed
             ? 'bg-red-500/[0.08] border-red-500/30 text-red-100'
-            : 'bg-[#121521]/90 border-violet-500/30 text-zinc-100'
+            : 'bg-[#121521]/90 border-sky-400/25 text-zinc-100'
         }`}
       >
         <div className="flex items-start justify-between gap-2">
@@ -190,7 +190,7 @@ export function RichSystemEventCard({
               className={`w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 ${
                 isMissed
                   ? 'bg-red-500/15 border-red-400/30 text-red-300'
-                  : 'bg-violet-500/15 border-violet-400/30 text-violet-300'
+                  : 'bg-sky-500/15 border-sky-400/30 text-sky-300'
               }`}
             >
               {isMissed ? (
@@ -216,9 +216,9 @@ export function RichSystemEventCard({
           <button
             type="button"
             onClick={() => setTranscriptOpen((v) => !v)}
-            className="px-2 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] text-[10px] font-medium text-violet-200 inline-flex items-center gap-1 shrink-0 cursor-pointer"
+            className="px-2 py-1 rounded-lg bg-gradient-to-r from-sky-500/10 to-violet-500/15 hover:from-sky-500/20 hover:to-violet-500/25 border border-sky-400/25 text-[10px] font-medium text-violet-200 inline-flex items-center gap-1 shrink-0 cursor-pointer"
           >
-            <FileText className="w-3 h-3" />
+            <FileText className="w-3 h-3 text-violet-300" />
             AI Recap
             {transcriptOpen ? (
               <ChevronUp className="w-3 h-3" />
@@ -254,7 +254,7 @@ export function RichSystemEventCard({
               }
             }}
             aria-label={playing ? 'Pause call audio' : 'Play call audio'}
-            className="w-7 h-7 rounded-full bg-violet-500/20 hover:bg-violet-500/35 border border-violet-400/35 text-violet-200 flex items-center justify-center shrink-0 cursor-pointer"
+            className="w-7 h-7 rounded-full bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/35 text-sky-200 flex items-center justify-center shrink-0 cursor-pointer"
           >
             {playing ? (
               <Pause className="w-3.5 h-3.5" />
@@ -270,9 +270,9 @@ export function RichSystemEventCard({
                 style={{ height: `${height}%` }}
                 className={`w-1 rounded-full transition-colors ${
                   playing && idx < 10
-                    ? 'bg-violet-400'
+                    ? 'bg-sky-400'
                     : m.recordingUrl
-                    ? 'bg-violet-400/45'
+                    ? 'bg-sky-400/45'
                     : 'bg-white/15'
                 }`}
               />
@@ -286,7 +286,7 @@ export function RichSystemEventCard({
 
         {/* Expandable AI Call Transcript & Key Takeaways */}
         {transcriptOpen && (
-          <div className="rounded-xl bg-violet-500/[0.06] border border-violet-500/20 p-3 space-y-2 text-[11px]">
+          <div className="rounded-xl bg-gradient-to-br from-sky-500/[0.06] to-violet-500/[0.07] border border-sky-400/20 p-3 space-y-2 text-[11px]">
             <p className="pd-eyebrow text-violet-300">AI Call Transcript &amp; Takeaways</p>
             <p className="text-zinc-200 leading-relaxed">{summaryText}</p>
             <ul className="space-y-1 text-zinc-300">
@@ -312,7 +312,7 @@ export function RichSystemEventCard({
           <button
             type="button"
             onClick={() => onFollowUpSms(m)}
-            className="px-2.5 py-1 rounded-lg bg-violet-500/20 hover:bg-violet-500/35 border border-violet-400/35 text-[11px] font-medium text-violet-100 inline-flex items-center gap-1 cursor-pointer"
+            className="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/35 text-[11px] font-medium text-sky-100 inline-flex items-center gap-1 cursor-pointer"
           >
             <MessageSquareReply className="w-3 h-3" />
             Follow-Up SMS
@@ -387,7 +387,7 @@ export function RichSystemEventCard({
             <button
               type="button"
               onClick={() => onResendPortal(linkedEstimate)}
-              className="px-2.5 py-1 rounded-lg bg-violet-500/20 hover:bg-violet-500/35 border border-violet-400/35 text-[11px] text-violet-100 inline-flex items-center gap-1 cursor-pointer"
+              className="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/35 text-[11px] text-sky-100 inline-flex items-center gap-1 cursor-pointer"
             >
               <ExternalLink className="w-3 h-3" />
               Resend Link
@@ -521,7 +521,7 @@ export function RichMessageBubble({
       }`}
     >
       {isInbound && (
-        <div className="w-7 h-7 rounded-full bg-violet-600/25 border border-violet-400/40 flex items-center justify-center text-[10px] font-bold text-violet-100 shrink-0 mb-4">
+        <div className="w-7 h-7 rounded-full bg-sky-500/20 border border-sky-400/35 flex items-center justify-center text-[10px] font-bold text-sky-100 shrink-0 mb-4">
           {initials}
         </div>
       )}
@@ -534,7 +534,7 @@ export function RichMessageBubble({
         <div className="flex items-center gap-2 mb-1 px-1">
           <span className="text-[11px] font-medium text-zinc-400 inline-flex items-center gap-1">
             {isAI && <Sparkles className="w-3 h-3 text-violet-300" />}
-            {isEmail && <Mail className="w-3 h-3 text-indigo-300" />}
+            {isEmail && <Mail className="w-3 h-3 text-sky-300" />}
             {isNote && <Lock className="w-3 h-3 text-amber-300" />}
             {isNote
               ? 'Internal Note'
@@ -577,7 +577,7 @@ export function RichMessageBubble({
                 disabled={translating}
                 onClick={() => onTranslate(m)}
                 title="Translate"
-                className="p-1 rounded hover:bg-white/[0.08] text-zinc-300 hover:text-violet-200 cursor-pointer disabled:opacity-50"
+                className="p-1 rounded hover:bg-white/[0.08] text-zinc-300 hover:text-sky-200 cursor-pointer disabled:opacity-50"
               >
                 <Languages className="w-3 h-3" />
               </button>
@@ -605,16 +605,16 @@ export function RichMessageBubble({
               isNote
                 ? 'bg-amber-500/15 border-amber-500/40 text-amber-100'
                 : isEmail
-                ? 'bg-indigo-600/25 border-indigo-400/40 text-slate-50'
+                ? 'bg-sky-600/20 border-sky-400/35 text-slate-50'
                 : isInbound
                 ? 'bg-[#151824] border-white/[0.09] text-slate-100'
                 : isAI
-                ? 'bg-gradient-to-b from-violet-600/90 to-violet-700/90 border-violet-400/40 text-white'
+                ? 'bg-gradient-to-b from-sky-600/85 via-blue-600/85 to-violet-600/90 border-sky-400/40 text-white'
                 : 'bg-emerald-600/20 border-emerald-400/35 text-slate-50'
             }`}
           >
             {quotedMessage && (
-              <div className="mb-2 pl-2.5 py-1 border-l-2 border-violet-400/60 bg-black/20 rounded-r text-[11px] text-zinc-300 line-clamp-2">
+              <div className="mb-2 pl-2.5 py-1 border-l-2 border-sky-400/60 bg-black/20 rounded-r text-[11px] text-zinc-300 line-clamp-2">
                 {quotedMessage.body}
               </div>
             )}
@@ -630,7 +630,7 @@ export function RichMessageBubble({
                   </p>
                 )}
                 {m.emailTo && (
-                  <p className="text-[10px] text-indigo-200 font-mono-num">
+                  <p className="text-[10px] text-sky-200 font-mono-num">
                     To: {m.emailTo}
                   </p>
                 )}
@@ -650,9 +650,9 @@ export function RichMessageBubble({
                     type="button"
                     disabled={photoQuoting}
                     onClick={() => onPhotoQuote(m)}
-                    className="px-2.5 py-1 rounded-lg bg-violet-600/30 hover:bg-violet-600/50 border border-violet-400/40 text-[11px] font-medium text-violet-100 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                    className="px-2.5 py-1 rounded-lg bg-gradient-to-r from-sky-500/25 to-violet-500/30 hover:from-sky-500/35 hover:to-violet-500/40 border border-sky-400/35 text-[11px] font-medium text-sky-100 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                   >
-                    <Sparkles className="w-3 h-3" />
+                    <Sparkles className="w-3 h-3 text-violet-300" />
                     {photoQuoting ? 'Analyzing...' : 'Run Photo-to-Quote AI'}
                   </button>
                 )}
@@ -664,8 +664,8 @@ export function RichMessageBubble({
             </p>
 
             {m.translatedText && (
-              <div className="mt-2 pt-2 border-t border-white/15 text-[11px] text-violet-100/90">
-                <span className="font-mono-num text-[9px] uppercase tracking-wider text-violet-300 block mb-0.5">
+              <div className="mt-2 pt-2 border-t border-white/15 text-[11px] text-sky-100/90">
+                <span className="font-mono-num text-[9px] uppercase tracking-wider text-sky-300 block mb-0.5">
                   Translated ({m.originalLanguage || 'Auto'})
                 </span>
                 {m.translatedText}
@@ -686,7 +686,7 @@ export function RichMessageBubble({
         <div
           className={`w-7 h-7 rounded-full border flex items-center justify-center shrink-0 mb-4 ${
             isAI
-              ? 'bg-violet-600/25 border-violet-400/40 text-violet-200'
+              ? 'bg-gradient-to-br from-sky-500/25 to-violet-600/30 border-sky-400/40 text-sky-100'
               : isNote
               ? 'bg-amber-500/20 border-amber-400/40 text-amber-200'
               : 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200'

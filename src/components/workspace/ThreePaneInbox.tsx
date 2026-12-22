@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { motion } from 'motion/react';
 import {
   Bot,
   CalendarPlus,
@@ -1492,11 +1493,11 @@ export function ThreePaneInbox({
   }
 
   return (
-    <div className="w-full flex-1 rounded-2xl bg-[#11131D]/90 backdrop-blur-xl border border-white/10 overflow-hidden flex flex-col lg:flex-row min-h-[580px] lg:h-[calc(100vh-5.25rem)]">
+    <div className="w-full flex-1 rounded-2xl bg-[#11131D]/75 backdrop-blur-xl border border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.07),0_16px_48px_-16px_rgba(0,0,0,0.75)] overflow-hidden flex flex-col lg:flex-row min-h-[580px] lg:h-[calc(100vh-5.25rem)]">
       {/* PANE 1 (Far Left ~200px): Filter Navigation Rail */}
-      <aside className="hidden xl:flex w-[200px] shrink-0 border-r border-white/10 bg-[#090B11] flex-col">
+      <aside className="hidden xl:flex w-[200px] shrink-0 border-r border-white/[0.07] bg-[#090B12]/80 flex-col">
         {/* Top Channel Selector */}
-        <div className="p-3 border-b border-white/10">
+        <div className="p-3 border-b border-white/[0.07]">
           <div className="relative">
             <select
               aria-label="Filter by channel"
@@ -1504,7 +1505,7 @@ export function ThreePaneInbox({
               onChange={(e) =>
                 setChannelFilter(e.target.value as ChannelFilter)
               }
-              className="w-full rounded-xl bg-[#11131D] border border-white/15 px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-slate-100 focus:outline-none focus:border-violet-400/50 cursor-pointer"
+              className="w-full os-input rounded-xl px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-slate-100 cursor-pointer"
             >
               <option value="all">All Channels ({conversations.length})</option>
               <option value="SMS">SMS ({metrics.smsCount})</option>
@@ -1579,17 +1580,24 @@ export function ThreePaneInbox({
                           key={item.id}
                           type="button"
                           onClick={() => setHqTab(item.id)}
-                          className={`w-full px-2.5 py-1.5 rounded-lg text-[11px] flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                          className={`relative w-full px-2.5 py-1.5 rounded-lg text-[11px] flex items-center justify-between gap-2 cursor-pointer transition-colors ${
                             active
-                              ? 'bg-violet-600/25 border border-violet-400/40 text-white font-semibold'
-                              : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04] border border-transparent'
+                              ? 'text-white font-semibold'
+                              : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04]'
                           }`}
                         >
-                          <span className="inline-flex items-center gap-1.5 truncate">
-                            <Inbox className="w-3 h-3 shrink-0" />
+                          {active && (
+                            <motion.span
+                              layoutId="inbox-rail-active-stage"
+                              transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                              className="absolute inset-0 rounded-lg bg-gradient-to-r from-sky-500/18 to-blue-600/8 border border-sky-400/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                            />
+                          )}
+                          <span className="relative z-10 inline-flex items-center gap-1.5 truncate">
+                            <Inbox className={`w-3 h-3 shrink-0 ${active ? 'text-sky-300' : ''}`} />
                             {item.label}
                           </span>
-                          <span className="font-mono-num text-[10px] opacity-80">
+                          <span className="relative z-10 font-mono-num text-[10px] opacity-80 tabular-nums">
                             {item.count}
                           </span>
                         </button>
@@ -1638,17 +1646,24 @@ export function ThreePaneInbox({
                           key={item.id}
                           type="button"
                           onClick={() => setClientTab(item.id)}
-                          className={`w-full px-2.5 py-1.5 rounded-lg text-[11px] flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                          className={`relative w-full px-2.5 py-1.5 rounded-lg text-[11px] flex items-center justify-between gap-2 cursor-pointer transition-colors ${
                             active
-                              ? 'bg-violet-600/25 border border-violet-400/40 text-white font-semibold'
-                              : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04] border border-transparent'
+                              ? 'text-white font-semibold'
+                              : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04]'
                           }`}
                         >
-                          <span className="inline-flex items-center gap-1.5 truncate">
-                            <Inbox className="w-3 h-3 shrink-0" />
+                          {active && (
+                            <motion.span
+                              layoutId="inbox-rail-active-stage"
+                              transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                              className="absolute inset-0 rounded-lg bg-gradient-to-r from-sky-500/18 to-blue-600/8 border border-sky-400/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                            />
+                          )}
+                          <span className="relative z-10 inline-flex items-center gap-1.5 truncate">
+                            <Inbox className={`w-3 h-3 shrink-0 ${active ? 'text-sky-300' : ''}`} />
                             {item.label}
                           </span>
-                          <span className="font-mono-num text-[10px] opacity-80">
+                          <span className="relative z-10 font-mono-num text-[10px] opacity-80 tabular-nums">
                             {item.count}
                           </span>
                         </button>
@@ -1659,7 +1674,7 @@ export function ThreePaneInbox({
           </div>
 
           {/* Group 2: AI Auto-Pilot Routing */}
-          <div className="space-y-1 pt-2 border-t border-white/10">
+          <div className="space-y-1 pt-2 border-t border-white/[0.07]">
             <button
               type="button"
               onClick={() =>
@@ -1712,7 +1727,7 @@ export function ThreePaneInbox({
                         <Bot className="w-3 h-3 shrink-0" />
                         {mode.label}
                       </span>
-                      <span className="font-mono-num text-[10px] opacity-80">
+                      <span className="font-mono-num text-[10px] opacity-80 tabular-nums">
                         {mode.count}
                       </span>
                     </button>
@@ -1723,7 +1738,7 @@ export function ThreePaneInbox({
           </div>
 
           {/* Group 3: Contact Tags */}
-          <div className="space-y-1 pt-2 border-t border-white/10">
+          <div className="space-y-1 pt-2 border-t border-white/[0.07]">
             <button
               type="button"
               onClick={() =>
@@ -1769,7 +1784,7 @@ export function ThreePaneInbox({
                       }
                       className={`w-full px-2.5 py-1.5 rounded-lg text-[11px] flex items-center justify-between gap-2 cursor-pointer ${
                         tagFilter === tag
-                          ? 'bg-violet-600/25 text-violet-100 font-semibold'
+                          ? 'bg-sky-500/20 text-sky-100 font-semibold border border-sky-400/25'
                           : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04]'
                       }`}
                     >
@@ -1786,25 +1801,25 @@ export function ThreePaneInbox({
         </div>
 
         {/* Footer Jump to Contacts */}
-        <div className="p-2.5 border-t border-white/10">
+        <div className="p-2.5 border-t border-white/[0.07]">
           <button
             type="button"
             onClick={() => onNavigate('contacts')}
-            className="w-full py-2 px-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-[11px] font-medium text-slate-200 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            className="w-full py-2 px-2.5 rounded-xl pd-btn-secondary text-[11px] font-medium text-slate-200 inline-flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            <Users className="w-3.5 h-3.5 text-violet-300" />
+            <Users className="w-3.5 h-3.5 text-sky-300" />
             Manage Contacts ({contacts.length})
           </button>
         </div>
       </aside>
 
       {/* PANE 2 (Left-Center ~275px): Unified Inbox Queue */}
-      <aside className="w-full lg:w-[275px] border-b lg:border-b-0 lg:border-r border-white/10 flex flex-col shrink-0 bg-[#0B0D14]/75">
-        <div className="p-3.5 border-b border-white/10 space-y-2.5">
+      <aside className="w-full lg:w-[275px] border-b lg:border-b-0 lg:border-r border-white/[0.07] flex flex-col shrink-0 bg-[#0B0D14]/75">
+        <div className="p-3.5 border-b border-white/[0.07] space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="font-display text-sm font-bold text-slate-100">
-                {isHQ ? 'Unified Inbox' : 'Unified Inbox'}
+              <h2 className="font-display text-sm font-bold tracking-tight text-slate-100">
+                Unified Inbox
               </h2>
               <p className="text-[10px] text-slate-400">
                 {channelFilter === 'all' ? 'Global Stream' : `${channelFilter} Stream`}
@@ -1816,7 +1831,7 @@ export function ThreePaneInbox({
                 <button
                   type="button"
                   onClick={() => setHqKanbanMode(true)}
-                  className="px-2 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-[11px] text-slate-300 inline-flex items-center gap-1 cursor-pointer"
+                  className="px-2 py-1 rounded-lg pd-btn-secondary text-[11px] text-slate-300 inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Kanban className="w-3 h-3" />
                   Board
@@ -1826,7 +1841,7 @@ export function ThreePaneInbox({
                 type="button"
                 onClick={() => routeCtx?.openNewRequestDrawer()}
                 title={isHQ ? 'Add Contact Thread' : 'Add New Job Request'}
-                className="p-1.5 rounded-lg bg-violet-600/25 hover:bg-violet-600/40 border border-violet-400/40 text-violet-100 cursor-pointer"
+                className="p-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/35 text-sky-100 transition-colors cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
               </button>
@@ -1840,12 +1855,12 @@ export function ThreePaneInbox({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search conversations..."
-              className="pd-input w-full !pl-8 !pr-3 !py-1.5 !text-xs"
+              className="os-input w-full !pl-8 !pr-3 !py-1.5 !text-xs"
             />
           </div>
 
           {/* Triage View Toggle: Active / Snoozed / Resolved / All */}
-          <div className="grid grid-cols-4 gap-1 p-0.5 rounded-xl bg-[#07080D] border border-white/[0.07]">
+          <div className="grid grid-cols-4 gap-1 p-0.5 rounded-xl bg-[#07080D]/90 border border-white/[0.07]">
             {(
               [
                 { id: 'active', label: 'Active' },
@@ -1853,27 +1868,35 @@ export function ThreePaneInbox({
                 { id: 'resolved', label: `Done${metrics.resolvedCount ? ` (${metrics.resolvedCount})` : ''}` },
                 { id: 'all', label: 'All' },
               ] as const
-            ).map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setTriageFilter(opt.id)}
-                className={`py-1 px-1 rounded-lg text-[10px] font-medium truncate cursor-pointer transition-colors ${
-                  triageFilter === opt.id
-                    ? 'bg-violet-500/25 text-white border border-violet-400/35'
-                    : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
+            ).map((opt) => {
+              const active = triageFilter === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setTriageFilter(opt.id)}
+                  className={`relative py-1 px-1 rounded-lg text-[10px] font-medium truncate cursor-pointer transition-colors ${
+                    active ? 'text-white' : 'text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="inbox-triage-pill"
+                      transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                      className="absolute inset-0 rounded-lg bg-gradient-to-b from-sky-500/35 to-blue-600/25 border border-sky-400/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
+                    />
+                  )}
+                  <span className="relative z-10">{opt.label}</span>
+                </button>
+              );
+            })}
           </div>
 
           {/* Bulk Action Bar */}
           {bulkSelectedIds.length > 0 && (
-            <div className="rounded-xl bg-violet-500/15 border border-violet-400/35 p-2 space-y-2">
+            <div className="rounded-xl bg-sky-500/12 border border-sky-400/35 p-2 space-y-2">
               <div className="flex items-center justify-between text-[10.5px]">
-                <span className="font-semibold text-violet-100">
+                <span className="font-semibold text-sky-100">
                   {bulkSelectedIds.length} selected
                 </span>
                 <div className="flex items-center gap-1">
@@ -1898,7 +1921,7 @@ export function ThreePaneInbox({
                   aria-label="Bulk assign"
                   value={bulkAssignValue}
                   onChange={(e) => handleBulkAssign(e.target.value)}
-                  className="pd-input !py-1 !px-2 !text-[10.5px] flex-1"
+                  className="os-input !py-1 !px-2 !text-[10.5px] flex-1"
                 >
                   <option value="">Assign...</option>
                   <option value="__unassigned__">Unassigned</option>
@@ -1918,7 +1941,7 @@ export function ThreePaneInbox({
                     value={bulkTagInput}
                     onChange={(e) => setBulkTagInput(e.target.value)}
                     placeholder="#tag"
-                    className="pd-input !py-1 !px-2 !text-[10.5px] w-full"
+                    className="os-input !py-1 !px-2 !text-[10.5px] w-full"
                   />
                 </form>
               </div>
@@ -1942,7 +1965,7 @@ export function ThreePaneInbox({
                     onClick={() => setHqTab(tab.id)}
                     className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-medium border cursor-pointer ${
                       hqTab === tab.id
-                        ? 'bg-violet-600/30 border-violet-400/50 text-white'
+                        ? 'bg-sky-500/25 border-sky-400/45 text-white'
                         : 'bg-white/[0.03] border-white/10 text-slate-400'
                     }`}
                   >
@@ -1964,7 +1987,7 @@ export function ThreePaneInbox({
                     onClick={() => setClientTab(tab.id)}
                     className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-medium border cursor-pointer ${
                       clientTab === tab.id
-                        ? 'bg-violet-600/30 border-violet-400/50 text-white'
+                        ? 'bg-sky-500/25 border-sky-400/45 text-white'
                         : 'bg-white/[0.03] border-white/10 text-slate-400'
                     }`}
                   >
@@ -1975,7 +1998,11 @@ export function ThreePaneInbox({
         </div>
 
         {/* Queue Rows */}
-        <div className="flex-1 overflow-y-auto divide-y divide-white/[0.05] max-h-[260px] lg:max-h-none">
+        <div
+          className={`flex-1 overflow-y-auto divide-y divide-white/[0.05] max-h-[260px] lg:max-h-none ${
+            conversations.length === 0 ? 'hidden lg:block' : ''
+          }`}
+        >
           {filteredConvs.length === 0 ? (
             <div className="p-6 text-center space-y-2.5">
               <p className="text-xs text-zinc-400">
@@ -1998,7 +2025,7 @@ export function ThreePaneInbox({
                 <button
                   type="button"
                   onClick={() => routeCtx?.openNewRequestDrawer()}
-                  className="pd-btn-primary px-3 py-1.5 rounded-lg text-xs inline-flex items-center gap-1 cursor-pointer"
+                  className="os-btn-primary px-3 py-1.5 rounded-lg text-xs inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   {isHQ ? 'New Contact' : 'New Job Request'}
@@ -2042,7 +2069,7 @@ export function ThreePaneInbox({
                   }}
                   className={`group w-full text-left p-3 transition-colors cursor-pointer space-y-1.5 relative ${
                     selected
-                      ? 'bg-gradient-to-r from-violet-500/15 to-violet-500/5 border-l-2 border-l-violet-400'
+                      ? 'bg-gradient-to-r from-sky-500/15 to-blue-600/5 border-l-2 border-l-sky-400'
                       : 'hover:bg-white/[0.03] border-l-2 border-l-transparent'
                   }`}
                 >
@@ -2057,7 +2084,7 @@ export function ThreePaneInbox({
                         }}
                         className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-opacity cursor-pointer ${
                           checked
-                            ? 'bg-violet-600 border-violet-400 text-white opacity-100'
+                            ? 'bg-blue-600 border-sky-400 text-white opacity-100'
                             : 'border-white/20 bg-white/[0.03] text-transparent opacity-0 group-hover:opacity-100 focus:opacity-100'
                         }`}
                       >
@@ -2103,7 +2130,7 @@ export function ThreePaneInbox({
                           ? 'bg-indigo-500/15 border-indigo-400/30 text-indigo-200'
                           : isVoiceThread
                           ? 'bg-cyan-500/15 border-cyan-400/30 text-cyan-200'
-                          : 'bg-violet-500/15 border-violet-500/30 text-violet-200'
+                          : 'bg-sky-500/15 border-sky-400/30 text-sky-200'
                       }`}
                     >
                       {isVoiceThread ? 'Voice' : c.channel}
@@ -2115,8 +2142,8 @@ export function ThreePaneInbox({
                           : c.status === 'needs_owner'
                           ? 'bg-amber-500/20 border-amber-500/35 text-amber-200'
                           : c.status === 'estimate_sent'
-                          ? 'bg-violet-500/20 border-violet-400/35 text-violet-200'
-                          : 'bg-white/5 border-white/15 text-zinc-300'
+                          ? 'bg-sky-500/20 border-sky-400/35 text-sky-200'
+                          : 'bg-violet-500/15 border-violet-400/30 text-violet-200'
                       }`}
                     >
                       {c.status === 'booked'
@@ -2142,7 +2169,7 @@ export function ThreePaneInbox({
                       </span>
                     )}
                     {c.unreadCount > 0 && (
-                      <span className="ml-auto w-2 h-2 rounded-full bg-violet-400 shadow-[0_0_8px_rgba(167,139,250,0.9)]" />
+                      <span className="ml-auto w-2 h-2 rounded-full bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.9)]" />
                     )}
                   </div>
                 </div>
@@ -2152,7 +2179,7 @@ export function ThreePaneInbox({
         </div>
 
         {/* Queue Footer */}
-        <div className="px-3.5 py-2.5 border-t border-white/10 bg-[#090B11] flex items-center justify-between text-[10px] font-mono-num uppercase text-slate-400">
+        <div className="px-3.5 py-2.5 border-t border-white/[0.07] bg-[#090B11] flex items-center justify-between text-[10px] font-mono-num uppercase text-slate-400">
           <span>
             {filteredConvs.length} OF {conversations.length} SHOWN
           </span>
@@ -2161,11 +2188,11 @@ export function ThreePaneInbox({
       </aside>
 
       {/* PANE 3 (Center): Live Conversation Stream & Composer */}
-      <section className="flex-1 flex flex-col min-w-0 bg-[#07080D]/70">
+      <section className="flex-1 flex flex-col min-w-0 bg-[#07080D]/60">
         {activeConv ? (
           <>
             {/* Top Session Header (Inline Rename + Snooze + Resolve + Consolidated Sync) */}
-            <div className="px-4 py-3 border-b border-white/[0.08] bg-[#0B0E17]/95 backdrop-blur-xl flex flex-wrap items-center justify-between gap-2 relative z-20">
+            <div className="px-4 py-3 border-b border-white/[0.07] bg-[#0B0E17]/85 backdrop-blur-xl flex flex-wrap items-center justify-between gap-2 relative z-20">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   {editingName ? (
@@ -2182,11 +2209,11 @@ export function ThreePaneInbox({
                           if (e.key === 'Escape') setEditingName(false);
                         }}
                         placeholder="Enter contact name..."
-                        className="pd-input !py-1 !px-2 !text-xs w-44"
+                        className="os-input !py-1 !px-2 !text-xs w-44"
                       />
                       <button
                         type="submit"
-                        className="pd-btn-primary px-2 py-1 rounded-lg text-[10.5px] cursor-pointer"
+                        className="os-btn-primary px-2 py-1 rounded-lg text-[10.5px] cursor-pointer"
                       >
                         Save
                       </button>
@@ -2216,7 +2243,7 @@ export function ThreePaneInbox({
                         title="Edit contact name"
                         className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] cursor-pointer transition-colors ${
                           isRawPhoneName(activeConv.contactName)
-                            ? 'bg-violet-500/20 border border-violet-400/35 text-violet-200 hover:bg-violet-500/30'
+                            ? 'bg-sky-500/20 border border-sky-400/35 text-sky-200 hover:bg-sky-500/30'
                             : 'text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.06]'
                         }`}
                       >
@@ -2299,7 +2326,7 @@ export function ThreePaneInbox({
                     className="pd-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer"
                   >
                     <RefreshCw
-                      className={`w-3 h-3 text-indigo-300 ${
+                      className={`w-3 h-3 text-sky-300 ${
                         syncingVoice || syncingEmail ? 'animate-spin' : ''
                       }`}
                     />
@@ -2307,7 +2334,7 @@ export function ThreePaneInbox({
                     <ChevronDown className="w-3 h-3 text-zinc-400" />
                   </button>
                   {syncMenuOpen && (
-                    <div className="absolute right-0 top-full mt-1.5 w-60 rounded-2xl bg-[#131624] border border-white/[0.12] p-2 shadow-2xl z-30 space-y-1">
+                    <div className="absolute right-0 top-full mt-1.5 w-60 rounded-2xl bg-[#131624]/95 backdrop-blur-2xl border border-white/[0.12] p-2 shadow-2xl z-30 space-y-1">
                       <button
                         type="button"
                         disabled={syncingVoice}
@@ -2340,7 +2367,7 @@ export function ThreePaneInbox({
                       >
                         <div>
                           <p className="font-medium inline-flex items-center gap-1.5">
-                            <Mail className="w-3 h-3 text-indigo-300" />
+                            <Mail className="w-3 h-3 text-sky-300" />
                             Sync Routed Emails
                           </p>
                           <p className="text-[10px] text-zinc-500 font-mono-num">
@@ -2373,7 +2400,7 @@ export function ThreePaneInbox({
                     <span className="hidden sm:inline">Snooze</span>
                   </button>
                   {snoozeMenuOpen && (
-                    <div className="absolute right-0 top-full mt-1.5 w-48 rounded-2xl bg-[#131624] border border-white/[0.12] p-2 shadow-2xl z-30 space-y-1 text-xs">
+                    <div className="absolute right-0 top-full mt-1.5 w-48 rounded-2xl bg-[#131624]/95 backdrop-blur-2xl border border-white/[0.12] p-2 shadow-2xl z-30 space-y-1 text-xs">
                       <p className="pd-eyebrow !text-[10px] px-2 pb-1 border-b border-white/[0.07]">
                         Snooze Until (H)
                       </p>
@@ -2453,7 +2480,9 @@ export function ThreePaneInbox({
                     activeConv.status === 'booked'
                       ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-200'
                       : activeConv.status === 'estimate_sent'
-                      ? 'bg-violet-500/20 border-violet-400/40 text-violet-200'
+                      ? 'bg-sky-500/20 border-sky-400/40 text-sky-200'
+                      : activeConv.status === 'ai_handling'
+                      ? 'bg-violet-500/20 border-violet-400/35 text-violet-200'
                       : 'bg-amber-500/15 border-amber-500/35 text-amber-200'
                   }`}
                 >
@@ -2505,7 +2534,7 @@ export function ThreePaneInbox({
                     type="date"
                     value={quickBookDate}
                     onChange={(e) => setQuickBookDate(e.target.value)}
-                    className="bg-[#07080D] border border-white/15 rounded-lg px-2 py-1 text-xs text-slate-100"
+                    className="os-input rounded-lg px-2 py-1 text-xs"
                   />
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -2660,612 +2689,656 @@ export function ThreePaneInbox({
             )}
 
             {/* Smart Composer Command Deck */}
-            <div className="p-3.5 border-t border-white/[0.08] bg-[#0B0E17]/95 relative space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="inline-flex p-0.5 rounded-xl bg-[#07080D] border border-white/[0.08]">
-                  {(['SMS', 'Email', 'Internal Note'] as const).map((ch) => (
-                    <button
-                      key={ch}
-                      type="button"
-                      onClick={() => {
-                        setComposerChannel(ch);
-                        setShowMentionPicker(false);
-                        setScheduleMenuOpen(false);
-                      }}
-                      className={`px-3 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors ${
-                        composerChannel === ch
-                          ? ch === 'Email'
-                            ? 'bg-indigo-600 text-white'
-                            : ch === 'Internal Note'
-                            ? 'bg-amber-500 text-slate-950'
-                            : 'bg-violet-600 text-white shadow-[0_2px_10px_-2px_rgba(124,58,237,0.6)]'
-                          : 'text-zinc-400 hover:text-zinc-100'
-                      }`}
-                    >
-                      {ch === 'Email' ? (
-                        <Mail className="w-3 h-3" />
-                      ) : ch === 'Internal Note' ? (
-                        <Lock className="w-3 h-3" />
-                      ) : (
-                        <MessageSquare className="w-3 h-3" />
-                      )}
-                      {ch}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="flex items-center gap-2 text-[10.5px] text-zinc-400">
-                  {composerChannel === 'Email' ? (
-                    <span className="truncate">
-                      From:{' '}
-                      <span className="text-indigo-300 font-medium">
-                        {integration.gmail.connectedEmail ||
-                          tenant.email ||
-                          'Connect Gmail in Settings'}
-                      </span>
-                    </span>
-                  ) : (
-                    <span className="hidden sm:inline font-mono-num text-zinc-500">
-                      <kbd className="px-1.5 py-0.5 rounded bg-white/[0.05] border border-white/[0.08]">
-                        /
-                      </kbd>{' '}
-                      commands ·{' '}
-                      <kbd className="px-1.5 py-0.5 rounded bg-white/[0.05] border border-white/[0.08]">
-                        ⌘↵
-                      </kbd>{' '}
-                      send
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              {/* Raycast-style Slash Command Menu */}
-              {showSnippetPicker && (
-                <div className="absolute bottom-full left-3.5 right-3.5 mb-2 rounded-2xl bg-[#131624]/98 backdrop-blur-2xl border border-white/[0.12] p-2.5 shadow-[0_20px_50px_-10px_rgba(0,0,0,0.85)] z-30 space-y-1.5 max-h-72 overflow-y-auto">
-                  <div className="flex items-center justify-between px-1.5 pb-1 border-b border-white/[0.07] text-[11px] text-zinc-400">
-                    <span className="inline-flex items-center gap-1.5 font-semibold text-zinc-200">
-                      <Slash className="w-3 h-3 text-violet-300" />
-                      Slash Commands &amp; Snippets
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowSnippetPicker(false);
-                        onOpenSnippetsDrawer();
-                      }}
-                      className="text-violet-300 hover:underline cursor-pointer"
-                    >
-                      Manage Snippets →
-                    </button>
-                  </div>
-                  {slashCommands.length === 0 ? (
-                    <p className="text-xs text-zinc-500 px-2 py-2">
-                      No matching commands or snippets.
-                    </p>
-                  ) : (
-                    slashCommands.map((item, idx) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onMouseEnter={() => setSlashIndex(idx)}
-                        onClick={item.run}
-                        className={`w-full text-left rounded-xl px-3 py-2 border flex items-center justify-between gap-2 cursor-pointer transition-colors ${
-                          idx === slashIndex
-                            ? 'bg-violet-500/20 border-violet-400/40 text-white'
-                            : 'bg-white/[0.02] hover:bg-white/[0.06] border-transparent text-zinc-200'
-                        }`}
-                      >
-                        <div className="min-w-0">
-                          <span className="font-mono-num text-[11px] text-violet-300 mr-2 font-semibold">
-                            {item.cmd}
-                          </span>
-                          <span className="text-xs font-medium">{item.title}</span>
-                          <p className="text-[10.5px] text-zinc-400 truncate">
-                            {item.subtitle}
-                          </p>
-                        </div>
-                        {idx === slashIndex && (
-                          <span className="text-[10px] font-mono-num text-violet-200 shrink-0">
-                            ↵
-                          </span>
-                        )}
-                      </button>
-                    ))
-                  )}
-                </div>
-              )}
-
-              {/* Internal Note @Mentions Picker */}
-              {showMentionPicker && composerChannel === 'Internal Note' && (
-                <div className="absolute bottom-full left-3.5 right-3.5 mb-2 rounded-2xl bg-[#181611]/98 backdrop-blur-2xl border border-amber-400/30 p-2.5 shadow-2xl z-30 space-y-1 max-h-56 overflow-y-auto">
-                  <p className="px-1.5 pb-1 text-[10px] font-mono-num uppercase text-amber-300">
-                    Mention Team Member or AI Agent
-                  </p>
-                  {mentionCandidates.map((cand) => (
-                    <button
-                      key={cand.id}
-                      type="button"
-                      onClick={() => {
-                        const updated = composerText.replace(
-                          /@[^@\s]*$/,
-                          `@${cand.name} `
-                        );
-                        setComposerText(updated);
-                        setSelectedMentions((prev) =>
-                          prev.includes(cand.name) ? prev : [...prev, cand.name]
-                        );
-                        setShowMentionPicker(false);
-                        setMentionQuery('');
-                        composerRef.current?.focus();
-                      }}
-                      className="w-full text-left px-3 py-1.5 rounded-xl hover:bg-amber-500/15 flex items-center justify-between text-xs text-zinc-100 cursor-pointer"
-                    >
-                      <span className="font-semibold">@{cand.name}</span>
-                      <span className="text-[10px] text-amber-300/80 font-mono-num">
-                        {cand.role}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {/* Quoted Reply Preview */}
-              {quotedMessage && (
-                <div className="flex items-center justify-between gap-2 rounded-xl bg-violet-500/10 border border-violet-400/25 px-3 py-1.5 text-[11px]">
-                  <span className="truncate text-violet-100">
-                    <strong className="text-violet-300 mr-1.5">Replying to:</strong>
-                    {quotedMessage.body}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setQuotedMessage(null)}
-                    className="text-zinc-400 hover:text-white cursor-pointer shrink-0"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              )}
-
-              <form
-                onSubmit={(e) => void handleSendOwnerMessage(e)}
-                className="space-y-2.5"
-              >
-                {composerChannel === 'Email' && (
-                  <input
-                    type="text"
-                    value={emailSubject}
-                    onChange={(e) => setEmailSubject(e.target.value)}
-                    placeholder={`Email Subject (e.g. ${activeConv.requestedService} — ${tenant.name})`}
-                    className="pd-input !py-2 !text-xs w-full border-indigo-400/30 focus:border-indigo-400"
-                  />
-                )}
-
-                <textarea
-                  ref={composerRef}
-                  rows={composerChannel === 'Email' ? 3 : 2}
-                  value={composerText}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setComposerText(val);
-                    if (val.startsWith('/')) {
-                      setShowSnippetPicker(true);
-                      setSlashIndex(0);
-                    } else if (showSnippetPicker && !val.startsWith('/')) {
-                      setShowSnippetPicker(false);
-                    }
-                    if (composerChannel === 'Internal Note') {
-                      const mMatch = val.match(/@([A-Za-z0-9._-]*)$/);
-                      if (mMatch) {
-                        setMentionQuery(mMatch[1] || '');
-                        setShowMentionPicker(true);
-                      } else {
-                        setShowMentionPicker(false);
-                      }
-                    }
-                  }}
-                  onKeyDown={(e) => {
-                    if (showSnippetPicker && slashCommands.length > 0) {
-                      if (e.key === 'ArrowDown') {
-                        e.preventDefault();
-                        setSlashIndex((i) => (i + 1) % slashCommands.length);
-                        return;
-                      }
-                      if (e.key === 'ArrowUp') {
-                        e.preventDefault();
-                        setSlashIndex(
-                          (i) => (i - 1 + slashCommands.length) % slashCommands.length
-                        );
-                        return;
-                      }
-                      if (e.key === 'Enter' && !e.shiftKey) {
-                        e.preventDefault();
-                        slashCommands[slashIndex]?.run();
-                        return;
-                      }
-                      if (e.key === 'Escape') {
-                        e.preventDefault();
-                        setShowSnippetPicker(false);
-                        return;
-                      }
-                    }
-                    if (e.key === 'Escape' && showMentionPicker) {
-                      e.preventDefault();
-                      setShowMentionPicker(false);
-                      return;
-                    }
-                    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-                      e.preventDefault();
-                      void handleSendOwnerMessage();
-                      return;
-                    }
-                    if (
-                      e.key === 'Enter' &&
-                      !e.shiftKey &&
-                      composerChannel !== 'Email'
-                    ) {
-                      e.preventDefault();
-                      void handleSendOwnerMessage();
-                    }
-                  }}
-                  placeholder={
-                    composerChannel === 'Email'
-                      ? 'Write your email reply... (signature auto-appended on send)'
-                      : composerChannel === 'Internal Note'
-                      ? 'Add internal team note... (type "@" to mention team or AI agent)'
-                      : 'Reply to customer... (type "/" for commands & snippets)'
-                  }
-                  className={`pd-input w-full !py-2.5 !px-3.5 text-xs sm:text-sm resize-none ${
-                    composerChannel === 'Internal Note'
-                      ? '!border-amber-500/35 focus:!border-amber-400'
-                      : composerChannel === 'Email'
-                      ? '!border-indigo-400/30 focus:!border-indigo-400'
-                      : ''
-                  }`}
-                />
-
-                {/* AI Co-Pilot Tone & Rewrite Bar */}
-                {composerText.trim().length > 4 &&
-                  !composerText.startsWith('/') &&
-                  composerChannel !== 'Internal Note' && (
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[10px] font-mono-num uppercase text-violet-300/80 inline-flex items-center gap-1 mr-1">
-                        <Wand2 className="w-3 h-3" />
-                        Rewrite:
-                      </span>
-                      {(
-                        [
-                          { id: 'shorter', label: 'Shorter' },
-                          { id: 'friendlier', label: 'Friendlier' },
-                          { id: 'urgent', label: 'More Urgent' },
-                          { id: 'grammar', label: 'Fix Grammar' },
-                        ] as const
-                      ).map((opt) => (
+            <div
+              className={`border-t border-white/[0.07] bg-[#0B0E17]/90 relative ${
+                aiDrafting || listeningVoice || Boolean(rewritingTone)
+                  ? 'mkt-border-beam mkt-border-beam-fast'
+                  : ''
+              }`}
+            >
+              <div className="p-3.5 relative space-y-2.5 bg-[#0B0E17]/95">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="inline-flex p-0.5 rounded-xl bg-[#07080D]/90 border border-white/[0.08]">
+                    {(['SMS', 'Email', 'Internal Note'] as const).map((ch) => {
+                      const active = composerChannel === ch;
+                      return (
                         <button
-                          key={opt.id}
+                          key={ch}
                           type="button"
-                          disabled={Boolean(rewritingTone)}
-                          onClick={() => void handleRewriteDraft(opt.id)}
-                          className="px-2 py-0.5 rounded-full bg-violet-500/10 hover:bg-violet-500/25 border border-violet-400/25 text-[10.5px] font-medium text-violet-200 cursor-pointer disabled:opacity-50"
+                          onClick={() => {
+                            setComposerChannel(ch);
+                            setShowMentionPicker(false);
+                            setScheduleMenuOpen(false);
+                          }}
+                          className={`relative px-3 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                            active
+                              ? ch === 'Internal Note'
+                                ? 'text-slate-950'
+                                : 'text-white'
+                              : 'text-zinc-400 hover:text-zinc-100'
+                          }`}
                         >
-                          {rewritingTone === opt.id ? '...' : opt.label}
+                          {active && (
+                            <motion.span
+                              layoutId="inbox-composer-channel"
+                              transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                              className={`absolute inset-0 rounded-lg ${
+                                ch === 'Email'
+                                  ? 'bg-gradient-to-b from-sky-500 to-blue-600 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]'
+                                  : ch === 'Internal Note'
+                                  ? 'bg-amber-500 shadow-[0_2px_10px_-2px_rgba(245,158,11,0.5)]'
+                                  : 'bg-gradient-to-b from-sky-500 to-blue-600 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_2px_10px_-2px_rgba(37,99,235,0.55)]'
+                              }`}
+                            />
+                          )}
+                          <span className="relative z-10 inline-flex items-center gap-1">
+                            {ch === 'Email' ? (
+                              <Mail className="w-3 h-3" />
+                            ) : ch === 'Internal Note' ? (
+                              <Lock className="w-3 h-3" />
+                            ) : (
+                              <MessageSquare className="w-3 h-3" />
+                            )}
+                            {ch}
+                          </span>
                         </button>
-                      ))}
-                      <button
-                        type="button"
-                        disabled={Boolean(rewritingTone)}
-                        onClick={() => void handleTranslateComposer()}
-                        className="px-2 py-0.5 rounded-full bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.1] text-[10.5px] font-medium text-zinc-200 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
-                      >
-                        <Languages className="w-2.5 h-2.5" />
-                        {rewritingTone === 'translate' ? '...' : 'Translate'}
-                      </button>
-                    </div>
-                  )}
-
-                {photoQuoteBanner && (
-                  <div className="rounded-xl bg-violet-600/15 border border-violet-400/35 px-3 py-2 text-[11px] flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-violet-100">
-                      <strong>Photo Ballpark:</strong> ${photoQuoteBanner.lowEstimate}–${photoQuoteBanner.highEstimate} · {photoQuoteBanner.detectedScope}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setPhotoQuoteBanner(null)}
-                      className="text-zinc-400 hover:text-white cursor-pointer"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
+                      );
+                    })}
                   </div>
-                )}
 
-                {composerImage && (
-                  <div className="flex items-center gap-2 rounded-xl bg-white/[0.04] border border-white/10 px-3 py-1.5 text-[11px] text-zinc-300">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={composerImage}
-                      alt="Attached preview"
-                      className="w-8 h-8 rounded object-cover border border-white/15"
-                    />
-                    <span className="flex-1 truncate">Photo attached</span>
-                    <button
-                      type="button"
-                      onClick={() => setComposerImage(null)}
-                      className="text-zinc-400 hover:text-red-300 cursor-pointer"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
+                  <div className="flex items-center gap-2 text-[10.5px] text-zinc-400">
+                    {aiDrafting || rewritingTone ? (
+                      <span className="inline-flex items-center gap-1.5 text-sky-300 font-mono-num text-[10.5px]">
+                        <span className="mkt-fluid-core w-2.5 h-2.5 rounded-full" />
+                        AI Co-Pilot active...
+                      </span>
+                    ) : listeningVoice ? (
+                      <span className="inline-flex items-center gap-1.5 text-emerald-300 font-mono-num text-[10.5px]">
+                        <span className="mkt-fluid-core w-2.5 h-2.5 rounded-full" />
+                        Truck Mode listening...
+                      </span>
+                    ) : composerChannel === 'Email' ? (
+                      <span className="truncate">
+                        From:{' '}
+                        <span className="text-sky-300 font-medium">
+                          {integration.gmail.connectedEmail ||
+                            tenant.email ||
+                            'Connect Gmail in Settings'}
+                        </span>
+                      </span>
+                    ) : (
+                      <span className="hidden sm:inline font-mono-num text-zinc-500">
+                        <kbd className="px-1.5 py-0.5 rounded bg-white/[0.05] border border-white/[0.08]">
+                          /
+                        </kbd>{' '}
+                        commands ·{' '}
+                        <kbd className="px-1.5 py-0.5 rounded bg-white/[0.05] border border-white/[0.08]">
+                          ⌘↵
+                        </kbd>{' '}
+                        send
+                      </span>
+                    )}
                   </div>
-                )}
+                </div>
 
-                {voiceSuggestion && voiceSuggestion.type !== 'none' && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 px-3 py-2 text-[11px]">
-                    <span className="text-emerald-200 inline-flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5" />
-                      Truck Mode Action Ready
-                    </span>
-                    <div className="flex items-center gap-1.5">
+                {/* Raycast-style Slash Command Menu */}
+                {showSnippetPicker && (
+                  <div className="absolute bottom-full left-3.5 right-3.5 mb-2 rounded-2xl bg-[#131624]/95 backdrop-blur-2xl border border-white/[0.12] p-2.5 shadow-[0_20px_50px_-10px_rgba(0,0,0,0.85)] z-30 space-y-1.5 max-h-72 overflow-y-auto">
+                    <div className="flex items-center justify-between px-1.5 pb-1 border-b border-white/[0.07] text-[11px] text-zinc-400">
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-zinc-200">
+                        <Slash className="w-3 h-3 text-sky-300" />
+                        Slash Commands &amp; Snippets
+                      </span>
                       <button
                         type="button"
                         onClick={() => {
-                          if (voiceSuggestion.type === 'attach_estimate') {
-                            const amt = Math.max(10, Number(voiceSuggestion.value) || activeConv.estimatedValue || 250);
-                            dataService.createAndSendEstimate(tenant.id, {
-                              conversationId: activeConv.id,
-                              customerName: activeConv.contactName,
-                              serviceName: activeConv.requestedService || 'Service Estimate',
-                              amount: amt,
-                            });
-                            pushToast({ title: `Attached $${amt} estimate to thread` });
-                          } else if (voiceSuggestion.type === 'set_eta') {
-                            const mins = Math.max(5, Number(voiceSuggestion.value) || 15);
-                            const linkedApt = allAppointments.find(
-                              (a) => a.conversationId === activeConv.id
-                            );
-                            if (linkedApt) {
-                              dataService.setJobOnMyWay(tenant.id, linkedApt.id, mins);
-                              pushToast({ title: `Live ETA updated to ${mins} mins` });
-                            } else {
-                              pushToast({
-                                title: `ETA ${mins}m noted in SMS`,
-                                description: 'Send the draft below to alert the customer.',
-                              });
-                            }
-                          }
-                          setVoiceSuggestion(null);
+                          setShowSnippetPicker(false);
+                          onOpenSnippetsDrawer();
                         }}
-                        className="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold cursor-pointer"
+                        className="text-sky-300 hover:underline cursor-pointer"
                       >
-                        {voiceSuggestion.label || 'Apply Action'}
+                        Manage Snippets →
                       </button>
+                    </div>
+                    {slashCommands.length === 0 ? (
+                      <p className="text-xs text-zinc-500 px-2 py-2">
+                        No matching commands or snippets.
+                      </p>
+                    ) : (
+                      slashCommands.map((item, idx) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onMouseEnter={() => setSlashIndex(idx)}
+                          onClick={item.run}
+                          className={`w-full text-left rounded-xl px-3 py-2 border flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                            idx === slashIndex
+                              ? 'bg-sky-500/18 border-sky-400/40 text-white'
+                              : 'bg-white/[0.02] hover:bg-white/[0.06] border-transparent text-zinc-200'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <span className="font-mono-num text-[11px] text-sky-300 mr-2 font-semibold">
+                              {item.cmd}
+                            </span>
+                            <span className="text-xs font-medium">{item.title}</span>
+                            <p className="text-[10.5px] text-zinc-400 truncate">
+                              {item.subtitle}
+                            </p>
+                          </div>
+                          {idx === slashIndex && (
+                            <span className="text-[10px] font-mono-num text-sky-200 shrink-0">
+                              ↵
+                            </span>
+                          )}
+                        </button>
+                      ))
+                    )}
+                  </div>
+                )}
+
+                {/* Internal Note @Mentions Picker */}
+                {showMentionPicker && composerChannel === 'Internal Note' && (
+                  <div className="absolute bottom-full left-3.5 right-3.5 mb-2 rounded-2xl bg-[#181611]/95 backdrop-blur-2xl border border-amber-400/30 p-2.5 shadow-2xl z-30 space-y-1 max-h-56 overflow-y-auto">
+                    <p className="px-1.5 pb-1 text-[10px] font-mono-num uppercase text-amber-300">
+                      Mention Team Member or AI Agent
+                    </p>
+                    {mentionCandidates.map((cand) => (
+                      <button
+                        key={cand.id}
+                        type="button"
+                        onClick={() => {
+                          const updated = composerText.replace(
+                            /@[^@\s]*$/,
+                            `@${cand.name} `
+                          );
+                          setComposerText(updated);
+                          setSelectedMentions((prev) =>
+                            prev.includes(cand.name) ? prev : [...prev, cand.name]
+                          );
+                          setShowMentionPicker(false);
+                          setMentionQuery('');
+                          composerRef.current?.focus();
+                        }}
+                        className="w-full text-left px-3 py-1.5 rounded-xl hover:bg-amber-500/15 flex items-center justify-between text-xs text-zinc-100 cursor-pointer"
+                      >
+                        <span className="font-semibold">@{cand.name}</span>
+                        <span className="text-[10px] text-amber-300/80 font-mono-num">
+                          {cand.role}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* Quoted Reply Preview */}
+                {quotedMessage && (
+                  <div className="flex items-center justify-between gap-2 rounded-xl bg-sky-500/10 border border-sky-400/25 px-3 py-1.5 text-[11px]">
+                    <span className="truncate text-sky-100">
+                      <strong className="text-sky-300 mr-1.5">Replying to:</strong>
+                      {quotedMessage.body}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setQuotedMessage(null)}
+                      className="text-zinc-400 hover:text-white cursor-pointer shrink-0"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+
+                <form
+                  onSubmit={(e) => void handleSendOwnerMessage(e)}
+                  className="space-y-2.5"
+                >
+                  {composerChannel === 'Email' && (
+                    <input
+                      type="text"
+                      value={emailSubject}
+                      onChange={(e) => setEmailSubject(e.target.value)}
+                      placeholder={`Email Subject (e.g. ${activeConv.requestedService} — ${tenant.name})`}
+                      className="os-input !py-2 !text-xs w-full border-sky-400/30 focus:border-sky-400"
+                    />
+                  )}
+
+                  <textarea
+                    ref={composerRef}
+                    rows={
+                      composerText.length > 95
+                        ? 4
+                        : composerChannel === 'Email' ||
+                          composerText.includes('\n')
+                        ? 3
+                        : 2
+                    }
+                    value={composerText}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setComposerText(val);
+                      if (val.startsWith('/')) {
+                        setShowSnippetPicker(true);
+                        setSlashIndex(0);
+                      } else if (showSnippetPicker && !val.startsWith('/')) {
+                        setShowSnippetPicker(false);
+                      }
+                      if (composerChannel === 'Internal Note') {
+                        const mMatch = val.match(/@([A-Za-z0-9._-]*)$/);
+                        if (mMatch) {
+                          setMentionQuery(mMatch[1] || '');
+                          setShowMentionPicker(true);
+                        } else {
+                          setShowMentionPicker(false);
+                        }
+                      }
+                    }}
+                    onKeyDown={(e) => {
+                      if (showSnippetPicker && slashCommands.length > 0) {
+                        if (e.key === 'ArrowDown') {
+                          e.preventDefault();
+                          setSlashIndex((i) => (i + 1) % slashCommands.length);
+                          return;
+                        }
+                        if (e.key === 'ArrowUp') {
+                          e.preventDefault();
+                          setSlashIndex(
+                            (i) => (i - 1 + slashCommands.length) % slashCommands.length
+                          );
+                          return;
+                        }
+                        if (e.key === 'Enter' && !e.shiftKey) {
+                          e.preventDefault();
+                          slashCommands[slashIndex]?.run();
+                          return;
+                        }
+                        if (e.key === 'Escape') {
+                          e.preventDefault();
+                          setShowSnippetPicker(false);
+                          return;
+                        }
+                      }
+                      if (e.key === 'Escape' && showMentionPicker) {
+                        e.preventDefault();
+                        setShowMentionPicker(false);
+                        return;
+                      }
+                      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+                        e.preventDefault();
+                        void handleSendOwnerMessage();
+                        return;
+                      }
+                      if (
+                        e.key === 'Enter' &&
+                        !e.shiftKey &&
+                        composerChannel !== 'Email'
+                      ) {
+                        e.preventDefault();
+                        void handleSendOwnerMessage();
+                      }
+                    }}
+                    placeholder={
+                      composerChannel === 'Email'
+                        ? 'Write your email reply... (signature auto-appended on send)'
+                        : composerChannel === 'Internal Note'
+                        ? 'Add internal team note... (type "@" to mention team or AI agent)'
+                        : 'Reply to customer... (type "/" for commands & snippets)'
+                    }
+                    className={`os-input w-full !py-2.5 !px-3.5 text-xs sm:text-sm resize-none ${
+                      composerChannel === 'Internal Note'
+                        ? '!border-amber-500/35 focus:!border-amber-400'
+                        : composerChannel === 'Email'
+                        ? '!border-sky-400/30 focus:!border-sky-400'
+                        : ''
+                    }`}
+                  />
+
+                  {/* AI Co-Pilot Tone & Rewrite Bar */}
+                  {composerText.trim().length > 4 &&
+                    !composerText.startsWith('/') &&
+                    composerChannel !== 'Internal Note' && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-[10px] font-mono-num uppercase text-violet-300/80 inline-flex items-center gap-1 mr-1">
+                          <Wand2 className="w-3 h-3" />
+                          Rewrite:
+                        </span>
+                        {(
+                          [
+                            { id: 'shorter', label: 'Shorter' },
+                            { id: 'friendlier', label: 'Friendlier' },
+                            { id: 'urgent', label: 'More Urgent' },
+                            { id: 'grammar', label: 'Fix Grammar' },
+                          ] as const
+                        ).map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            disabled={Boolean(rewritingTone)}
+                            onClick={() => void handleRewriteDraft(opt.id)}
+                            className="px-2 py-0.5 rounded-full bg-violet-500/10 hover:bg-violet-500/25 border border-violet-400/25 text-[10.5px] font-medium text-violet-200 cursor-pointer disabled:opacity-50"
+                          >
+                            {rewritingTone === opt.id ? '...' : opt.label}
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          disabled={Boolean(rewritingTone)}
+                          onClick={() => void handleTranslateComposer()}
+                          className="px-2 py-0.5 rounded-full bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.1] text-[10.5px] font-medium text-zinc-200 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                        >
+                          <Languages className="w-2.5 h-2.5" />
+                          {rewritingTone === 'translate' ? '...' : 'Translate'}
+                        </button>
+                      </div>
+                    )}
+
+                  {photoQuoteBanner && (
+                    <div className="rounded-xl bg-gradient-to-r from-sky-500/15 to-violet-500/15 border border-sky-400/35 px-3 py-2 text-[11px] flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sky-100">
+                        <strong>Photo Ballpark:</strong> ${photoQuoteBanner.lowEstimate}–${photoQuoteBanner.highEstimate} · {photoQuoteBanner.detectedScope}
+                      </span>
                       <button
                         type="button"
-                        onClick={() => setVoiceSuggestion(null)}
+                        onClick={() => setPhotoQuoteBanner(null)}
                         className="text-zinc-400 hover:text-white cursor-pointer"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
                     </div>
-                  </div>
-                )}
+                  )}
 
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowSnippetPicker((v) => !v);
-                        setSlashIndex(0);
-                      }}
-                      className="pd-btn-secondary px-2.5 py-1.5 rounded-lg text-[11px] inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      <Slash className="w-3 h-3" />
-                      Commands
-                    </button>
-                    {composerChannel !== 'Internal Note' && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={handleVoiceTruckMode}
-                          className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer ${
-                            listeningVoice
-                              ? 'bg-red-500/20 border-red-400/50 text-red-200 animate-pulse'
-                              : 'pd-btn-secondary'
-                          }`}
-                          title="Hands-free Truck Mode voice dictation"
-                        >
-                          {listeningVoice ? (
-                            <MicOff className="w-3 h-3" />
-                          ) : (
-                            <Mic className="w-3 h-3 text-emerald-400" />
-                          )}
-                          {listeningVoice ? 'Listening...' : 'Truck Mode'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={handleAiDraft}
-                          disabled={aiDrafting}
-                          className="px-2.5 py-1.5 rounded-lg bg-violet-600/25 hover:bg-violet-600/40 border border-violet-400/40 text-[11px] font-medium text-violet-100 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
-                        >
-                          <Sparkles className="w-3 h-3" />
-                          {aiDrafting
-                            ? 'Drafting...'
-                            : composerChannel === 'Email'
-                            ? 'AI Email Draft'
-                            : 'AI Draft'}
-                        </button>
-                      </>
-                    )}
-                    {composerChannel === 'SMS' && (
-                      <label className="pd-btn-secondary px-2.5 py-1.5 rounded-lg text-[11px] inline-flex items-center gap-1 cursor-pointer">
-                        <ImagePlus className="w-3 h-3" />
-                        Photo
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={async (e) => {
-                            const f = e.target.files?.[0];
-                            if (!f) return;
-                            try {
-                              const { dataUrl } = await compressImageFile(f, {
-                                maxWidth: 800,
-                                maxBytes: 120_000,
-                              });
-                              setComposerImage(dataUrl);
-                            } catch {
-                              pushToast({
-                                tone: 'error',
-                                title: 'Could not attach image',
-                              });
-                            }
-                          }}
-                        />
-                      </label>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setComposerText((prev) =>
-                          `${prev ? prev + ' ' : ''}Grab an open time here: ${
-                            tenant.customValues.booking_url
-                          }`
-                        )
-                      }
-                      className="pd-btn-secondary px-2.5 py-1.5 rounded-lg text-[11px] inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      <CalendarPlus className="w-3 h-3" />
-                      Insert Booking Link
-                    </button>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 relative">
-                    {composerText.trim() && composerChannel === 'SMS' && (
-                      <>
-                        <a
-                          href={`sms:${activeConv.contactPhone.replace(
-                            /[^+\d]/g,
-                            ''
-                          )}?&body=${encodeURIComponent(composerText)}`}
-                          className="pd-btn-secondary px-2.5 py-1.5 rounded-lg text-[11px] inline-flex items-center gap-1"
-                        >
-                          <Smartphone className="w-3 h-3" />
-                          Send via SMS
-                        </a>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            navigator.clipboard?.writeText(composerText);
-                            setCopiedId('draft');
-                            pushToast({ title: 'Message copied' });
-                            window.setTimeout(() => setCopiedId(null), 1500);
-                          }}
-                          className="pd-btn-secondary px-2.5 py-1.5 rounded-lg text-[11px] inline-flex items-center gap-1 cursor-pointer"
-                        >
-                          {copiedId === 'draft' ? (
-                            <Check className="w-3 h-3 text-emerald-400" />
-                          ) : (
-                            <Copy className="w-3 h-3" />
-                          )}
-                          Copy
-                        </button>
-                      </>
-                    )}
-
-                    {/* Split Send + Schedule Send Dropdown */}
-                    <div className="inline-flex rounded-lg overflow-hidden">
+                  {composerImage && (
+                    <div className="flex items-center gap-2 rounded-xl bg-white/[0.04] border border-white/10 px-3 py-1.5 text-[11px] text-zinc-300">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={composerImage}
+                        alt="Attached preview"
+                        className="w-8 h-8 rounded object-cover border border-white/15"
+                      />
+                      <span className="flex-1 truncate">Photo attached</span>
                       <button
-                        type="submit"
-                        disabled={!composerText.trim() || sendingEmail}
-                        className={`px-3.5 py-1.5 disabled:opacity-40 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
-                          composerChannel === 'Email'
-                            ? 'bg-indigo-600 hover:bg-indigo-500 text-white'
-                            : composerChannel === 'Internal Note'
-                            ? 'bg-amber-500 hover:bg-amber-400 text-slate-950'
-                            : 'bg-gradient-to-b from-[#8B5CF6] to-[#6D28D9] text-white hover:brightness-110'
-                        }`}
+                        type="button"
+                        onClick={() => setComposerImage(null)}
+                        className="text-zinc-400 hover:text-red-300 cursor-pointer"
                       >
-                        {composerChannel === 'Email'
-                          ? sendingEmail
-                            ? 'Sending...'
-                            : 'Send via Gmail'
-                          : composerChannel === 'Internal Note'
-                          ? 'Save Note'
-                          : 'Send'}
-                        <Send className="w-3.5 h-3.5" />
+                        <X className="w-3.5 h-3.5" />
                       </button>
-                      {composerChannel === 'SMS' && (
-                        <button
-                          type="button"
-                          disabled={!composerText.trim()}
-                          onClick={() => setScheduleMenuOpen((v) => !v)}
-                          aria-label="Schedule send"
-                          title="Schedule send"
-                          className="px-1.5 py-1.5 bg-[#5B21B6] hover:bg-[#6D28D9] border-l border-violet-300/20 text-white disabled:opacity-40 cursor-pointer"
-                        >
-                          <ChevronDown className="w-3.5 h-3.5" />
-                        </button>
-                      )}
                     </div>
+                  )}
 
-                    {scheduleMenuOpen && composerChannel === 'SMS' && (
-                      <div className="absolute bottom-full right-0 mb-2 w-60 rounded-2xl bg-[#131624] border border-white/[0.12] p-2.5 shadow-2xl z-30 space-y-1.5">
-                        <p className="pd-eyebrow !text-[10px] px-1.5 pb-1 border-b border-white/[0.07]">
-                          Schedule Send
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            void handleSendOwnerMessage(
-                              undefined,
-                              new Date(Date.now() + 3600_000).toISOString()
-                            )
-                          }
-                          className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/[0.06] text-xs text-zinc-100 inline-flex items-center gap-2 cursor-pointer"
-                        >
-                          <Clock className="w-3.5 h-3.5 text-violet-300" />
-                          In 1 hour
-                        </button>
+                  {voiceSuggestion && voiceSuggestion.type !== 'none' && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 px-3 py-2 text-[11px]">
+                      <span className="text-emerald-200 inline-flex items-center gap-1.5">
+                        <Sparkles className="w-3.5 h-3.5" />
+                        Truck Mode Action Ready
+                      </span>
+                      <div className="flex items-center gap-1.5">
                         <button
                           type="button"
                           onClick={() => {
-                            const d = new Date();
-                            d.setDate(d.getDate() + 1);
-                            d.setHours(8, 0, 0, 0);
-                            void handleSendOwnerMessage(undefined, d.toISOString());
+                            if (voiceSuggestion.type === 'attach_estimate') {
+                              const amt = Math.max(10, Number(voiceSuggestion.value) || activeConv.estimatedValue || 250);
+                              dataService.createAndSendEstimate(tenant.id, {
+                                conversationId: activeConv.id,
+                                customerName: activeConv.contactName,
+                                serviceName: activeConv.requestedService || 'Service Estimate',
+                                amount: amt,
+                              });
+                              pushToast({ title: `Attached $${amt} estimate to thread` });
+                            } else if (voiceSuggestion.type === 'set_eta') {
+                              const mins = Math.max(5, Number(voiceSuggestion.value) || 15);
+                              const linkedApt = allAppointments.find(
+                                (a) => a.conversationId === activeConv.id
+                              );
+                              if (linkedApt) {
+                                dataService.setJobOnMyWay(tenant.id, linkedApt.id, mins);
+                                pushToast({ title: `Live ETA updated to ${mins} mins` });
+                              } else {
+                                pushToast({
+                                  title: `ETA ${mins}m noted in SMS`,
+                                  description: 'Send the draft below to alert the customer.',
+                                });
+                              }
+                            }
+                            setVoiceSuggestion(null);
                           }}
-                          className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/[0.06] text-xs text-zinc-100 inline-flex items-center gap-2 cursor-pointer"
+                          className="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold cursor-pointer"
                         >
-                          <Clock className="w-3.5 h-3.5 text-emerald-300" />
-                          Tomorrow 8:00 AM
+                          {voiceSuggestion.label || 'Apply Action'}
                         </button>
-                        <div className="pt-1.5 border-t border-white/[0.07] space-y-1.5 px-1">
-                          <input
-                            type="datetime-local"
-                            value={customScheduleTime}
-                            onChange={(e) => setCustomScheduleTime(e.target.value)}
-                            className="pd-input !py-1 !px-2 !text-[11px] w-full"
-                          />
+                        <button
+                          type="button"
+                          onClick={() => setVoiceSuggestion(null)}
+                          className="text-zinc-400 hover:text-white cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowSnippetPicker((v) => !v);
+                          setSlashIndex(0);
+                        }}
+                        className="pd-btn-secondary px-2.5 py-1.5 rounded-lg text-[11px] inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Slash className="w-3 h-3" />
+                        Commands
+                      </button>
+                      {composerChannel !== 'Internal Note' && (
+                        <>
                           <button
                             type="button"
-                            disabled={!customScheduleTime}
-                            onClick={() => {
-                              const parsed = new Date(customScheduleTime);
-                              if (!Number.isNaN(parsed.getTime())) {
-                                void handleSendOwnerMessage(
-                                  undefined,
-                                  parsed.toISOString()
-                                );
+                            onClick={handleVoiceTruckMode}
+                            className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer ${
+                              listeningVoice
+                                ? 'bg-red-500/20 border-red-400/50 text-red-200'
+                                : 'pd-btn-secondary'
+                            }`}
+                            title="Hands-free Truck Mode voice dictation"
+                          >
+                            {listeningVoice && (
+                              <span className="mkt-fluid-core w-2 h-2 rounded-full" />
+                            )}
+                            {listeningVoice ? (
+                              <MicOff className="w-3 h-3" />
+                            ) : (
+                              <Mic className="w-3 h-3 text-emerald-400" />
+                            )}
+                            {listeningVoice ? 'Listening...' : 'Truck Mode'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleAiDraft}
+                            disabled={aiDrafting}
+                            className="px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-sky-500/18 to-violet-500/22 hover:from-sky-500/28 hover:to-violet-500/32 border border-sky-400/35 text-[11px] font-medium text-sky-100 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                          >
+                            <Sparkles className="w-3 h-3 text-violet-300" />
+                            {aiDrafting
+                              ? 'Drafting...'
+                              : composerChannel === 'Email'
+                              ? 'AI Email Draft'
+                              : 'AI Draft'}
+                          </button>
+                        </>
+                      )}
+                      {composerChannel === 'SMS' && (
+                        <label className="pd-btn-secondary px-2.5 py-1.5 rounded-lg text-[11px] inline-flex items-center gap-1 cursor-pointer">
+                          <ImagePlus className="w-3 h-3" />
+                          Photo
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={async (e) => {
+                              const f = e.target.files?.[0];
+                              if (!f) return;
+                              try {
+                                const { dataUrl } = await compressImageFile(f, {
+                                  maxWidth: 800,
+                                  maxBytes: 120_000,
+                                });
+                                setComposerImage(dataUrl);
+                              } catch {
+                                pushToast({
+                                  tone: 'error',
+                                  title: 'Could not attach image',
+                                });
                               }
                             }}
-                            className="pd-btn-primary w-full py-1.5 rounded-lg text-[11px] disabled:opacity-40 cursor-pointer"
+                          />
+                        </label>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setComposerText((prev) =>
+                            `${prev ? prev + ' ' : ''}Grab an open time here: ${
+                              tenant.customValues.booking_url
+                            }`
+                          )
+                        }
+                        className="pd-btn-secondary px-2.5 py-1.5 rounded-lg text-[11px] inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <CalendarPlus className="w-3 h-3" />
+                        Insert Booking Link
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 relative">
+                      {composerText.trim() && composerChannel === 'SMS' && (
+                        <>
+                          <a
+                            href={`sms:${activeConv.contactPhone.replace(
+                              /[^+\d]/g,
+                              ''
+                            )}?&body=${encodeURIComponent(composerText)}`}
+                            className="pd-btn-secondary px-2.5 py-1.5 rounded-lg text-[11px] inline-flex items-center gap-1"
                           >
-                            Schedule Message
+                            <Smartphone className="w-3 h-3" />
+                            Send via SMS
+                          </a>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigator.clipboard?.writeText(composerText);
+                              setCopiedId('draft');
+                              pushToast({ title: 'Message copied' });
+                              window.setTimeout(() => setCopiedId(null), 1500);
+                            }}
+                            className="pd-btn-secondary px-2.5 py-1.5 rounded-lg text-[11px] inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            {copiedId === 'draft' ? (
+                              <Check className="w-3 h-3 text-emerald-400" />
+                            ) : (
+                              <Copy className="w-3 h-3" />
+                            )}
+                            Copy
                           </button>
-                        </div>
+                        </>
+                      )}
+
+                      {/* Split Send + Schedule Send Dropdown */}
+                      <div className="inline-flex rounded-lg overflow-hidden shadow-[0_4px_14px_-2px_rgba(37,99,235,0.45)]">
+                        <button
+                          type="submit"
+                          disabled={!composerText.trim() || sendingEmail}
+                          className={`px-3.5 py-1.5 disabled:opacity-40 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                            composerChannel === 'Email'
+                              ? 'os-btn-primary'
+                              : composerChannel === 'Internal Note'
+                              ? 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+                              : 'os-btn-primary'
+                          }`}
+                        >
+                          {composerChannel === 'Email'
+                            ? sendingEmail
+                              ? 'Sending...'
+                              : 'Send via Gmail'
+                            : composerChannel === 'Internal Note'
+                            ? 'Save Note'
+                            : 'Send'}
+                          <Send className="w-3.5 h-3.5" />
+                        </button>
+                        {composerChannel === 'SMS' && (
+                          <button
+                            type="button"
+                            disabled={!composerText.trim()}
+                            onClick={() => setScheduleMenuOpen((v) => !v)}
+                            aria-label="Schedule send"
+                            title="Schedule send"
+                            className="px-1.5 py-1.5 bg-[#1D4ED8] hover:bg-[#2563EB] border-l border-sky-300/25 text-white disabled:opacity-40 cursor-pointer"
+                          >
+                            <ChevronDown className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                       </div>
-                    )}
+
+                      {scheduleMenuOpen && composerChannel === 'SMS' && (
+                        <div className="absolute bottom-full right-0 mb-2 w-60 rounded-2xl bg-[#131624]/95 backdrop-blur-2xl border border-white/[0.12] p-2.5 shadow-2xl z-30 space-y-1.5">
+                          <p className="pd-eyebrow !text-[10px] px-1.5 pb-1 border-b border-white/[0.07]">
+                            Schedule Send
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void handleSendOwnerMessage(
+                                undefined,
+                                new Date(Date.now() + 3600_000).toISOString()
+                              )
+                            }
+                            className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/[0.06] text-xs text-zinc-100 inline-flex items-center gap-2 cursor-pointer"
+                          >
+                            <Clock className="w-3.5 h-3.5 text-sky-300" />
+                            In 1 hour
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const d = new Date();
+                              d.setDate(d.getDate() + 1);
+                              d.setHours(8, 0, 0, 0);
+                              void handleSendOwnerMessage(undefined, d.toISOString());
+                            }}
+                            className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/[0.06] text-xs text-zinc-100 inline-flex items-center gap-2 cursor-pointer"
+                          >
+                            <Clock className="w-3.5 h-3.5 text-emerald-300" />
+                            Tomorrow 8:00 AM
+                          </button>
+                          <div className="pt-1.5 border-t border-white/[0.07] space-y-1.5 px-1">
+                            <input
+                              type="datetime-local"
+                              value={customScheduleTime}
+                              onChange={(e) => setCustomScheduleTime(e.target.value)}
+                              className="os-input !py-1 !px-2 !text-[11px] w-full"
+                            />
+                            <button
+                              type="button"
+                              disabled={!customScheduleTime}
+                              onClick={() => {
+                                const parsed = new Date(customScheduleTime);
+                                if (!Number.isNaN(parsed.getTime())) {
+                                  void handleSendOwnerMessage(
+                                    undefined,
+                                    parsed.toISOString()
+                                  );
+                                }
+                              }}
+                              className="os-btn-primary w-full py-1.5 rounded-lg text-[11px] disabled:opacity-40 cursor-pointer"
+                            >
+                              Schedule Message
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
-              </form>
+                </form>
+              </div>
             </div>
           </>
         ) : (
@@ -3282,7 +3355,7 @@ export function ThreePaneInbox({
                 <button
                   type="button"
                   onClick={() => routeCtx?.openNewRequestDrawer()}
-                  className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
+                  className="os-btn-primary px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   {isHQ ? 'New Contact' : 'New Job Request'}
@@ -3291,10 +3364,10 @@ export function ThreePaneInbox({
                   type="button"
                   onClick={() => void handleSyncRoutedEmailsInInbox()}
                   disabled={syncingEmail}
-                  className="px-4 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-xs font-semibold text-slate-100 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="pd-btn-secondary px-4 py-2 rounded-xl text-xs font-semibold text-slate-100 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   <Mail
-                    className={`w-3.5 h-3.5 text-indigo-300 ${
+                    className={`w-3.5 h-3.5 text-sky-300 ${
                       syncingEmail ? 'animate-pulse' : ''
                     }`}
                   />

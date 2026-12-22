@@ -245,10 +245,10 @@ export function AppointmentInspectorCard({
   }
 
   return (
-    <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-4 space-y-4">
+    <div className="os-panel p-4 space-y-4">
       <div>
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[10px] font-mono-num uppercase tracking-wider text-violet-300">
+          <span className="text-[10px] font-mono-num uppercase tracking-wider text-sky-300">
             Selected Booking
           </span>
           <div className="flex items-center gap-1.5">
@@ -256,7 +256,7 @@ export function AppointmentInspectorCard({
               className={`text-[9px] font-mono-num uppercase px-2 py-0.5 rounded-full border ${
                 prepReady
                   ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
-                  : 'bg-violet-500/15 border-violet-500/35 text-violet-200'
+                  : 'bg-sky-500/15 border-sky-400/35 text-sky-200'
               }`}
             >
               {prepReady ? 'Prep Ready' : 'Needs Prep'}
@@ -307,7 +307,7 @@ export function AppointmentInspectorCard({
           onChange={(e) =>
             onChangeStatus(e.target.value as Appointment['status'])
           }
-          className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+          className="os-input w-full rounded-xl px-3 py-2 text-xs"
         >
           <option value="confirmed">Confirmed</option>
           <option value="pending">Pending</option>
@@ -342,7 +342,7 @@ export function AppointmentInspectorCard({
                 pushToast({ title: 'Google Meet link copied' });
                 window.setTimeout(() => setCopiedMeet(false), 1600);
               }}
-              className="px-3 py-2 rounded-lg bg-white/[0.08] hover:bg-white/[0.14] text-xs text-slate-100 inline-flex items-center gap-1 cursor-pointer"
+              className="pd-btn-secondary px-3 py-2 rounded-lg text-xs text-slate-100 inline-flex items-center gap-1 cursor-pointer"
             >
               {copiedMeet ? (
                 <Check className="w-3.5 h-3.5 text-emerald-400" />
@@ -357,7 +357,7 @@ export function AppointmentInspectorCard({
         <button
           type="button"
           onClick={() => void handleAttachMeetLink()}
-          className="w-full py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs font-medium text-slate-200 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+          className="pd-btn-secondary w-full py-2 rounded-xl text-xs font-medium text-slate-200 inline-flex items-center justify-center gap-1.5 cursor-pointer"
         >
           <Video className="w-3.5 h-3.5 text-emerald-400" />+ Attach Google Meet
           Link
@@ -369,7 +369,7 @@ export function AppointmentInspectorCard({
         <button
           type="button"
           onClick={onOpenChat}
-          className="w-full py-2 px-3 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer"
+          className="os-btn-primary w-full py-2 px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
         >
           <MessageSquare className="w-3.5 h-3.5" />
           Open 3-Pane Chat Thread
@@ -379,9 +379,9 @@ export function AppointmentInspectorCard({
           <button
             type="button"
             onClick={onOpenPrep}
-            className="w-full py-2 px-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-violet-500/30 text-xs font-medium text-violet-200 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            className="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-sky-500/15 to-violet-500/15 hover:from-sky-500/25 hover:to-violet-500/25 border border-sky-400/30 text-xs font-medium text-sky-100 inline-flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            <Sparkles className="w-3.5 h-3.5 text-violet-400" />
+            <Sparkles className="w-3.5 h-3.5 text-violet-300" />
             {tenant.id === 'hq' ? 'Open Meeting Prep Brief' : 'Open Job Prep Checklist'}
           </button>
         )}
@@ -391,9 +391,9 @@ export function AppointmentInspectorCard({
             type="button"
             disabled={sendingGmail}
             onClick={() => void handleSendGmailReminder()}
-            className="py-2 px-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[11px] font-medium text-slate-100 inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+            className="pd-btn-secondary py-2 px-2.5 rounded-xl text-[11px] font-medium text-slate-100 inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
           >
-            <Mail className="w-3 h-3 text-indigo-300" />
+            <Mail className="w-3 h-3 text-sky-300" />
             {sendingGmail ? 'Sending...' : 'Gmail Reminder'}
           </button>
 

@@ -38,27 +38,27 @@ const STAGE_STYLES: Record<
   { bg: string; border: string; widthPct: number }
 > = {
   teal: {
-    bg: 'from-emerald-500/25 via-teal-500/15 to-emerald-500/5',
-    border: 'border-emerald-400/45',
+    bg: 'from-emerald-500/22 via-teal-500/12 to-emerald-500/5',
+    border: 'border-emerald-400/40',
     widthPct: 100,
   },
   indigo: {
-    bg: 'from-indigo-500/25 via-violet-500/15 to-indigo-500/5',
-    border: 'border-indigo-400/45',
+    bg: 'from-sky-500/22 via-blue-600/12 to-sky-500/5',
+    border: 'border-sky-400/40',
     widthPct: 86,
   },
   violet: {
-    bg: 'from-violet-600/30 via-violet-500/15 to-violet-500/5',
-    border: 'border-violet-400/45',
+    bg: 'from-blue-600/28 via-sky-500/12 to-blue-600/5',
+    border: 'border-blue-400/40',
     widthPct: 74,
   },
   emerald: {
-    bg: 'from-fuchsia-600/25 via-violet-600/15 to-violet-600/5',
-    border: 'border-fuchsia-400/40',
+    bg: 'from-cyan-500/22 via-blue-600/12 to-cyan-500/5',
+    border: 'border-cyan-400/40',
     widthPct: 62,
   },
   emerald_solid: {
-    bg: 'from-emerald-500/30 via-emerald-500/15 to-emerald-500/5',
+    bg: 'from-emerald-500/28 via-emerald-500/14 to-emerald-500/5',
     border: 'border-emerald-400/55',
     widthPct: 52,
   },
@@ -157,7 +157,7 @@ export function StageFlowAndRevenueCard({
   const activeSecondary = chart.secondaryPts[activeIdx];
 
   return (
-    <section className="rounded-2xl bg-[#11131D]/95 border border-white/10 p-4 sm:p-5">
+    <section className="os-panel p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
         <h3 className="font-display text-xs font-semibold uppercase tracking-[0.14em] text-slate-100">
           {title}
@@ -184,24 +184,24 @@ export function StageFlowAndRevenueCard({
                 key={stage.id}
                 initial={{ opacity: 0, x: -8 }}
                 animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.25, delay: idx * 0.04 }}
+                transition={{ duration: 0.22, delay: idx * 0.04, ease: [0.22, 1, 0.36, 1] }}
                 className="flex items-center gap-2"
               >
                 <button
                   type="button"
                   onClick={stage.onClick}
                   style={{ width: `${st.widthPct}%` }}
-                  className={`group text-left rounded-xl bg-gradient-to-r ${st.bg} border ${st.border} px-3 py-2 transition-all hover:brightness-125 cursor-pointer min-w-[165px]`}
+                  className={`group text-left rounded-xl bg-gradient-to-r ${st.bg} border ${st.border} px-3 py-2 transition-all hover:brightness-125 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] cursor-pointer min-w-[165px]`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-slate-100 truncate">
                       {stage.label}
                     </span>
-                    <span className="font-mono-num text-xs font-bold text-white shrink-0">
+                    <span className="font-mono-num tabular-nums text-xs font-bold text-white shrink-0">
                       {stage.count}
                     </span>
                   </div>
-                  <p className="text-[10px] font-mono-num text-slate-300/80 truncate mt-0.5">
+                  <p className="text-[10px] font-mono-num tabular-nums text-slate-300/80 truncate mt-0.5">
                     {stage.subtext}
                   </p>
                 </button>
@@ -213,20 +213,20 @@ export function StageFlowAndRevenueCard({
           })}
         </div>
 
-        {/* Right: Pure SVG Revenue & Forecast Area Chart */}
+        {/* Right: Luminous Pure SVG Revenue & Forecast Area Chart */}
         <div className="lg:col-span-7 flex flex-col">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
             <p className="text-[10px] font-mono-num uppercase tracking-[0.14em] text-slate-400">
               {chartTitle}
             </p>
             {chart.hasData && activePoint && (
-              <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-[#07080D] border border-white/15 text-[11px] font-mono-num">
+              <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-[#090B12]/90 backdrop-blur-md border border-white/12 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] text-[11px] font-mono-num tabular-nums">
                 <span className="text-slate-400">{activePoint.label}:</span>
                 <span className="text-emerald-400 font-semibold">
                   ${activePoint.val.toLocaleString()}
                 </span>
                 {activeSecondary && activeSecondary.val > 0 && (
-                  <span className="text-violet-300">
+                  <span className="text-sky-300">
                     / ${activeSecondary.val.toLocaleString()}
                   </span>
                 )}
@@ -234,7 +234,27 @@ export function StageFlowAndRevenueCard({
             )}
           </div>
 
-          <div className="relative rounded-xl bg-[#07080D]/80 border border-white/10 p-3">
+          <div className="relative rounded-xl bg-[#07080D]/85 border border-white/[0.08] p-3">
+            {/* Optical-glass floating hover tooltip */}
+            {chart.hasData && hoveredIdx !== null && activePoint && (
+              <div
+                style={{
+                  left: `${Math.min(Math.max((activePoint.x / chart.W) * 100, 14), 86)}%`,
+                }}
+                className="pointer-events-none absolute top-2 -translate-x-1/2 z-10 px-2.5 py-1.5 rounded-xl bg-[#11131D]/90 backdrop-blur-xl border border-sky-400/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_10px_24px_-8px_rgba(0,0,0,0.7)] text-[10px] font-mono-num tabular-nums whitespace-nowrap"
+              >
+                <p className="text-slate-400 mb-0.5">{activePoint.label}</p>
+                <p className="text-emerald-300 font-semibold">
+                  {primarySeriesLabel}: ${activePoint.val.toLocaleString()}
+                </p>
+                {activeSecondary && (
+                  <p className="text-sky-300">
+                    {secondarySeriesLabel}: ${activeSecondary.val.toLocaleString()}
+                  </p>
+                )}
+              </div>
+            )}
+
             <svg
               viewBox={`0 0 ${chart.W} ${chart.H}`}
               className="w-full h-[185px] overflow-visible"
@@ -243,12 +263,12 @@ export function StageFlowAndRevenueCard({
             >
               <defs>
                 <linearGradient id="rev-primary-grad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="rgba(16, 185, 129, 0.38)" />
+                  <stop offset="0%" stopColor="rgba(16, 185, 129, 0.36)" />
                   <stop offset="100%" stopColor="rgba(16, 185, 129, 0.0)" />
                 </linearGradient>
                 <linearGradient id="rev-secondary-grad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="rgba(124, 58, 237, 0.35)" />
-                  <stop offset="100%" stopColor="rgba(124, 58, 237, 0.0)" />
+                  <stop offset="0%" stopColor="rgba(56, 189, 248, 0.3)" />
+                  <stop offset="100%" stopColor="rgba(37, 99, 235, 0.0)" />
                 </linearGradient>
               </defs>
 
@@ -272,7 +292,7 @@ export function StageFlowAndRevenueCard({
                   y1={chart.padT}
                   x2={activePoint.x}
                   y2={chart.baselineY}
-                  stroke="rgba(124,58,237,0.35)"
+                  stroke="rgba(56,189,248,0.42)"
                   strokeDasharray="2 3"
                 />
               )}
@@ -285,17 +305,37 @@ export function StageFlowAndRevenueCard({
                 <path d={chart.primaryArea} fill="url(#rev-primary-grad)" />
               )}
 
-              {/* Secondary Line (Violet dashed/smooth) */}
+              {/* Secondary Line (Sky Blue luminous glow + dashed stroke) */}
+              {chart.hasData && (
+                <path
+                  d={chart.secondaryLine}
+                  fill="none"
+                  stroke="#38BDF8"
+                  strokeOpacity="0.2"
+                  strokeWidth="5.5"
+                  strokeLinecap="round"
+                />
+              )}
               <path
                 d={chart.secondaryLine}
                 fill="none"
-                stroke={chart.hasData ? '#8B5CF6' : 'rgba(148,163,184,0.2)'}
+                stroke={chart.hasData ? '#38BDF8' : 'rgba(148,163,184,0.2)'}
                 strokeWidth="2"
                 strokeDasharray={chart.hasData ? '5 4' : undefined}
                 strokeLinecap="round"
               />
 
-              {/* Primary Line (Emerald) */}
+              {/* Primary Line (Emerald luminous glow + crisp top stroke) */}
+              {chart.hasData && (
+                <path
+                  d={chart.primaryLine}
+                  fill="none"
+                  stroke="#10B981"
+                  strokeOpacity="0.24"
+                  strokeWidth="6.5"
+                  strokeLinecap="round"
+                />
+              )}
               <path
                 d={chart.primaryLine}
                 fill="none"
@@ -326,8 +366,8 @@ export function StageFlowAndRevenueCard({
                       <circle
                         cx={sec.x}
                         cy={sec.y}
-                        r={isActive ? 4 : 2.5}
-                        fill="#8B5CF6"
+                        r={isActive ? 4.2 : 2.6}
+                        fill="#38BDF8"
                         stroke="#07080D"
                         strokeWidth="1.5"
                       />
@@ -336,7 +376,7 @@ export function StageFlowAndRevenueCard({
                       <circle
                         cx={pt.x}
                         cy={pt.y}
-                        r={isActive ? 4.8 : 3}
+                        r={isActive ? 5 : 3.1}
                         fill="#10B981"
                         stroke="#07080D"
                         strokeWidth="1.5"
@@ -371,7 +411,7 @@ export function StageFlowAndRevenueCard({
                 <button
                   type="button"
                   onClick={onEmptyChartCta}
-                  className="mt-2.5 px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-[11px] font-semibold text-white transition-colors cursor-pointer"
+                  className="mt-2.5 px-3 py-1.5 rounded-lg os-btn-primary text-[11px] font-semibold cursor-pointer"
                 >
                   {emptyChartCtaLabel}
                 </button>
@@ -386,7 +426,7 @@ export function StageFlowAndRevenueCard({
               {primarySeriesLabel}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-3 h-0.5 border-t border-dashed border-violet-400" />
+              <span className="w-3 h-0.5 border-t border-dashed border-sky-400" />
               {secondarySeriesLabel}
             </span>
           </div>

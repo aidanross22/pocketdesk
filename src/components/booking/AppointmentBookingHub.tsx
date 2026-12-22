@@ -821,21 +821,43 @@ export function AppointmentBookingHub({
   return (
     <div className="space-y-5">
       {/* Unified Header + Multi-Page Switcher */}
-      <div className="rounded-2xl bg-[#11131D]/95 border border-white/10 p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <CalendarCheck2 className="w-5 h-5 text-violet-400" />
-            <h1 className="font-display text-lg font-bold text-slate-50">
-              Appointment Booking & Prep
-            </h1>
+      <div className="os-panel p-4 sm:p-5 space-y-3.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2.5">
+              <span className="pd-icon-badge bg-sky-500/12 border border-sky-400/25 text-sky-400">
+                <CalendarCheck2 className="w-4 h-4" />
+              </span>
+              <h1 className="font-display text-lg font-bold tracking-tight text-slate-50">
+                Appointment Booking &amp; Prep
+              </h1>
+            </div>
+            <p className="text-xs text-slate-400 mt-1">
+              Book conflict-free slots, run pre-appointment prep checklists &amp; briefs, and share your live booking page.
+            </p>
           </div>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Book conflict-free slots, run pre-appointment prep checklists & briefs, and share your live booking page.
-          </p>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => onNavigate?.('calendar')}
+              className="px-3 py-2 rounded-xl pd-btn-secondary text-xs font-medium text-slate-200 whitespace-nowrap cursor-pointer"
+            >
+              Open Calendar
+            </button>
+            <button
+              type="button"
+              onClick={openNewAppointmentModal}
+              className="px-3.5 py-2 rounded-xl os-btn-primary text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              New {entityLabel}
+            </button>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex p-1 rounded-xl bg-[#07080D] border border-white/10">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/[0.06]">
+          <div className="inline-flex flex-wrap p-1 rounded-xl bg-[#07080D]/90 border border-white/[0.08]">
             {subPages.map((p) => {
               const Icon = p.icon;
               const active = subPage === p.id;
@@ -852,13 +874,13 @@ export function AppointmentBookingHub({
                     <motion.span
                       layoutId="booking-hub-subpage-pill"
                       transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                      className="absolute inset-0 rounded-lg bg-violet-600/85 border border-violet-400/40"
+                      className="absolute inset-0 rounded-lg bg-gradient-to-b from-sky-500 to-blue-600 border border-sky-300/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_4px_14px_-2px_rgba(37,99,235,0.5)]"
                     />
                   )}
                   <Icon className="w-3.5 h-3.5 relative z-10" />
                   <span className="relative z-10">{p.label}</span>
                   {typeof p.badge === 'number' && p.badge > 0 && (
-                    <span className="relative z-10 px-1.5 py-0.2 rounded-full bg-black/30 font-mono-num text-[10px]">
+                    <span className="relative z-10 px-1.5 py-0.2 rounded-full bg-black/30 font-mono-num text-[10px] tabular-nums">
                       {p.badge}
                     </span>
                   )}
@@ -866,23 +888,9 @@ export function AppointmentBookingHub({
               );
             })}
           </div>
-
-          <button
-            type="button"
-            onClick={openNewAppointmentModal}
-            className="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-[0_0_20px_-6px_rgba(124,58,237,0.75)] transition-colors cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            New {entityLabel}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigate?.('calendar')}
-            className="px-3 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs font-medium text-slate-200 cursor-pointer"
-          >
-            Open Calendar
-          </button>
+          <span className="text-[11px] font-mono-num text-slate-400 hidden sm:inline">
+            {rule.bufferMins}m buffer · {rule.timezone}
+          </span>
         </div>
       </div>
 
@@ -894,21 +902,21 @@ export function AppointmentBookingHub({
           {/* Left 5 cols: Contact + Service/Type */}
           <form
             onSubmit={(e) => void handleBookNow(e)}
-            className="lg:col-span-5 rounded-2xl bg-[#11131D]/90 border border-white/10 p-5 space-y-4"
+            className="lg:col-span-5 os-panel p-5 space-y-4"
           >
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-sm font-bold text-slate-100">
-                1. Who & What
+              <h2 className="font-display text-sm font-bold tracking-tight text-slate-100">
+                1. Who &amp; What
               </h2>
-              <div className="inline-flex rounded-lg bg-[#07080D] border border-white/10 p-0.5 text-[11px]">
+              <div className="inline-flex rounded-lg bg-[#07080D]/90 border border-white/[0.08] p-0.5 text-[11px]">
                 <button
                   type="button"
                   onClick={() => setContactMode('existing')}
                   disabled={conversations.length === 0}
-                  className={`px-2.5 py-1 rounded-md inline-flex items-center gap-1 cursor-pointer disabled:opacity-40 ${
+                  className={`px-2.5 py-1 rounded-md inline-flex items-center gap-1 cursor-pointer disabled:opacity-40 transition-colors ${
                     contactMode === 'existing'
-                      ? 'bg-violet-600 text-white'
-                      : 'text-slate-400'
+                      ? 'bg-blue-600 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]'
+                      : 'text-slate-400 hover:text-slate-200'
                   }`}
                 >
                   <Users className="w-3 h-3" />
@@ -917,10 +925,10 @@ export function AppointmentBookingHub({
                 <button
                   type="button"
                   onClick={() => setContactMode('new')}
-                  className={`px-2.5 py-1 rounded-md inline-flex items-center gap-1 cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-md inline-flex items-center gap-1 cursor-pointer transition-colors ${
                     contactMode === 'new'
-                      ? 'bg-violet-600 text-white'
-                      : 'text-slate-400'
+                      ? 'bg-blue-600 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]'
+                      : 'text-slate-400 hover:text-slate-200'
                   }`}
                 >
                   <UserPlus className="w-3 h-3" />
@@ -937,7 +945,7 @@ export function AppointmentBookingHub({
                 <select
                   value={selectedConvId}
                   onChange={(e) => setSelectedConvId(e.target.value)}
-                  className="w-full rounded-xl bg-[#07080D] border border-white/15 px-3 py-2 text-xs text-slate-100"
+                  className="w-full os-input px-3 py-2 text-xs"
                 >
                   {conversations.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -954,7 +962,7 @@ export function AppointmentBookingHub({
                   value={custName}
                   onChange={(e) => setCustName(e.target.value)}
                   placeholder="Contact full name *"
-                  className="w-full rounded-xl bg-[#07080D] border border-white/15 px-3.5 py-2 text-xs text-slate-100"
+                  className="w-full os-input px-3.5 py-2 text-xs"
                 />
                 <div className="grid grid-cols-2 gap-2.5">
                   <input
@@ -963,14 +971,14 @@ export function AppointmentBookingHub({
                     value={custPhone}
                     onChange={(e) => setCustPhone(e.target.value)}
                     placeholder="Phone number *"
-                    className="w-full rounded-xl bg-[#07080D] border border-white/15 px-3 py-2 text-xs font-mono-num text-slate-100"
+                    className="w-full os-input px-3 py-2 text-xs font-mono-num"
                   />
                   <input
                     type="email"
                     value={custEmail}
                     onChange={(e) => setCustEmail(e.target.value)}
                     placeholder="Email (optional)"
-                    className="w-full rounded-xl bg-[#07080D] border border-white/15 px-3 py-2 text-xs text-slate-100"
+                    className="w-full os-input px-3 py-2 text-xs"
                   />
                 </div>
               </div>
@@ -993,8 +1001,8 @@ export function AppointmentBookingHub({
                       }}
                       className={`w-full text-left rounded-xl p-3 border transition-colors cursor-pointer flex items-center justify-between gap-2 ${
                         active
-                          ? 'bg-violet-600/20 border-violet-400/50'
-                          : 'bg-[#07080D]/70 border-white/10 hover:border-white/25'
+                          ? 'bg-sky-500/15 border-sky-400/45 shadow-[0_0_16px_-6px_rgba(56,189,248,0.45)]'
+                          : 'bg-[#090B12]/70 border-white/[0.08] hover:border-white/[0.18]'
                       }`}
                     >
                       <div>
@@ -1006,7 +1014,7 @@ export function AppointmentBookingHub({
                           {svc.durationMins} min
                         </p>
                       </div>
-                      <span className="font-mono-num text-xs font-semibold text-emerald-400">
+                      <span className="font-mono-num text-xs font-semibold text-emerald-400 tabular-nums">
                         {svc.priceRange}
                       </span>
                     </button>
@@ -1024,23 +1032,37 @@ export function AppointmentBookingHub({
                 value={bookNotes}
                 onChange={(e) => setBookNotes(e.target.value)}
                 placeholder="Goals, access code, vehicle model, or topics to cover..."
-                className="w-full rounded-xl bg-[#07080D] border border-white/15 px-3 py-2 text-xs text-slate-100 resize-none"
+                className="w-full os-input px-3 py-2 text-xs resize-none"
               />
             </div>
 
             {integration.googleCalendar.connected && (
-              <label className="flex items-center justify-between rounded-xl bg-violet-500/10 border border-violet-500/25 px-3 py-2 text-xs text-violet-200 cursor-pointer">
+              <div className="flex items-center justify-between rounded-xl bg-sky-500/10 border border-sky-400/25 px-3 py-2.5 text-xs text-sky-100">
                 <span className="inline-flex items-center gap-1.5">
-                  <Video className="w-3.5 h-3.5" />
+                  <Video className="w-3.5 h-3.5 text-sky-300" />
                   Attach Google Meet link
                 </span>
-                <input
-                  type="checkbox"
-                  checked={includeMeet}
-                  onChange={(e) => setIncludeMeet(e.target.checked)}
-                  className="accent-violet-500"
-                />
-              </label>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={includeMeet}
+                  aria-label="Attach Google Meet link"
+                  onClick={() => setIncludeMeet((v) => !v)}
+                  className={`relative inline-flex h-5 w-9 shrink-0 rounded-full border transition-colors cursor-pointer ${
+                    includeMeet
+                      ? 'bg-blue-600 border-sky-400/50'
+                      : 'bg-white/10 border-white/10'
+                  }`}
+                >
+                  <motion.span
+                    layout
+                    transition={{ type: 'spring', stiffness: 500, damping: 32 }}
+                    className={`pointer-events-none block h-3.5 w-3.5 rounded-full bg-white shadow my-auto ${
+                      includeMeet ? 'ml-[18px]' : 'ml-[2px]'
+                    }`}
+                  />
+                </button>
+              </div>
             )}
 
             {bookErr && (
@@ -1052,7 +1074,11 @@ export function AppointmentBookingHub({
             <button
               type="submit"
               disabled={bookingBusy || !pickedSlot}
-              className="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              className={`w-full py-2.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-all ${
+                bookingBusy || !pickedSlot
+                  ? 'bg-white/[0.06] border border-white/[0.12] text-slate-300 cursor-not-allowed'
+                  : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-[0_4px_16px_-2px_rgba(16,185,129,0.45)] cursor-pointer'
+              }`}
             >
               <CalendarCheck2 className="w-4 h-4" />
               {bookingBusy
@@ -1065,11 +1091,11 @@ export function AppointmentBookingHub({
 
           {/* Right 7 cols: Conflict-Free Date & Time Picker + Post-Book Prep Actions */}
           <div className="lg:col-span-7 space-y-4">
-            <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-5 space-y-4">
+            <div className="os-panel p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="font-display text-sm font-bold text-slate-100">
-                    2. Pick Conflict-Free Date & Slot
+                  <h2 className="font-display text-sm font-bold tracking-tight text-slate-100">
+                    2. Pick Conflict-Free Date &amp; Slot
                   </h2>
                   <p className="text-[11px] text-slate-400">
                     Respects your {rule.bufferMins}m prep buffer and existing bookings automatically.
@@ -1082,7 +1108,7 @@ export function AppointmentBookingHub({
                     setBookDate(e.target.value);
                     setPickedSlot(null);
                   }}
-                  className="bg-[#07080D] border border-white/15 rounded-xl px-3 py-1.5 font-mono-num text-xs text-slate-100"
+                  className="os-input rounded-xl px-3 py-1.5 font-mono-num text-xs"
                 />
               </div>
 
@@ -1097,12 +1123,12 @@ export function AppointmentBookingHub({
                     }}
                     className={`rounded-xl p-2 text-center border transition-colors cursor-pointer ${
                       bookDate === d.dateStr
-                        ? 'bg-violet-600/25 border-violet-400/50 text-white'
-                        : 'bg-[#07080D]/60 border-white/10 text-slate-400 hover:text-slate-200'
+                        ? 'bg-sky-500/20 border-sky-400/50 text-white shadow-[0_0_14px_-6px_rgba(56,189,248,0.5)]'
+                        : 'bg-[#090B12]/70 border-white/[0.08] text-slate-400 hover:text-slate-200'
                     }`}
                   >
                     <p className="text-[11px] font-semibold">{d.label}</p>
-                    <p className="font-mono-num text-[10px] opacity-80">
+                    <p className="font-mono-num text-[10px] opacity-80 tabular-nums">
                       {d.sub}
                     </p>
                   </button>
@@ -1117,7 +1143,7 @@ export function AppointmentBookingHub({
                   <button
                     type="button"
                     onClick={onOpenAvailabilityDrawer}
-                    className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-violet-300 cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg pd-btn-secondary text-xs text-sky-300 cursor-pointer"
                   >
                     Adjust Weekly Availability Rules
                   </button>
@@ -1131,10 +1157,10 @@ export function AppointmentBookingHub({
                         key={slot.startsAt}
                         type="button"
                         onClick={() => setPickedSlot(slot)}
-                        className={`py-2.5 px-2 rounded-xl border font-mono-num text-xs transition-colors cursor-pointer ${
+                        className={`py-2.5 px-2 rounded-xl border font-mono-num text-xs tabular-nums transition-colors cursor-pointer ${
                           active
                             ? 'bg-emerald-500/20 border-emerald-400/55 text-emerald-200 font-semibold'
-                            : 'bg-[#07080D]/80 border-white/10 text-slate-200 hover:border-violet-400/40'
+                            : 'bg-[#090B12]/80 border-white/[0.08] text-slate-200 hover:border-sky-400/40'
                         }`}
                       >
                         {slot.label}
@@ -1146,11 +1172,11 @@ export function AppointmentBookingHub({
             </div>
 
             {/* Look Busy Mode Quick Card */}
-            <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-4 sm:p-5 space-y-3">
+            <div className="os-panel p-4 sm:p-5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-start gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center shrink-0 mt-0.5">
-                    <Flame className="w-4 h-4 text-violet-400" />
+                  <div className="w-8 h-8 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center shrink-0 mt-0.5">
+                    <Flame className="w-4 h-4 text-sky-400" />
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
@@ -1199,7 +1225,7 @@ export function AppointmentBookingHub({
                 <div className="flex-1 space-y-1">
                   <div className="flex items-center justify-between text-[11px]">
                     <span className="text-slate-400">Public slots shown</span>
-                    <span className="font-mono-num font-semibold text-violet-300">
+                    <span className="font-mono-num font-semibold text-sky-300 tabular-nums">
                       Show {lookBusyVisiblePct}% of open slots
                     </span>
                   </div>
@@ -1210,19 +1236,19 @@ export function AppointmentBookingHub({
                     step={5}
                     value={lookBusyVisiblePct}
                     onChange={(e) => handleChangeLookBusyPct(Number(e.target.value))}
-                    className="w-full accent-violet-500 cursor-pointer"
+                    className="w-full accent-sky-400 cursor-pointer"
                   />
                 </div>
                 <button
                   type="button"
                   onClick={() => setSubPage('links')}
-                  className="px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-[11px] font-medium text-violet-300 shrink-0 cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl pd-btn-secondary text-[11px] font-medium text-sky-300 shrink-0 cursor-pointer"
                 >
                   Full Preview →
                 </button>
               </div>
 
-              <div className="rounded-xl bg-[#07080D]/80 border border-white/10 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <div className="rounded-xl bg-[#07080D]/80 border border-white/[0.08] px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
                 <span className="text-slate-400">
                   Public page preview for{' '}
                   <span className="font-mono-num text-slate-200">{bookDate}</span>:
@@ -1232,7 +1258,7 @@ export function AppointmentBookingHub({
                     0 open slots on this date
                   </span>
                 ) : (
-                  <span className="font-mono-num inline-flex items-center gap-2">
+                  <span className="font-mono-num inline-flex items-center gap-2 tabular-nums">
                     <span className="text-emerald-300 inline-flex items-center gap-1">
                       <Eye className="w-3 h-3" />
                       {bookDateLookBusyPreview.visible.length} shown
@@ -1252,35 +1278,51 @@ export function AppointmentBookingHub({
 
             {/* Service-Area Geofencing, Neighborhood Cluster Mode & Reschedule Window */}
             {!isHQ && (
-              <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-5 space-y-4">
+              <div className="os-panel p-5 space-y-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <h3 className="font-display text-sm font-bold text-slate-100">
-                      Service-Area Geofencing & Cluster Mode
+                      Service-Area Geofencing &amp; Cluster Mode
                     </h3>
                     <p className="text-[11px] text-slate-400 mt-0.5">
                       Control which postal/ZIP prefixes can book directly, charge out-of-area travel fees, and cluster open slots near existing booked neighborhoods.
                     </p>
                   </div>
-                  <label className="inline-flex items-center gap-2 text-xs text-slate-200 cursor-pointer shrink-0">
-                    <input
-                      type="checkbox"
-                      checked={Boolean(rule.clusterModeEnabled)}
-                      onChange={(e) => {
-                        dataService.saveAvailabilityRule({
-                          ...rule,
-                          clusterModeEnabled: e.target.checked,
-                        });
-                        pushToast({
-                          title: e.target.checked
-                            ? 'Neighborhood Cluster Mode Enabled'
-                            : 'Neighborhood Cluster Mode Off',
-                        });
-                      }}
-                      className="w-4 h-4 accent-emerald-500"
-                    />
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={Boolean(rule.clusterModeEnabled)}
+                    onClick={() => {
+                      const next = !rule.clusterModeEnabled;
+                      dataService.saveAvailabilityRule({
+                        ...rule,
+                        clusterModeEnabled: next,
+                      });
+                      pushToast({
+                        title: next
+                          ? 'Neighborhood Cluster Mode Enabled'
+                          : 'Neighborhood Cluster Mode Off',
+                      });
+                    }}
+                    className="inline-flex items-center gap-2.5 text-xs text-slate-200 cursor-pointer shrink-0"
+                  >
+                    <span
+                      className={`relative inline-flex h-5 w-9 shrink-0 rounded-full border transition-colors ${
+                        rule.clusterModeEnabled
+                          ? 'bg-emerald-500 border-emerald-400/50'
+                          : 'bg-white/10 border-white/10'
+                      }`}
+                    >
+                      <motion.span
+                        layout
+                        transition={{ type: 'spring', stiffness: 500, damping: 32 }}
+                        className={`pointer-events-none block h-3.5 w-3.5 rounded-full bg-white shadow my-auto ${
+                          rule.clusterModeEnabled ? 'ml-[18px]' : 'ml-[2px]'
+                        }`}
+                      />
+                    </span>
                     <span>Smart Cluster Mode</span>
-                  </label>
+                  </button>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
@@ -1302,7 +1344,7 @@ export function AppointmentBookingHub({
                         });
                       }}
                       placeholder="e.g. T2P, T2S, T3A (blank = allow all)"
-                      className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100 uppercase"
+                      className="w-full os-input rounded-xl px-3 py-2 text-xs uppercase"
                     />
                   </div>
                   <div>
@@ -1321,7 +1363,7 @@ export function AppointmentBookingHub({
                         });
                         pushToast({ title: 'Out-of-area rule saved' });
                       }}
-                      className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+                      className="w-full os-input rounded-xl px-3 py-2 text-xs"
                     >
                       <option value="travel_fee">Add Travel Fee</option>
                       <option value="waitlist">Send to Waitlist</option>
@@ -1343,7 +1385,7 @@ export function AppointmentBookingHub({
                             travelFeeAmount: Math.max(0, Number(e.target.value) || 0),
                           })
                         }
-                        className="w-full bg-[#07080D] border border-white/15 rounded-xl px-2.5 py-2 font-mono-num text-xs text-slate-100"
+                        className="w-full os-input rounded-xl px-2.5 py-2 font-mono-num text-xs"
                       />
                     </div>
                     <div>
@@ -1364,7 +1406,7 @@ export function AppointmentBookingHub({
                             ),
                           })
                         }
-                        className="w-full bg-[#07080D] border border-white/15 rounded-xl px-2.5 py-2 font-mono-num text-xs text-slate-100"
+                        className="w-full os-input rounded-xl px-2.5 py-2 font-mono-num text-xs"
                       />
                     </div>
                   </div>
@@ -1385,7 +1427,7 @@ export function AppointmentBookingHub({
                       setSelectedPrepId(lastBooked.id);
                       setSubPage('prep');
                     }}
-                    className="px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
+                    className="px-3 py-1.5 rounded-xl os-btn-primary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <ClipboardCheck className="w-3.5 h-3.5" />
                     Prepare for This Appointment →
@@ -1393,9 +1435,9 @@ export function AppointmentBookingHub({
                 </div>
 
                 {confirmSmsDraft && (
-                  <div className="rounded-xl bg-[#07080D]/85 border border-white/10 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="rounded-xl bg-[#07080D]/85 border border-white/[0.08] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <p className="text-xs text-slate-300 flex-1">
-                      <span className="text-[10px] font-mono-num uppercase text-violet-300 block mb-0.5">
+                      <span className="text-[10px] font-mono-num uppercase text-sky-300 block mb-0.5">
                         Confirmation SMS Draft
                       </span>
                       {confirmSmsDraft}
@@ -1406,7 +1448,7 @@ export function AppointmentBookingHub({
                         void navigator.clipboard?.writeText(confirmSmsDraft);
                         pushToast({ title: 'Confirmation SMS copied' });
                       }}
-                      className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-slate-200 inline-flex items-center gap-1 cursor-pointer shrink-0"
+                      className="px-3 py-1.5 rounded-lg pd-btn-secondary text-xs text-slate-200 inline-flex items-center gap-1 cursor-pointer shrink-0"
                     >
                       <Copy className="w-3 h-3" />
                       Copy SMS
@@ -1425,7 +1467,7 @@ export function AppointmentBookingHub({
       {subPage === 'prep' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Left 4 cols: Upcoming Appointments Selector */}
-          <div className="lg:col-span-4 rounded-2xl bg-[#11131D]/90 border border-white/10 p-4 space-y-3">
+          <div className="lg:col-span-4 os-panel p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-display text-sm font-bold text-slate-100">
                 {entityLabelPlural} ({filteredPrepAppointments.length})
@@ -1433,7 +1475,7 @@ export function AppointmentBookingHub({
               <button
                 type="button"
                 onClick={openNewAppointmentModal}
-                className="text-xs text-violet-300 hover:text-violet-200 inline-flex items-center gap-1 cursor-pointer"
+                className="text-xs text-sky-300 hover:text-sky-200 inline-flex items-center gap-1 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 New
@@ -1445,7 +1487,7 @@ export function AppointmentBookingHub({
               value={prepSearch}
               onChange={(e) => setPrepSearch(e.target.value)}
               placeholder="Search contact or service..."
-              className="w-full rounded-xl bg-[#07080D] border border-white/10 px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500"
+              className="os-input w-full rounded-xl px-3 py-2 text-xs"
             />
 
             {filteredPrepAppointments.length === 0 ? (
@@ -1456,7 +1498,7 @@ export function AppointmentBookingHub({
                 <button
                   type="button"
                   onClick={() => setSubPage('book')}
-                  className="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white cursor-pointer"
+                  className="os-btn-primary px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer"
                 >
                   Book Your First Appointment
                 </button>
@@ -1474,7 +1516,7 @@ export function AppointmentBookingHub({
                       onClick={() => setSelectedPrepId(apt.id)}
                       className={`w-full text-left rounded-xl p-3 border transition-colors cursor-pointer space-y-1.5 ${
                         selected
-                          ? 'bg-violet-600/20 border-violet-400/50'
+                          ? 'bg-sky-500/15 border-sky-400/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
                           : 'bg-[#07080D]/60 border-white/10 hover:border-white/25'
                       }`}
                     >
@@ -1518,8 +1560,8 @@ export function AppointmentBookingHub({
           {/* Right 8 cols: Preparation Checklist, Notes, History & AI Brief */}
           <div className="lg:col-span-8">
             {!activePrepApt ? (
-              <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-10 text-center space-y-3">
-                <ClipboardCheck className="w-8 h-8 text-violet-400 mx-auto" />
+              <div className="os-panel p-10 text-center space-y-3">
+                <ClipboardCheck className="w-8 h-8 text-sky-400 mx-auto" />
                 <h3 className="font-display text-base font-bold text-slate-100">
                   Ready When You Book
                 </h3>
@@ -1530,10 +1572,10 @@ export function AppointmentBookingHub({
             ) : (
               <div className="space-y-4">
                 {/* Summary & Quick Actions Card */}
-                <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-5 space-y-4">
+                <div className="os-panel p-5 space-y-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <p className="text-[10px] font-mono-num uppercase tracking-wider text-violet-300">
+                      <p className="text-[10px] font-mono-num uppercase tracking-wider text-sky-300">
                         {new Date(activePrepApt.startsAt).toLocaleString([], {
                           weekday: 'long',
                           month: 'short',
@@ -1578,7 +1620,7 @@ export function AppointmentBookingHub({
                         }
                         pushToast({ title: 'Appointment status updated' });
                       }}
-                      className="bg-[#07080D] border border-white/15 rounded-xl px-3 py-1.5 text-xs text-slate-100"
+                      className="os-input rounded-xl px-3 py-1.5 text-xs"
                     >
                       <option value="confirmed">Confirmed</option>
                       <option value="pending">Pending</option>
@@ -1590,7 +1632,7 @@ export function AppointmentBookingHub({
 
                   {activePrepApt.location && (
                     <div className="rounded-xl bg-[#07080D]/80 border border-white/10 px-3.5 py-2 text-xs text-slate-200 flex items-center gap-2">
-                      <MapPin className="w-3.5 h-3.5 text-violet-400 shrink-0" />
+                      <MapPin className="w-3.5 h-3.5 text-sky-400 shrink-0" />
                       <span>{activePrepApt.location}</span>
                     </div>
                   )}
@@ -1625,7 +1667,7 @@ export function AppointmentBookingHub({
                           conversationId: activePrepApt.conversationId,
                         })
                       }
-                      className="px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-medium text-slate-100 inline-flex items-center gap-1.5 cursor-pointer"
+                      className="pd-btn-secondary px-3 py-1.5 rounded-xl text-xs font-medium text-slate-100 inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Phone className="w-3.5 h-3.5 text-emerald-400" />
                       Call Contact
@@ -1636,9 +1678,9 @@ export function AppointmentBookingHub({
                         onClick={() =>
                           onNavigate?.('inbox', activePrepApt.conversationId)
                         }
-                        className="px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-medium text-slate-100 inline-flex items-center gap-1.5 cursor-pointer"
+                        className="pd-btn-secondary px-3 py-1.5 rounded-xl text-xs font-medium text-slate-100 inline-flex items-center gap-1.5 cursor-pointer"
                       >
-                        <MessageSquare className="w-3.5 h-3.5 text-violet-400" />
+                        <MessageSquare className="w-3.5 h-3.5 text-sky-400" />
                         Open Chat Thread
                       </button>
                     )}
@@ -1649,9 +1691,9 @@ export function AppointmentBookingHub({
                         onClick={() =>
                           void handleSendPrepGmailReminder(activePrepApt)
                         }
-                        className="px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-medium text-slate-100 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        className="pd-btn-secondary px-3 py-1.5 rounded-xl text-xs font-medium text-slate-100 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                       >
-                        <Mail className="w-3.5 h-3.5 text-violet-400" />
+                        <Mail className="w-3.5 h-3.5 text-sky-400" />
                         {sendingReminder ? 'Sending...' : 'Send Gmail Reminder'}
                       </button>
                     )}
@@ -1661,7 +1703,7 @@ export function AppointmentBookingHub({
                 {/* Prep Checklist + Notes Grid */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {/* Checklist */}
-                  <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-5 space-y-3">
+                  <div className="os-panel p-5 space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <h3 className="font-display text-sm font-bold text-slate-100 flex items-center gap-1.5">
                         <ClipboardCheck className="w-4 h-4 text-emerald-400" />
@@ -1676,7 +1718,7 @@ export function AppointmentBookingHub({
                               isHQ
                             )
                           }
-                          className="text-[11px] text-violet-300 hover:underline cursor-pointer"
+                          className="text-[11px] text-sky-300 hover:underline cursor-pointer"
                         >
                           + Load Standard Checklist
                         </button>
@@ -1752,11 +1794,11 @@ export function AppointmentBookingHub({
                         value={newPrepItem}
                         onChange={(e) => setNewPrepItem(e.target.value)}
                         placeholder="Add prep item..."
-                        className="flex-1 rounded-xl bg-[#07080D] border border-white/15 px-3 py-1.5 text-xs text-slate-100"
+                        className="os-input flex-1 rounded-xl px-3 py-1.5 text-xs"
                       />
                       <button
                         type="submit"
-                        className="px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white cursor-pointer"
+                        className="os-btn-primary px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer"
                       >
                         Add
                       </button>
@@ -1764,7 +1806,7 @@ export function AppointmentBookingHub({
                   </div>
 
                   {/* Notes & Conversation Context */}
-                  <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-5 space-y-3">
+                  <div className="os-panel p-5 space-y-3">
                     <div className="flex items-center justify-between">
                       <h3 className="font-display text-sm font-bold text-slate-100">
                         Your Preparation Notes
@@ -1787,7 +1829,7 @@ export function AppointmentBookingHub({
                         window.setTimeout(() => setNotesSavedAt(''), 1400);
                       }}
                       placeholder="Write talking points, questions, equipment needed, or client details before the appointment..."
-                      className="w-full rounded-xl bg-[#07080D] border border-white/15 p-3 text-xs text-slate-100 resize-none focus:border-violet-500 focus:outline-none"
+                      className="os-input w-full rounded-xl p-3 text-xs resize-none"
                     />
                     {linkedMessages.length > 0 && (
                       <div className="rounded-xl bg-[#07080D]/60 border border-white/10 p-3 space-y-1">
@@ -1803,11 +1845,11 @@ export function AppointmentBookingHub({
                 </div>
 
                 {/* AI Appointment Brief */}
-                <div className="rounded-2xl bg-gradient-to-br from-violet-950/35 to-[#11131D]/95 border border-violet-500/30 p-5 space-y-3">
+                <div className="rounded-2xl bg-gradient-to-br from-sky-950/35 via-[#11131D]/90 to-violet-950/30 border border-sky-400/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] p-5 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <h3 className="font-display text-sm font-bold text-slate-100 flex items-center gap-1.5">
-                        <Sparkles className="w-4 h-4 text-violet-400" />
+                        <Sparkles className="w-4 h-4 text-violet-300" />
                         AI Pre-Appointment Brief & Talking Points
                       </h3>
                       <p className="text-[11px] text-slate-400">
@@ -1818,7 +1860,7 @@ export function AppointmentBookingHub({
                       type="button"
                       disabled={generatingBrief}
                       onClick={() => void handleGeneratePrepBrief(activePrepApt)}
-                      className="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-50 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
+                      className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-sky-500/80 to-violet-600/90 hover:brightness-110 disabled:opacity-50 border border-white/20 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer transition"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
                       {generatingBrief ? 'Generating...' : 'Generate Prep Brief'}
@@ -1844,17 +1886,17 @@ export function AppointmentBookingHub({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* Left 5 cols: Shareable URLs + Appointment Types + Rules Button */}
           <div className="lg:col-span-5 space-y-4">
-            <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-5 space-y-3">
+            <div className="os-panel p-5 space-y-3">
               <div className="flex items-center justify-between">
                 <h2 className="font-display text-sm font-bold text-slate-100 flex items-center gap-2">
-                  <Share2 className="w-4 h-4 text-violet-400" />
+                  <Share2 className="w-4 h-4 text-sky-400" />
                   Shareable Public Booking Link
                 </h2>
                 <a
                   href={publicUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-xs text-violet-300 hover:underline inline-flex items-center gap-1"
+                  className="text-xs text-sky-300 hover:underline inline-flex items-center gap-1"
                 >
                   Open
                   <ExternalLink className="w-3 h-3" />
@@ -1864,7 +1906,7 @@ export function AppointmentBookingHub({
                 <input
                   readOnly
                   value={publicUrl}
-                  className="flex-1 rounded-xl bg-[#07080D] border border-white/15 px-3 py-2 font-mono-num text-xs text-slate-200"
+                  className="os-input flex-1 rounded-xl px-3 py-2 font-mono-num text-xs text-slate-200"
                 />
                 <button
                   type="button"
@@ -1874,7 +1916,7 @@ export function AppointmentBookingHub({
                     pushToast({ title: 'Public booking URL copied' });
                     window.setTimeout(() => setCopiedPublicUrl(false), 1800);
                   }}
-                  className="px-3 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white inline-flex items-center gap-1 cursor-pointer"
+                  className="os-btn-primary px-3 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                 >
                   {copiedPublicUrl ? (
                     <Check className="w-3.5 h-3.5" />
@@ -1895,14 +1937,14 @@ export function AppointmentBookingHub({
                     pushToast({ title: 'Embed HTML snippet copied' });
                     window.setTimeout(() => setCopiedEmbed(false), 1800);
                   }}
-                  className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-slate-200 cursor-pointer"
+                  className="pd-btn-secondary px-3 py-1.5 rounded-xl text-xs text-slate-200 cursor-pointer"
                 >
                   {copiedEmbed ? 'Embed Copied!' : 'Copy Website Embed Code'}
                 </button>
                 <button
                   type="button"
                   onClick={onOpenAvailabilityDrawer}
-                  className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-violet-300 inline-flex items-center gap-1.5 cursor-pointer"
+                  className="pd-btn-secondary px-3 py-1.5 rounded-xl text-xs text-sky-300 inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <SlidersHorizontal className="w-3.5 h-3.5" />
                   Weekly Hours & Buffers
@@ -1911,11 +1953,11 @@ export function AppointmentBookingHub({
             </div>
 
             {/* Look Busy (Scarcity Mode) Settings + Live Sample Day Preview */}
-            <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-5 space-y-4">
+            <div className="os-panel p-5 space-y-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center shrink-0 mt-0.5">
-                    <Flame className="w-4 h-4 text-violet-400" />
+                  <div className="w-8 h-8 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center shrink-0 mt-0.5">
+                    <Flame className="w-4 h-4 text-sky-400" />
                   </div>
                   <div>
                     <h3 className="font-display text-sm font-bold text-slate-100">
@@ -1951,7 +1993,7 @@ export function AppointmentBookingHub({
                   <span className="text-slate-300 font-medium">
                     Open Slots Shown
                   </span>
-                  <span className="font-mono-num text-violet-300 font-semibold">
+                  <span className="font-mono-num text-sky-300 font-semibold">
                     Show {lookBusyVisiblePct}% of open slots
                   </span>
                 </div>
@@ -1962,7 +2004,7 @@ export function AppointmentBookingHub({
                   step={5}
                   value={lookBusyVisiblePct}
                   onChange={(e) => handleChangeLookBusyPct(Number(e.target.value))}
-                  className="w-full accent-violet-500 cursor-pointer"
+                  className="w-full accent-sky-500 cursor-pointer"
                 />
                 <div className="flex items-center justify-between text-[10px] font-mono-num text-slate-500">
                   <span>40% (Busiest)</span>
@@ -2023,7 +2065,7 @@ export function AppointmentBookingHub({
             </div>
 
             {/* Bookable Appointment Types Manager */}
-            <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-5 space-y-3">
+            <div className="os-panel p-5 space-y-3">
               <h3 className="font-display text-sm font-bold text-slate-100">
                 Bookable Appointment Types
               </h3>
@@ -2066,13 +2108,13 @@ export function AppointmentBookingHub({
                   value={newSvcName}
                   onChange={(e) => setNewSvcName(e.target.value)}
                   placeholder="New appointment type (e.g. 20-Min Strategy Call)"
-                  className="w-full rounded-xl bg-[#07080D] border border-white/15 px-3 py-2 text-xs text-slate-100"
+                  className="os-input w-full rounded-xl px-3 py-2 text-xs"
                 />
                 <div className="grid grid-cols-3 gap-2">
                   <select
                     value={newSvcDuration}
                     onChange={(e) => setNewSvcDuration(e.target.value)}
-                    className="rounded-xl bg-[#07080D] border border-white/15 px-2.5 py-2 font-mono-num text-xs text-slate-100"
+                    className="os-input rounded-xl px-2.5 py-2 font-mono-num text-xs"
                   >
                     <option value="15">15 min</option>
                     <option value="30">30 min</option>
@@ -2085,7 +2127,7 @@ export function AppointmentBookingHub({
                     value={newSvcPrice}
                     onChange={(e) => setNewSvcPrice(e.target.value)}
                     placeholder="Price ($)"
-                    className="rounded-xl bg-[#07080D] border border-white/15 px-2.5 py-2 font-mono-num text-xs text-slate-100"
+                    className="os-input rounded-xl px-2.5 py-2 font-mono-num text-xs"
                   />
                   <input
                     type="number"
@@ -2093,12 +2135,12 @@ export function AppointmentBookingHub({
                     value={newSvcDeposit}
                     onChange={(e) => setNewSvcDeposit(e.target.value)}
                     placeholder="Deposit ($)"
-                    className="rounded-xl bg-[#07080D] border border-white/15 px-2.5 py-2 font-mono-num text-xs text-slate-100"
+                    className="os-input rounded-xl px-2.5 py-2 font-mono-num text-xs"
                   />
                 </div>
                 <button
                   type="submit"
-                  className="w-full py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white cursor-pointer"
+                  className="os-btn-primary w-full py-2 rounded-xl text-xs font-semibold cursor-pointer"
                 >
                   + Add Appointment Type
                 </button>
@@ -2107,7 +2149,7 @@ export function AppointmentBookingHub({
           </div>
 
           {/* Right 7 cols: Live Public Booking Page Preview */}
-          <div className="lg:col-span-7 rounded-2xl bg-[#11131D]/90 border border-white/10 p-5 space-y-3">
+          <div className="lg:col-span-7 os-panel p-5 space-y-3">
             <div className="flex items-center justify-between">
               <p className="text-xs font-semibold text-slate-200">
                 Live Public Booking Preview (`/book/{publicBookingSlug}`)
@@ -2127,7 +2169,7 @@ export function AppointmentBookingHub({
       <AnimatePresence>
         {newAptOpen && (
           <div
-            className="fixed inset-0 z-[90] bg-black/75 backdrop-blur-sm flex justify-end"
+            className="fixed inset-0 z-[90] bg-black/75 backdrop-blur-md flex justify-end"
             onClick={(e) => {
               if (e.target === e.currentTarget) {
                 setNewAptOpen(false);
@@ -2139,13 +2181,13 @@ export function AppointmentBookingHub({
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 32 }}
               transition={{ type: 'spring', stiffness: 360, damping: 32 }}
-              className="w-full max-w-lg h-full bg-[#11131D] border-l border-white/15 shadow-2xl flex flex-col overflow-hidden"
+              className="w-full max-w-lg h-full bg-[#11131D]/90 backdrop-blur-2xl border-l border-white/[0.1] shadow-[inset_1px_0_0_rgba(255,255,255,0.06),0_24px_64px_rgba(0,0,0,0.7)] flex flex-col overflow-hidden"
             >
               {/* Slide-over Header */}
-              <div className="px-6 py-4 border-b border-white/10 flex items-center justify-between gap-3 shrink-0">
+              <div className="px-6 py-4 border-b border-white/[0.07] flex items-center justify-between gap-3 shrink-0">
                 <div>
                   <h2 className="font-display text-base font-bold text-slate-50 flex items-center gap-2">
-                    <CalendarPlus className="w-4 h-4 text-violet-400" />
+                    <CalendarPlus className="w-4 h-4 text-sky-400" />
                     New {entityLabel}
                   </h2>
                   <p className="text-[11px] text-slate-400 mt-0.5">
@@ -2180,7 +2222,7 @@ export function AppointmentBookingHub({
                         disabled={searchableContacts.length === 0}
                         className={`px-2.5 py-1 rounded-md inline-flex items-center gap-1 cursor-pointer disabled:opacity-40 ${
                           modalContactMode === 'existing'
-                            ? 'bg-violet-600 text-white'
+                            ? 'bg-gradient-to-b from-sky-500 to-blue-600 text-white'
                             : 'text-slate-400 hover:text-slate-200'
                         }`}
                       >
@@ -2192,7 +2234,7 @@ export function AppointmentBookingHub({
                         onClick={() => setModalContactMode('new')}
                         className={`px-2.5 py-1 rounded-md inline-flex items-center gap-1 cursor-pointer ${
                           modalContactMode === 'new'
-                            ? 'bg-violet-600 text-white'
+                            ? 'bg-gradient-to-b from-sky-500 to-blue-600 text-white'
                             : 'text-slate-400 hover:text-slate-200'
                         }`}
                       >
@@ -2205,7 +2247,7 @@ export function AppointmentBookingHub({
                   {modalContactMode === 'existing' && searchableContacts.length > 0 ? (
                     <div className="space-y-2">
                       {modalSelectedContact ? (
-                        <div className="rounded-xl bg-violet-600/15 border border-violet-400/40 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                        <div className="rounded-xl bg-sky-500/15 border border-sky-400/40 px-3.5 py-2.5 flex items-center justify-between gap-2">
                           <div className="min-w-0">
                             <p className="text-xs font-semibold text-slate-100 truncate">
                               {modalSelectedContact.name}
@@ -2234,7 +2276,7 @@ export function AppointmentBookingHub({
                               value={modalContactSearch}
                               onChange={(e) => setModalContactSearch(e.target.value)}
                               placeholder="Search contacts by name, phone, or email..."
-                              className="w-full rounded-xl bg-[#07080D] border border-white/15 pl-8 pr-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-violet-400 focus:outline-none"
+                              className="os-input w-full rounded-xl pl-8 pr-3 py-2 text-xs"
                             />
                           </div>
                           <div className="rounded-xl bg-[#07080D]/80 border border-white/10 max-h-40 overflow-y-auto divide-y divide-white/5">
@@ -2249,7 +2291,7 @@ export function AppointmentBookingHub({
                                     setModalContactMode('new');
                                     setModalName(modalContactSearch.trim());
                                   }}
-                                  className="px-2.5 py-1 rounded-lg bg-violet-600/25 border border-violet-400/40 text-[11px] text-violet-200 cursor-pointer"
+                                  className="px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-400/40 text-[11px] text-sky-200 cursor-pointer"
                                 >
                                   + Create &ldquo;{modalContactSearch.trim() || 'New Contact'}&rdquo;
                                 </button>
@@ -2260,7 +2302,7 @@ export function AppointmentBookingHub({
                                   key={c.id}
                                   type="button"
                                   onClick={() => setModalSelectedContact(c)}
-                                  className="w-full text-left px-3 py-2 hover:bg-violet-600/15 transition-colors flex items-center justify-between gap-2 cursor-pointer"
+                                  className="w-full text-left px-3 py-2 hover:bg-sky-500/15 transition-colors flex items-center justify-between gap-2 cursor-pointer"
                                 >
                                   <div className="min-w-0">
                                     <p className="text-xs font-medium text-slate-100 truncate">
@@ -2289,7 +2331,7 @@ export function AppointmentBookingHub({
                         value={modalName}
                         onChange={(e) => setModalName(e.target.value)}
                         placeholder="Customer full name *"
-                        className="w-full rounded-xl bg-[#07080D] border border-white/15 px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-violet-400 focus:outline-none"
+                        className="os-input w-full rounded-xl px-3 py-2 text-xs"
                       />
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <input
@@ -2298,14 +2340,14 @@ export function AppointmentBookingHub({
                           value={modalPhone}
                           onChange={(e) => setModalPhone(e.target.value)}
                           placeholder="Phone number *"
-                          className="w-full rounded-xl bg-[#07080D] border border-white/15 px-3 py-2 font-mono-num text-xs text-slate-100 placeholder:text-slate-500 focus:border-violet-400 focus:outline-none"
+                          className="os-input w-full rounded-xl px-3 py-2 font-mono-num text-xs"
                         />
                         <input
                           type="email"
                           value={modalEmail}
                           onChange={(e) => setModalEmail(e.target.value)}
                           placeholder="Email (optional)"
-                          className="w-full rounded-xl bg-[#07080D] border border-white/15 px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-violet-400 focus:outline-none"
+                          className="os-input w-full rounded-xl px-3 py-2 text-xs"
                         />
                       </div>
                     </div>
@@ -2327,7 +2369,7 @@ export function AppointmentBookingHub({
                         setModalDuration(nextSvc.durationMins);
                       }
                     }}
-                    className="w-full rounded-xl bg-[#07080D] border border-white/15 px-3 py-2 text-xs text-slate-100 focus:border-violet-400 focus:outline-none"
+                    className="os-input w-full rounded-xl px-3 py-2 text-xs"
                   >
                     {tenant.services.map((s) => (
                       <option key={s.id} value={s.id}>
@@ -2348,7 +2390,7 @@ export function AppointmentBookingHub({
                       required
                       value={modalDate}
                       onChange={(e) => setModalDate(e.target.value)}
-                      className="w-full rounded-xl bg-[#07080D] border border-white/15 px-2.5 py-2 font-mono-num text-xs text-slate-100 focus:border-violet-400 focus:outline-none"
+                      className="os-input w-full rounded-xl px-2.5 py-2 font-mono-num text-xs"
                     />
                   </div>
                   <div>
@@ -2360,7 +2402,7 @@ export function AppointmentBookingHub({
                       required
                       value={modalTime}
                       onChange={(e) => setModalTime(e.target.value)}
-                      className="w-full rounded-xl bg-[#07080D] border border-white/15 px-2.5 py-2 font-mono-num text-xs text-slate-100 focus:border-violet-400 focus:outline-none"
+                      className="os-input w-full rounded-xl px-2.5 py-2 font-mono-num text-xs"
                     />
                   </div>
                   <div>
@@ -2370,7 +2412,7 @@ export function AppointmentBookingHub({
                     <select
                       value={modalDuration}
                       onChange={(e) => setModalDuration(Number(e.target.value))}
-                      className="w-full rounded-xl bg-[#07080D] border border-white/15 px-2.5 py-2 font-mono-num text-xs text-slate-100 focus:border-violet-400 focus:outline-none"
+                      className="os-input w-full rounded-xl px-2.5 py-2 font-mono-num text-xs"
                     >
                       {DURATION_OPTIONS.map((mins) => (
                         <option key={mins} value={mins}>
@@ -2428,7 +2470,7 @@ export function AppointmentBookingHub({
                           ? 'Google Meet, phone call, or office address...'
                           : 'Service address, driveway, or shop bay...'
                       }
-                      className="w-full rounded-xl bg-[#07080D] border border-white/15 pl-8 pr-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-violet-400 focus:outline-none"
+                      className="os-input w-full rounded-xl pl-8 pr-3 py-2 text-xs"
                     />
                   </div>
                 </div>
@@ -2443,23 +2485,35 @@ export function AppointmentBookingHub({
                     value={modalNotes}
                     onChange={(e) => setModalNotes(e.target.value)}
                     placeholder="Gate code, vehicle/job scope, special requests..."
-                    className="w-full rounded-xl bg-[#07080D] border border-white/15 px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 resize-none focus:border-violet-400 focus:outline-none"
+                    className="os-input w-full rounded-xl px-3 py-2 text-xs resize-none"
                   />
                 </div>
 
                 {integration.googleCalendar.connected && (
-                  <label className="flex items-center justify-between rounded-xl bg-violet-500/10 border border-violet-500/25 px-3.5 py-2.5 text-xs text-violet-200 cursor-pointer">
+                  <div className="flex items-center justify-between rounded-xl bg-sky-500/10 border border-sky-400/25 px-3.5 py-2.5 text-xs text-sky-200">
                     <span className="inline-flex items-center gap-1.5">
                       <Video className="w-3.5 h-3.5" />
                       Attach Google Meet link
                     </span>
-                    <input
-                      type="checkbox"
-                      checked={modalAttachMeet}
-                      onChange={(e) => setModalAttachMeet(e.target.checked)}
-                      className="accent-violet-500"
-                    />
-                  </label>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={modalAttachMeet}
+                      aria-label="Attach Google Meet link"
+                      onClick={() => setModalAttachMeet((v) => !v)}
+                      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors cursor-pointer ${
+                        modalAttachMeet
+                          ? 'bg-sky-500 border-sky-400'
+                          : 'bg-[#07080D] border-white/20'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition-transform ${
+                          modalAttachMeet ? 'translate-x-4' : 'translate-x-0.5'
+                        }`}
+                      />
+                    </button>
+                  </div>
                 )}
 
                 {modalError && (
@@ -2468,11 +2522,11 @@ export function AppointmentBookingHub({
                   </div>
                 )}
 
-                <div className="pt-2 flex items-center justify-end gap-2 border-t border-white/10">
+                <div className="pt-2 flex items-center justify-end gap-2 border-t border-white/[0.07]">
                   <button
                     type="button"
                     onClick={() => setNewAptOpen(false)}
-                    className="px-4 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs font-medium text-slate-300 cursor-pointer"
+                    className="pd-btn-secondary px-4 py-2 rounded-xl text-xs font-medium text-slate-300 cursor-pointer"
                   >
                     Cancel
                   </button>

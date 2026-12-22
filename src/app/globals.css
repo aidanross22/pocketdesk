@@ -33,9 +33,9 @@ html {
 body {
   background-color: #07080D;
   background-image:
-    radial-gradient(ellipse 80% 50% at 50% -20%, rgba(124, 58, 237, 0.14), transparent 70%),
-    radial-gradient(circle, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-  background-size: 100% 620px, 28px 28px;
+    radial-gradient(ellipse 75% 42% at 50% -18%, rgba(37, 99, 235, 0.11), rgba(56, 189, 248, 0.04) 55%, transparent 72%),
+    radial-gradient(circle, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+  background-size: 100% 580px, 28px 28px;
   background-repeat: no-repeat, repeat;
   color: #F8FAFC;
   font-family: var(--font-sans);
@@ -68,34 +68,37 @@ h2 {
 
 .dot-grid-bg {
   background-image:
-    radial-gradient(ellipse 70% 45% at 50% -10%, rgba(124, 58, 237, 0.14), transparent 72%),
-    radial-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px);
+    radial-gradient(ellipse 70% 45% at 50% -10%, rgba(37, 99, 235, 0.12), rgba(56, 189, 248, 0.05) 55%, transparent 72%),
+    radial-gradient(rgba(148, 163, 184, 0.11) 1px, transparent 1px);
   background-size: 100% 100%, 24px 24px;
 }
 
 /* =========================================================================
-   POCKET DESK 2026 DESIGN SYSTEM PRIMITIVES
+   POCKET DESK 2026 DESIGN SYSTEM PRIMITIVES (UNIFIED SKY/ROYAL BLUE + EMERALD)
    ========================================================================= */
 
 @layer components {
+  .os-ambient-wash,
   .pd-ambient-workspace {
     background-image: radial-gradient(
-      ellipse 80% 50% at 50% -20%,
-      rgba(124, 58, 237, 0.14),
-      transparent 70%
+      ellipse 70% 40% at 50% -15%,
+      rgba(37, 99, 235, 0.12),
+      rgba(56, 189, 248, 0.05) 55%,
+      transparent 75%
     );
     background-repeat: no-repeat;
   }
 
+  .os-panel,
   .pd-card {
     background-color: rgba(17, 19, 29, 0.75);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
     border: 1px solid rgba(255, 255, 255, 0.07);
     border-radius: 1rem;
     box-shadow:
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.06),
-      0 12px 32px -12px rgba(0, 0, 0, 0.6);
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.07),
+      0 12px 32px -12px rgba(0, 0, 0, 0.65);
   }
 
   .pd-card-hover {
@@ -105,33 +108,36 @@ h2 {
   }
 
   .pd-card-hover:hover {
-    border-color: rgba(255, 255, 255, 0.14);
+    border-color: rgba(56, 189, 248, 0.24);
     transform: translateY(-1px);
     box-shadow:
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.09),
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.1),
       0 16px 36px -14px rgba(0, 0, 0, 0.72);
   }
 
+  .os-btn-primary,
   .pd-btn-primary {
-    background-image: linear-gradient(to bottom, #8B5CF6, #6D28D9);
+    background-image: linear-gradient(to bottom, #2563EB, #1D4ED8);
     color: #FFFFFF;
     font-weight: 500;
-    border: 1px solid rgba(167, 139, 250, 0.32);
+    border: 1px solid rgba(56, 189, 248, 0.38);
     box-shadow:
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.25),
-      0 4px 16px -2px rgba(124, 58, 237, 0.45);
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.28),
+      0 4px 16px -2px rgba(37, 99, 235, 0.45);
     transition: filter 150ms cubic-bezier(0.22, 1, 0.36, 1),
       transform 120ms cubic-bezier(0.22, 1, 0.36, 1),
       box-shadow 150ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
+  .os-btn-primary:hover:not(:disabled),
   .pd-btn-primary:hover:not(:disabled) {
     filter: brightness(1.1);
     box-shadow:
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.3),
-      0 6px 22px -2px rgba(124, 58, 237, 0.58);
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.32),
+      0 6px 22px -2px rgba(37, 99, 235, 0.58);
   }
 
+  .os-btn-primary:active:not(:disabled),
   .pd-btn-primary:active:not(:disabled) {
     transform: scale(0.98);
   }
@@ -156,30 +162,33 @@ h2 {
     transform: scale(0.98);
   }
 
+  .os-input,
   .pd-input {
-    background-color: rgba(11, 13, 20, 0.9);
+    background-color: rgba(9, 11, 18, 0.9);
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 0.75rem;
     padding: 0.625rem 0.875rem;
     font-size: 0.875rem;
     color: #F4F4F5;
-    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.4);
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45);
     color-scheme: dark;
     transition: border-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
       box-shadow 150ms cubic-bezier(0.22, 1, 0.36, 1),
       background-color 150ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
+  .os-input::placeholder,
   .pd-input::placeholder {
     color: #71717A;
   }
 
+  .os-input:focus,
   .pd-input:focus {
     outline: none;
-    border-color: rgba(139, 92, 246, 0.6);
+    border-color: rgba(56, 189, 248, 0.6);
     box-shadow:
-      inset 0 2px 4px rgba(0, 0, 0, 0.4),
-      0 0 0 4px rgba(124, 58, 237, 0.15);
+      inset 0 2px 4px rgba(0, 0, 0, 0.45),
+      0 0 0 4px rgba(56, 189, 248, 0.15);
   }
 
   .pd-eyebrow {

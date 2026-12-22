@@ -276,7 +276,7 @@ export function RightIntelligenceRail({
       <div className="px-4 pt-3.5 border-b border-white/[0.08] bg-[#0B0E17]/80">
         <div className="flex items-center justify-between mb-2.5">
           <span className="font-display text-xs font-bold uppercase tracking-wider text-zinc-200 inline-flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-violet-300" />
+            <Sparkles className="w-3.5 h-3.5 text-sky-300" />
             {isHQ ? 'Prospect Intel' : 'Customer Intel'}
           </span>
           <span className="text-[10px] font-mono-num text-zinc-500">
@@ -300,7 +300,7 @@ export function RightIntelligenceRail({
                   <motion.span
                     layoutId="pd-inbox-rail-tab"
                     transition={{ type: 'spring', stiffness: 480, damping: 34 }}
-                    className="absolute left-1 right-1 bottom-0 h-0.5 rounded-full bg-violet-400 shadow-[0_0_8px_rgba(167,139,250,0.8)]"
+                    className="absolute left-1 right-1 bottom-0 h-0.5 rounded-full bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.85)]"
                   />
                 )}
               </button>
@@ -365,7 +365,7 @@ export function RightIntelligenceRail({
                       title: val ? `Assigned to ${val}` : 'Unassigned thread',
                     });
                   }}
-                  className="pd-input !py-2 !text-xs w-full"
+                  className="os-input !py-2 !text-xs w-full"
                 >
                   <option value="">Unassigned</option>
                   <option value="Pocket Desk AI">Pocket Desk AI</option>
@@ -388,7 +388,7 @@ export function RightIntelligenceRail({
                         status: e.target.value as ClientConversationStatus,
                       })
                     }
-                    className="pd-input !py-2 !text-xs w-full"
+                    className="os-input !py-2 !text-xs w-full"
                   >
                     <option value="needs_owner">
                       {isHQ ? 'Needs Reply' : 'Needs Owner'}
@@ -408,7 +408,7 @@ export function RightIntelligenceRail({
                         priority: e.target.value as 'normal' | 'high' | 'urgent',
                       })
                     }
-                    className="pd-input !py-2 !text-xs w-full"
+                    className="os-input !py-2 !text-xs w-full"
                   >
                     <option value="normal">Normal</option>
                     <option value="high">High</option>
@@ -432,7 +432,7 @@ export function RightIntelligenceRail({
                       },
                     })
                   }
-                  className="pd-input !py-2 !text-xs w-full"
+                  className="os-input !py-2 !text-xs w-full"
                 >
                   <option value="needs_reply">Needs Reply</option>
                   <option value="magic_link_sent">Magic Link Sent</option>
@@ -481,7 +481,7 @@ export function RightIntelligenceRail({
                   <button
                     type="button"
                     onClick={onPromoteProspect}
-                    className="pd-btn-primary w-full py-2 px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="os-btn-primary w-full py-2 px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <Building2 className="w-3.5 h-3.5" />
                     Promote to Sub-Account
@@ -502,7 +502,7 @@ export function RightIntelligenceRail({
                       value={revenueInput}
                       onChange={(e) => setRevenueInput(e.target.value)}
                       aria-label="Booked job revenue"
-                      className="w-20 bg-[#07080D] border border-white/15 rounded-lg px-2 py-1.5 font-mono-num text-xs text-slate-100 tabular-nums"
+                      className="w-20 os-input rounded-lg px-2 py-1.5 font-mono-num text-xs text-slate-100 tabular-nums"
                     />
                     <button
                       type="button"
@@ -540,7 +540,7 @@ export function RightIntelligenceRail({
                         title: `Sent $${amt} Text-to-Pay Estimate`,
                       });
                     }}
-                    className="w-full py-2 px-3 rounded-xl bg-violet-600/20 hover:bg-violet-600/35 border border-violet-400/35 text-xs font-medium text-violet-100 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="w-full py-2 px-3 rounded-xl bg-sky-500/18 hover:bg-sky-500/30 border border-sky-400/35 text-xs font-medium text-sky-100 inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <CreditCard className="w-3.5 h-3.5" />
                     Drop Text-to-Pay (${revenueInput || activeConv.estimatedValue})
@@ -597,7 +597,7 @@ export function RightIntelligenceRail({
                   value={quickTaskInput}
                   onChange={(e) => setQuickTaskInput(e.target.value)}
                   placeholder="Add follow-up task..."
-                  className="pd-input !py-1.5 !px-2.5 !text-[11px] flex-1"
+                  className="os-input !py-1.5 !px-2.5 !text-[11px] flex-1"
                 />
                 <button
                   type="submit"
@@ -612,7 +612,7 @@ export function RightIntelligenceRail({
             {/* Tags */}
             <div className="space-y-2 pt-2 border-t border-white/[0.07]">
               <p className="pd-eyebrow !text-[10px] inline-flex items-center gap-1">
-                <Tag className="w-3 h-3 text-violet-300" />
+                <Tag className="w-3 h-3 text-sky-300" />
                 Tags
               </p>
               <div className="flex flex-wrap gap-1.5">
@@ -620,7 +620,7 @@ export function RightIntelligenceRail({
                   activeContact.tags.map((tag) => (
                     <span
                       key={tag}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-violet-500/15 border border-violet-400/30 text-[10px] text-violet-200"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/30 text-[10px] text-sky-200"
                     >
                       {tag}
                       <button
@@ -644,7 +644,7 @@ export function RightIntelligenceRail({
                   value={tagInput}
                   onChange={(e) => setTagInput(e.target.value)}
                   placeholder="Assign tag..."
-                  className="pd-input !py-1.5 !px-2.5 !text-[11px] flex-1"
+                  className="os-input !py-1.5 !px-2.5 !text-[11px] flex-1"
                 />
                 <button
                   type="submit"
@@ -687,7 +687,7 @@ export function RightIntelligenceRail({
                       setEmailDraft(activeConv.contactEmail || '');
                       setEditingEmail((v) => !v);
                     }}
-                    className="text-[10px] text-violet-300 hover:underline cursor-pointer"
+                    className="text-[10px] text-sky-300 hover:underline cursor-pointer"
                   >
                     {editingEmail ? 'Cancel' : activeConv.contactEmail ? 'Edit' : '+ Add'}
                   </button>
@@ -714,11 +714,11 @@ export function RightIntelligenceRail({
                       value={emailDraft}
                       onChange={(e) => setEmailDraft(e.target.value)}
                       placeholder="name@example.com"
-                      className="pd-input !py-1 !px-2 !text-[11px] flex-1"
+                      className="os-input !py-1 !px-2 !text-[11px] flex-1"
                     />
                     <button
                       type="submit"
-                      className="pd-btn-primary px-2.5 py-1 rounded-lg text-[11px] cursor-pointer"
+                      className="os-btn-primary px-2.5 py-1 rounded-lg text-[11px] cursor-pointer"
                     >
                       Save
                     </button>
@@ -747,7 +747,7 @@ export function RightIntelligenceRail({
                 <button
                   type="button"
                   onClick={() => onNavigate('contacts')}
-                  className="text-violet-300 hover:text-violet-200 inline-flex items-center gap-1 cursor-pointer font-medium"
+                  className="text-sky-300 hover:text-sky-200 inline-flex items-center gap-1 cursor-pointer font-medium"
                 >
                   <Users className="w-3 h-3" />
                   Open Full Profile ↗
@@ -804,7 +804,7 @@ export function RightIntelligenceRail({
                           ? 'bg-emerald-500/15 border-emerald-400/30 text-emerald-300'
                           : item.kind === 'estimate'
                           ? 'bg-amber-500/15 border-amber-400/30 text-amber-300'
-                          : 'bg-violet-500/15 border-violet-400/30 text-violet-300'
+                          : 'bg-sky-500/15 border-sky-400/30 text-sky-300'
                       }`}
                     >
                       {item.kind === 'job' ? (
@@ -880,7 +880,7 @@ export function RightIntelligenceRail({
                       title: ag ? `Assigned ${ag.name}` : 'Using default AI assistant',
                     });
                   }}
-                  className="pd-input !py-2 !text-xs w-full"
+                  className="os-input !py-2 !text-xs w-full"
                 >
                   <option value="">Default Pocket Desk Assistant</option>
                   {agents.map((ag) => (
@@ -896,13 +896,13 @@ export function RightIntelligenceRail({
             <div className="space-y-2 pt-1 border-t border-white/[0.07]">
               <div className="flex items-center justify-between">
                 <p className="pd-eyebrow !text-[10px] inline-flex items-center gap-1">
-                  <Workflow className="w-3 h-3 text-violet-300" />
+                  <Workflow className="w-3 h-3 text-sky-300" />
                   Automations ({enrolledIds.length} active)
                 </p>
                 <button
                   type="button"
                   onClick={() => onNavigate('automations')}
-                  className="text-[10px] text-violet-300 hover:underline cursor-pointer"
+                  className="text-[10px] text-sky-300 hover:underline cursor-pointer"
                 >
                   Builder →
                 </button>
@@ -968,9 +968,9 @@ export function RightIntelligenceRail({
                   type="button"
                   onClick={() => void handleExtractFacts()}
                   disabled={extractingFacts}
-                  className="px-2 py-1 rounded-lg bg-violet-500/20 hover:bg-violet-500/35 border border-violet-400/35 text-[10px] font-medium text-violet-100 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                  className="px-2 py-1 rounded-lg bg-gradient-to-r from-sky-500/20 to-violet-500/25 hover:from-sky-500/30 hover:to-violet-500/35 border border-sky-400/30 text-[10px] font-medium text-sky-100 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                 >
-                  <Sparkles className="w-2.5 h-2.5" />
+                  <Sparkles className="w-2.5 h-2.5 text-violet-300" />
                   {extractingFacts ? 'Scanning...' : 'Extract'}
                 </button>
               </div>
@@ -1018,14 +1018,14 @@ export function RightIntelligenceRail({
                     value={newFactLabel}
                     onChange={(e) => setNewFactLabel(e.target.value)}
                     placeholder="Label (e.g. Vehicle)"
-                    className="pd-input !py-1.5 !px-2 !text-[11px]"
+                    className="os-input !py-1.5 !px-2 !text-[11px]"
                   />
                   <input
                     type="text"
                     value={newFactValue}
                     onChange={(e) => setNewFactValue(e.target.value)}
                     placeholder="Value (e.g. 2024 F-150)"
-                    className="pd-input !py-1.5 !px-2 !text-[11px]"
+                    className="os-input !py-1.5 !px-2 !text-[11px]"
                   />
                 </div>
                 <button

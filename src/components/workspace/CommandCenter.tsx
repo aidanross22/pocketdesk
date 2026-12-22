@@ -966,7 +966,7 @@ export function CommandCenter({
   return (
     <div className="space-y-4">
       {/* HEADER STRIP */}
-      <header className="pd-card px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <header className="os-panel px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         {/* Breadcrumb */}
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="flex items-center gap-1.5 text-xs">
@@ -993,9 +993,9 @@ export function CommandCenter({
           <button
             type="button"
             onClick={refreshBriefing}
-            className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-violet-500/10 hover:bg-violet-500/20 border border-violet-400/25 text-[11px] font-medium text-violet-200 transition-colors cursor-pointer"
+            className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-sky-500/12 to-violet-500/12 hover:from-sky-500/20 hover:to-violet-500/20 border border-sky-400/25 text-[11px] font-medium text-sky-100 transition-colors cursor-pointer"
           >
-            <Activity className="w-3 h-3 text-violet-300" />
+            <Activity className="w-3 h-3 text-sky-300" />
             {activeAgentsCount > 0
               ? `AI Agents: ${activeAgentsCount}`
               : 'AI Co-Pilot'}
@@ -1018,10 +1018,10 @@ export function CommandCenter({
             aria-label="Open live notifications"
             className="relative inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg pd-btn-secondary text-xs font-medium cursor-pointer"
           >
-            <Bell className="w-3.5 h-3.5 text-violet-300" />
+            <Bell className="w-3.5 h-3.5 text-sky-300" />
             <span className="hidden sm:inline">Alerts</span>
             {unreadNotifCount > 0 && (
-              <span className="font-mono-num tabular-nums text-[10px] font-semibold px-1.5 rounded-full bg-violet-600 text-white">
+              <span className="font-mono-num tabular-nums text-[10px] font-semibold px-1.5 rounded-full bg-blue-600 text-white">
                 {unreadNotifCount}
               </span>
             )}
@@ -1039,7 +1039,7 @@ export function CommandCenter({
               <button
                 type="button"
                 onClick={onOpenNewSubAccountDrawer}
-                className="px-3 py-1.5 rounded-lg pd-btn-primary text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                className="px-3 py-1.5 rounded-lg os-btn-primary text-xs inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 New Sub-Account
@@ -1049,7 +1049,7 @@ export function CommandCenter({
             <button
               type="button"
               onClick={onNewRequest}
-              className="px-3 py-1.5 rounded-lg pd-btn-primary text-xs inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg os-btn-primary text-xs inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               New Job Request
@@ -1065,11 +1065,11 @@ export function CommandCenter({
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, height: 0, marginBottom: 0 }}
-            className="rounded-2xl bg-gradient-to-r from-violet-950/45 via-[#11131D] to-emerald-950/25 border border-white/10 px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+            className="rounded-2xl bg-gradient-to-r from-sky-950/45 via-[#11131D]/90 to-emerald-950/25 border border-white/[0.09] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
           >
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-8 h-8 rounded-xl bg-violet-500/20 border border-violet-400/30 flex items-center justify-center shrink-0">
-                <Rocket className="w-4 h-4 text-violet-300" />
+              <div className="w-8 h-8 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center shrink-0">
+                <Rocket className="w-4 h-4 text-sky-300" />
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-slate-100 truncate">
@@ -1090,14 +1090,14 @@ export function CommandCenter({
                   <button
                     type="button"
                     onClick={onOpenNewSubAccountDrawer}
-                    className="px-2.5 py-1 rounded-lg bg-violet-600 hover:bg-violet-500 text-[11px] font-medium text-white transition-colors cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg os-btn-primary text-[11px] font-medium transition-all cursor-pointer"
                   >
                     + Create Sub-Account
                   </button>
                   <button
                     type="button"
                     onClick={() => onNavigate('settings')}
-                    className="px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-[11px] font-medium text-slate-200 transition-colors cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg pd-btn-secondary text-[11px] font-medium text-slate-200 transition-colors cursor-pointer"
                   >
                     Agency Settings
                   </button>
@@ -1107,14 +1107,14 @@ export function CommandCenter({
                   <button
                     type="button"
                     onClick={onNewRequest}
-                    className="px-2.5 py-1 rounded-lg bg-violet-600 hover:bg-violet-500 text-[11px] font-medium text-white transition-colors cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg os-btn-primary text-[11px] font-medium transition-all cursor-pointer"
                   >
                     + New Job Request
                   </button>
                   <button
                     type="button"
                     onClick={() => onNavigate('calendar')}
-                    className="px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-[11px] font-medium text-slate-200 transition-colors cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg pd-btn-secondary text-[11px] font-medium text-slate-200 transition-colors cursor-pointer"
                   >
                     Open Calendar
                   </button>
@@ -1231,7 +1231,7 @@ export function CommandCenter({
 
           {/* Founder HQ Retention Engine: Sub-Account Health & Churn Radar */}
           {isHQ && (
-            <div className="pd-card p-5 space-y-3.5">
+            <div className="os-panel p-5 space-y-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="font-display text-sm font-bold tracking-tight text-slate-100 flex items-center gap-2.5">
@@ -1346,7 +1346,7 @@ export function CommandCenter({
                           <button
                             type="button"
                             onClick={() => setDigestTargetTenant(client)}
-                            className="px-2.5 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-[11px] font-medium text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                            className="px-2.5 py-1.5 rounded-lg pd-btn-secondary text-[11px] font-medium text-slate-200 inline-flex items-center gap-1 cursor-pointer"
                           >
                             <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
                             ROI Digest
@@ -1381,9 +1381,9 @@ export function CommandCenter({
 
           {/* Subtle Client AI Value Proof Banner (preserves Gemini value proof summary inline) */}
           {!isHQ && (valueProof || valueProofLoading) && (
-            <div className="rounded-2xl bg-violet-500/[0.06] border border-violet-500/20 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="rounded-2xl bg-gradient-to-r from-sky-500/[0.08] via-[#11131D]/70 to-emerald-500/[0.06] border border-sky-400/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[10px] font-mono-num uppercase tracking-wider text-violet-300 flex items-center gap-1.5 mb-0.5">
+                <p className="text-[10px] font-mono-num uppercase tracking-wider text-sky-300 flex items-center gap-1.5 mb-0.5">
                   <Sparkles className="w-3 h-3" />
                   Value Delivered Summary · {roiMultiple}x Net ROI
                 </p>

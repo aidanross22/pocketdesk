@@ -112,13 +112,13 @@ export function ToggleSwitch({
   checked,
   onChange,
   label,
-  accent = 'violet',
+  accent = 'sky',
   disabled = false,
 }: {
   checked: boolean;
   onChange: (next: boolean) => void;
   label?: string;
-  accent?: 'violet' | 'emerald' | 'amber';
+  accent?: 'sky' | 'violet' | 'emerald' | 'amber';
   disabled?: boolean;
 }) {
   const activeStyle =
@@ -126,7 +126,9 @@ export function ToggleSwitch({
       ? 'bg-emerald-500 border-emerald-400/50 shadow-[0_0_14px_-2px_rgba(16,185,129,0.55),inset_0_1px_0_0_rgba(255,255,255,0.25)]'
       : accent === 'amber'
       ? 'bg-amber-500 border-amber-400/50 shadow-[0_0_14px_-2px_rgba(245,158,11,0.55),inset_0_1px_0_0_rgba(255,255,255,0.25)]'
-      : 'bg-violet-600 border-violet-400/50 shadow-[0_0_14px_-2px_rgba(124,58,237,0.6),inset_0_1px_0_0_rgba(255,255,255,0.25)]';
+      : accent === 'violet'
+      ? 'bg-violet-600 border-violet-400/50 shadow-[0_0_14px_-2px_rgba(124,58,237,0.6),inset_0_1px_0_0_rgba(255,255,255,0.25)]'
+      : 'bg-blue-600 border-sky-400/50 shadow-[0_0_14px_-2px_rgba(56,189,248,0.55),inset_0_1px_0_0_rgba(255,255,255,0.25)]';
 
   return (
     <button
@@ -137,7 +139,7 @@ export function ToggleSwitch({
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={cn(
-        'relative inline-flex h-[22px] w-10 shrink-0 items-center rounded-full border p-0.5 transition-colors duration-200 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus:outline-none focus:ring-4 focus:ring-violet-500/15',
+        'relative inline-flex h-[22px] w-10 shrink-0 items-center rounded-full border p-0.5 transition-colors duration-200 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus:outline-none focus:ring-4 focus:ring-sky-500/15',
         checked ? activeStyle : 'bg-white/10 border-white/10 shadow-[inset_0_2px_4px_rgba(0,0,0,0.45)]'
       )}
     >

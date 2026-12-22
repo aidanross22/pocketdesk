@@ -102,15 +102,19 @@ export function formatMinutesAsTime(totalMins: number): string {
 export function statusPillClasses(status: Appointment['status']): string {
   switch (status) {
     case 'confirmed':
-      return 'bg-emerald-500/15 border-emerald-500/35 text-emerald-200';
+      return 'bg-emerald-500/12 border-emerald-400/25 border-l-2 border-l-emerald-400 text-emerald-100 backdrop-blur-sm';
     case 'pending':
-      return 'bg-amber-500/15 border-amber-500/35 text-amber-200';
+      return 'bg-amber-500/12 border-amber-400/25 border-l-2 border-l-amber-400 text-amber-100 backdrop-blur-sm';
+    case 'on_my_way':
+      return 'bg-sky-500/14 border-sky-400/30 border-l-2 border-l-sky-400 text-sky-100 backdrop-blur-sm';
+    case 'in_progress':
+      return 'bg-sky-500/12 border-sky-400/25 border-l-2 border-l-sky-400 text-sky-100 backdrop-blur-sm';
     case 'completed':
-      return 'bg-violet-500/15 border-violet-500/35 text-violet-200';
+      return 'bg-sky-500/10 border-sky-400/20 border-l-2 border-l-sky-300 text-sky-100/90 backdrop-blur-sm';
     case 'no_show':
-      return 'bg-rose-500/15 border-rose-500/35 text-rose-200';
+      return 'bg-rose-500/12 border-rose-400/25 border-l-2 border-l-rose-400 text-rose-100 backdrop-blur-sm';
     default:
-      return 'bg-slate-500/15 border-slate-500/30 text-slate-300';
+      return 'bg-slate-500/12 border-slate-500/25 border-l-2 border-l-slate-400 text-slate-300 backdrop-blur-sm';
   }
 }
 
@@ -120,8 +124,10 @@ export function statusDotClass(status: Appointment['status']): string {
       return 'bg-emerald-400';
     case 'pending':
       return 'bg-amber-400';
+    case 'on_my_way':
+    case 'in_progress':
     case 'completed':
-      return 'bg-violet-400';
+      return 'bg-sky-400';
     case 'no_show':
       return 'bg-rose-400';
     default:

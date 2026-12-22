@@ -53,17 +53,19 @@ export function NotificationsDrawer({
             initial={{ x: 360, opacity: 0.6 }}
             animate={{ x: 0, opacity: 1 }}
             exit={{ x: 360, opacity: 0.6 }}
-            transition={{ duration: 0.22, ease: 'easeOut' }}
-            className="w-full max-w-md h-full bg-[#11131D] border-l border-white/15 p-5 flex flex-col shadow-2xl"
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            className="w-full max-w-md h-full bg-[#11131D]/88 backdrop-blur-2xl border-l border-white/[0.1] p-5 flex flex-col shadow-[inset_1px_0_0_rgba(255,255,255,0.06),-20px_0_60px_-20px_rgba(0,0,0,0.85)]"
           >
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10">
               <div className="flex items-center gap-2">
-                <Bell className="w-4 h-4 text-violet-400" />
+                <span className="pd-icon-badge bg-sky-500/12 border border-sky-400/25 text-sky-300">
+                  <Bell className="w-3.5 h-3.5" />
+                </span>
                 <h3 className="font-display text-sm font-semibold text-slate-100">
                   Live Notifications
                 </h3>
                 {unreadCount > 0 && (
-                  <span className="font-mono-num text-[11px] px-1.5 py-0.5 rounded-full bg-violet-600 text-white">
+                  <span className="font-mono-num text-[11px] px-1.5 py-0.5 rounded-full bg-blue-600 text-white">
                     {unreadCount}
                   </span>
                 )}
@@ -73,7 +75,7 @@ export function NotificationsDrawer({
                   <button
                     type="button"
                     onClick={onMarkAllRead}
-                    className="text-[11px] text-violet-300 hover:text-violet-200 transition-colors cursor-pointer"
+                    className="text-[11px] text-sky-300 hover:text-sky-200 transition-colors cursor-pointer"
                   >
                     Mark all read
                   </button>
@@ -105,7 +107,7 @@ export function NotificationsDrawer({
                   onClick={() => setFilter(pill.id)}
                   className={`px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
                     filter === pill.id
-                      ? 'bg-violet-600/30 border-violet-400/50 text-white'
+                      ? 'bg-sky-500/20 border-sky-400/45 text-white'
                       : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-slate-200'
                   }`}
                 >
@@ -126,7 +128,7 @@ export function NotificationsDrawer({
                       onClose();
                       onNewRequest();
                     }}
-                    className="mt-3 px-3 py-1.5 rounded-lg bg-violet-600/80 hover:bg-violet-500 text-xs font-medium text-white cursor-pointer"
+                    className="mt-3 px-3 py-1.5 rounded-lg os-btn-primary text-xs font-medium cursor-pointer"
                   >
                     + {isHQ ? 'Add Contact' : 'New Job Request'}
                   </button>
@@ -146,13 +148,13 @@ export function NotificationsDrawer({
                     className={`w-full text-left rounded-xl p-3 border transition-colors cursor-pointer ${
                       n.read
                         ? 'bg-white/[0.02] border-white/5 hover:border-white/15'
-                        : 'bg-violet-500/[0.08] border-violet-500/30 hover:border-violet-400/50'
+                        : 'bg-sky-500/[0.08] border-sky-400/30 hover:border-sky-400/50'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
                         {!n.read && (
-                          <span className="w-2 h-2 rounded-full bg-violet-400 shrink-0" />
+                          <span className="w-2 h-2 rounded-full bg-sky-400 shrink-0" />
                         )}
                         <p className="text-xs font-semibold text-slate-100 truncate">
                           {n.title}

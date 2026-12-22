@@ -107,9 +107,16 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
   const router = useRouter();
   const { db, pushToast } = usePocketDesk();
   const isHQ = tenant.id === 'hq';
+  const tokenParam =
+    !isHQ && tenant.accessToken
+      ? `token=${encodeURIComponent(tenant.accessToken)}`
+      : '';
   const contactsBasePath = isHQ
     ? '/hq/contacts'
     : `/app/${tenant.slug}/contacts`;
+  const contactsListHref = tokenParam
+    ? `${contactsBasePath}?${tokenParam}`
+    : contactsBasePath;
 
   const existingTags = useMemo(
     () => dataService.getContactTags(tenant.id),
@@ -414,7 +421,10 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
       if (mode === 'add_another') {
         resetForm();
       } else {
-        router.push(`${contactsBasePath}?selected=${encodeURIComponent(created.id)}`);
+        const selectedParams = new URLSearchParams();
+        if (tokenParam) selectedParams.set('token', tenant.accessToken || '');
+        selectedParams.set('selected', created.id);
+        router.push(`${contactsBasePath}?${selectedParams.toString()}`);
       }
     } finally {
       setSubmitting(false);
@@ -424,13 +434,13 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
   return (
     <div className="space-y-5 pb-10">
       {/* Top Sticky Action Header — Single Clean Primary Submit Anchor */}
-      <div className="pd-card p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="os-panel p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1.5 min-w-0">
           <div className="flex items-center gap-2 text-xs text-zinc-400">
             <button
               type="button"
-              onClick={() => router.push(contactsBasePath)}
-              className="inline-flex items-center gap-1 hover:text-violet-300 transition-colors cursor-pointer"
+              onClick={() => router.push(contactsListHref)}
+              className="inline-flex items-center gap-1 hover:text-sky-300 transition-colors cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               Contacts
@@ -440,12 +450,12 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight text-slate-50 flex items-center gap-2.5">
-              <span className="pd-icon-badge bg-violet-500/10 border border-violet-500/20 text-violet-400">
+              <span className="pd-icon-badge bg-sky-500/10 border border-sky-400/20 text-sky-400">
                 <UserPlus className="w-4 h-4" />
               </span>
               Create New Contact
             </h1>
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono-num tabular-nums px-2.5 py-0.5 rounded-full bg-violet-500/15 border border-violet-400/25 text-violet-200">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono-num tabular-nums px-2.5 py-0.5 rounded-full bg-sky-500/12 border border-sky-400/25 text-sky-200">
               {completenessPct}% Complete
             </span>
           </div>
@@ -454,7 +464,7 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => router.push(contactsBasePath)}
+            onClick={() => router.push(contactsListHref)}
             className="px-3.5 py-2 rounded-xl pd-btn-secondary text-xs font-medium cursor-pointer"
           >
             Cancel
@@ -471,7 +481,7 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
             type="button"
             disabled={submitting}
             onClick={() => handleSave('open_profile')}
-            className="px-4 py-2 rounded-xl pd-btn-primary text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="px-4 py-2 rounded-xl os-btn-primary text-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             <Check className="w-3.5 h-3.5" />
             {submitting ? 'Saving...' : 'Create Contact & Open Profile'}
@@ -490,10 +500,10 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
         {/* Left 8 Columns: Full Structured Form */}
         <div className="xl:col-span-8 space-y-5">
           {/* 1. Identity & Primary Contact Info */}
-          <section className="pd-card p-5 space-y-4">
+          <section className="os-panel p-5 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-sm font-bold tracking-tight text-slate-100 flex items-center gap-2.5">
-                <span className="pd-icon-badge bg-violet-500/10 border border-violet-500/20 text-violet-400">
+                <span className="pd-icon-badge bg-sky-500/10 border border-sky-400/20 text-sky-400">
                   <Building2 className="w-4 h-4" />
                 </span>
                 Identity &amp; Contact Information
@@ -515,7 +525,7 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
                     if (errorMsg) setErrorMsg('');
                   }}
                   placeholder={isHQ ? 'e.g. Summit Detailing' : 'e.g. Jordan Miller'}
-                  className="w-full pd-input"
+                  className="w-full os-input"
                 />
               </div>
 
@@ -530,7 +540,7 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+1 (403) 555-0192"
-                    className="w-full pd-input pl-9 font-mono-num"
+                    className="w-full os-input pl-9 font-mono-num"
                   />
                 </div>
               </div>
@@ -546,7 +556,7 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="name@company.com"
-                    className="w-full pd-input pl-9"
+                    className="w-full os-input pl-9"
                   />
                 </div>
               </div>
@@ -560,7 +570,7 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
                   value={companyOrCity}
                   onChange={(e) => setCompanyOrCity(e.target.value)}
                   placeholder={isHQ ? 'Calgary, AB' : 'Beltline, Calgary'}
-                  className="w-full pd-input"
+                  className="w-full os-input"
                 />
               </div>
 
@@ -575,7 +585,7 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
                     placeholder="123 Main St SW, Calgary, AB"
-                    className="w-full pd-input pl-9"
+                    className="w-full os-input pl-9"
                   />
                 </div>
               </div>
@@ -594,8 +604,8 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
                         onClick={() => setStatusLabel(opt)}
                         className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border transition-all cursor-pointer ${
                           active
-                            ? 'bg-violet-500/15 border-violet-500/40 text-violet-200 shadow-[0_0_16px_-4px_rgba(124,58,237,0.5)]'
-                            : 'bg-[#0B0D14]/90 border-white/[0.08] text-zinc-400 hover:border-white/[0.16] hover:text-zinc-200'
+                            ? 'bg-sky-500/15 border-sky-400/45 text-sky-100 shadow-[0_0_16px_-4px_rgba(56,189,248,0.45)]'
+                            : 'bg-[#090B12]/90 border-white/[0.08] text-zinc-400 hover:border-white/[0.16] hover:text-zinc-200'
                         }`}
                       >
                         <span
@@ -613,7 +623,7 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
           </section>
 
           {/* 2. Tags, Assignment, Source & Dates */}
-          <section className="pd-card p-5 space-y-4">
+          <section className="os-panel p-5 space-y-4">
             <h2 className="font-display text-sm font-bold tracking-tight text-slate-100 flex items-center gap-2.5">
               <span className="pd-icon-badge bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
                 <Tag className="w-4 h-4" />
@@ -627,7 +637,7 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
                 <select
                   value={source}
                   onChange={(e) => setSource(e.target.value as ContactSource)}
-                  className="w-full pd-input cursor-pointer"
+                  className="w-full os-input cursor-pointer"
                 >
                   <option value="manual">Manual Entry</option>
                   <option value="csv_import">CSV Import</option>
@@ -645,7 +655,7 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
                   <select
                     value={assignedTo}
                     onChange={(e) => setAssignedTo(e.target.value)}
-                    className="w-full pd-input pl-9 cursor-pointer"
+                    className="w-full os-input pl-9 cursor-pointer"
                   >
                     <option value="">Unassigned</option>
                     {assignees.map((member) => (
@@ -665,7 +675,7 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
                     type="datetime-local"
                     value={createdDateValue}
                     onChange={(e) => setCreatedDateValue(e.target.value)}
-                    className="w-full pd-input pl-9 font-mono-num"
+                    className="w-full os-input pl-9 font-mono-num"
                   />
                 </div>
               </div>
@@ -678,7 +688,7 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
                   type="datetime-local"
                   value={importedDateValue}
                   onChange={(e) => setImportedDateValue(e.target.value)}
-                  className="w-full pd-input font-mono-num"
+                  className="w-full os-input font-mono-num"
                 />
               </div>
             </div>
@@ -698,7 +708,7 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
                     }
                   }}
                   placeholder="Type a tag and press Enter (e.g. VIP, Calgary, Priority)"
-                  className="flex-1 pd-input"
+                  className="flex-1 os-input"
                 />
                 <button
                   type="button"
@@ -715,14 +725,14 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
                   {tags.map((tag) => (
                     <span
                       key={tag}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-violet-500/15 border border-violet-400/35 text-xs text-violet-100"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-500/15 border border-sky-400/35 text-xs text-sky-100"
                     >
                       {tag}
                       <button
                         type="button"
                         onClick={() => removeTag(tag)}
                         aria-label={`Remove tag ${tag}`}
-                        className="text-violet-300 hover:text-white cursor-pointer"
+                        className="text-sky-300 hover:text-white cursor-pointer"
                       >
                         <X className="w-3 h-3" />
                       </button>
@@ -756,10 +766,10 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
           </section>
 
           {/* 3. Custom Properties */}
-          <section className="pd-card p-5 space-y-4">
+          <section className="os-panel p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display text-sm font-bold tracking-tight text-slate-100 flex items-center gap-2.5">
-                <span className="pd-icon-badge bg-violet-500/10 border border-violet-500/20 text-violet-400">
+                <span className="pd-icon-badge bg-sky-500/10 border border-sky-400/20 text-sky-400">
                   <Sparkles className="w-4 h-4" />
                 </span>
                 Custom Properties
@@ -775,7 +785,7 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
                   key={preset}
                   type="button"
                   onClick={() => setPropLabel(preset)}
-                  className="px-2.5 py-1 rounded-full bg-white/[0.04] hover:bg-violet-500/15 border border-white/[0.08] hover:border-violet-500/30 text-[11px] text-zinc-300 transition-colors cursor-pointer"
+                  className="px-2.5 py-1 rounded-full bg-white/[0.04] hover:bg-sky-500/15 border border-white/[0.08] hover:border-sky-400/30 text-[11px] text-zinc-300 transition-colors cursor-pointer"
                 >
                   + {preset}
                 </button>
@@ -788,7 +798,7 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
                 value={propLabel}
                 onChange={(e) => setPropLabel(e.target.value)}
                 placeholder="Property name (e.g. Gate Code)"
-                className="sm:col-span-5 pd-input"
+                className="sm:col-span-5 os-input"
               />
               <input
                 type="text"
@@ -801,7 +811,7 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
                   }
                 }}
                 placeholder="Value"
-                className="sm:col-span-5 pd-input"
+                className="sm:col-span-5 os-input"
               />
               <button
                 type="button"
@@ -845,7 +855,7 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
           </section>
 
           {/* 4. Notes & First Activity Log */}
-          <section className="pd-card p-5 space-y-4">
+          <section className="os-panel p-5 space-y-4">
             <h2 className="font-display text-sm font-bold tracking-tight text-slate-100 flex items-center gap-2.5">
               <span className="pd-icon-badge bg-amber-500/10 border border-amber-500/20 text-amber-400">
                 <FileText className="w-4 h-4" />
@@ -863,7 +873,7 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Key preferences, pain points, service details, or account context..."
-                  className="w-full pd-input resize-y"
+                  className="w-full os-input resize-y"
                 />
               </div>
 
@@ -877,7 +887,7 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
                     value={noteAuthor}
                     onChange={(e) => setNoteAuthor(e.target.value)}
                     placeholder="Author"
-                    className="w-36 pd-input py-1.5 text-xs"
+                    className="w-36 os-input py-1.5 text-xs"
                   />
                 </div>
                 <textarea
@@ -885,17 +895,17 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
                   value={initialActivityNote}
                   onChange={(e) => setInitialActivityNote(e.target.value)}
                   placeholder="e.g. Spoke briefly by phone — requested a walkthrough next Tuesday morning."
-                  className="w-full pd-input resize-none"
+                  className="w-full os-input resize-none"
                 />
               </div>
             </div>
           </section>
 
           {/* 5. Documents & Attachments */}
-          <section className="pd-card p-5 space-y-4">
+          <section className="os-panel p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display text-sm font-bold tracking-tight text-slate-100 flex items-center gap-2.5">
-                <span className="pd-icon-badge bg-sky-500/10 border border-sky-500/20 text-sky-400">
+                <span className="pd-icon-badge bg-sky-500/10 border border-sky-400/20 text-sky-400">
                   <Paperclip className="w-4 h-4" />
                 </span>
                 Documents, Photos &amp; Links
@@ -912,7 +922,7 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
                   onClick={() => fileInputRef.current?.click()}
                   className="px-3 py-1.5 rounded-xl pd-btn-secondary text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Upload className="w-3.5 h-3.5 text-violet-300" />
+                  <Upload className="w-3.5 h-3.5 text-sky-300" />
                   Upload File
                 </button>
               </div>
@@ -924,7 +934,7 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
                 onChange={(e) =>
                   setDocKind(e.target.value as ContactDocument['kind'])
                 }
-                className="sm:col-span-3 pd-input cursor-pointer"
+                className="sm:col-span-3 os-input cursor-pointer"
               >
                 <option value="link">Link</option>
                 <option value="estimate">Estimate</option>
@@ -937,7 +947,7 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
                 value={docName}
                 onChange={(e) => setDocName(e.target.value)}
                 placeholder="Document title"
-                className="sm:col-span-4 pd-input"
+                className="sm:col-span-4 os-input"
               />
               <div className="sm:col-span-3 relative">
                 <Link2 className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -946,7 +956,7 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
                   value={docUrl}
                   onChange={(e) => setDocUrl(e.target.value)}
                   placeholder="https://..."
-                  className="w-full pd-input pl-8"
+                  className="w-full os-input pl-8"
                 />
               </div>
               <button
@@ -994,12 +1004,12 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
 
         {/* Right 4 Columns: Pure Live Preview & Automation Options Rail */}
         <aside className="xl:col-span-4 space-y-4 xl:sticky xl:top-20">
-          {/* Elevated Live Profile Preview Card with Gradient Mesh Banner */}
-          <div className="pd-card overflow-hidden">
-            <div className="h-14 bg-gradient-to-r from-violet-600/20 via-indigo-500/10 to-emerald-500/10 border-b border-white/[0.06]" />
+          {/* Elevated Live Profile Preview Card with Sky Blue -> Emerald Gradient Mesh Banner */}
+          <div className="os-panel overflow-hidden">
+            <div className="h-14 bg-gradient-to-r from-sky-500/20 via-blue-600/15 to-emerald-500/18 border-b border-white/[0.07]" />
             <div className="px-5 pb-5 space-y-4">
               <div className="-mt-6 flex items-end justify-between gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-b from-violet-500/40 to-violet-700/40 border border-violet-400/40 ring-4 ring-[#11131D] flex items-center justify-center font-display text-sm font-bold text-white shadow-[0_8px_20px_-6px_rgba(124,58,237,0.65)] shrink-0">
+                <div className="w-12 h-12 rounded-2xl bg-gradient-to-b from-sky-400/50 to-blue-600/60 border border-sky-300/40 ring-4 ring-[#11131D] flex items-center justify-center font-display text-sm font-bold text-white shadow-[0_8px_20px_-6px_rgba(37,99,235,0.65)] shrink-0">
                   {getInitials(name)}
                 </div>
                 <span className="font-mono-num tabular-nums text-[11px] font-semibold text-emerald-300">
@@ -1019,13 +1029,13 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
                     initial={{ width: 0 }}
                     animate={{ width: `${completenessPct}%` }}
                     transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-                    className="h-full rounded-full bg-gradient-to-r from-violet-500 to-emerald-400 shadow-[0_0_10px_rgba(124,58,237,0.5)]"
+                    className="h-full rounded-full bg-gradient-to-r from-sky-400 to-emerald-400 shadow-[0_0_10px_rgba(56,189,248,0.5)]"
                   />
                 </div>
               </div>
 
               <div className="flex flex-wrap gap-1.5">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono-num uppercase bg-violet-500/15 border border-violet-400/30 text-violet-200">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono-num uppercase bg-sky-500/15 border border-sky-400/30 text-sky-200">
                   <span
                     className={`w-1.5 h-1.5 rounded-full ${statusDotColor(statusLabel)}`}
                   />
@@ -1072,10 +1082,10 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
           <p className="pd-eyebrow px-1 pt-1">Automation Options</p>
 
           {/* Optional: Start Inbox Thread */}
-          <div className="pd-card p-4 space-y-3">
+          <div className="os-panel p-4 space-y-3">
             <div className="flex items-center justify-between gap-3">
               <span className="flex items-center gap-2.5 text-xs font-semibold text-slate-100">
-                <span className="pd-icon-badge bg-violet-500/10 border border-violet-500/20 text-violet-400">
+                <span className="pd-icon-badge bg-sky-500/10 border border-sky-400/20 text-sky-400">
                   <MessageSquare className="w-3.5 h-3.5" />
                 </span>
                 Start {isHQ ? 'Outreach' : 'Inbox'} Thread
@@ -1084,7 +1094,7 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
                 checked={createInboxThread}
                 onChange={setCreateInboxThread}
                 label={`Start ${isHQ ? 'Outreach' : 'Inbox'} Thread`}
-                accent="violet"
+                accent="sky"
               />
             </div>
             {createInboxThread && (
@@ -1102,7 +1112,7 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
                         e.target.value as 'SMS' | 'Email' | 'Web'
                       )
                     }
-                    className="pd-input py-2 text-xs cursor-pointer"
+                    className="os-input py-2 text-xs cursor-pointer"
                   >
                     <option value="SMS">SMS</option>
                     <option value="Email">Email</option>
@@ -1114,7 +1124,7 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
                     value={threadEstValue}
                     onChange={(e) => setThreadEstValue(e.target.value)}
                     placeholder="Est. $"
-                    className="pd-input py-2 text-xs font-mono-num"
+                    className="os-input py-2 text-xs font-mono-num"
                   />
                 </div>
                 <input
@@ -1122,21 +1132,21 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
                   value={threadService}
                   onChange={(e) => setThreadService(e.target.value)}
                   placeholder="Requested service"
-                  className="w-full pd-input py-2 text-xs"
+                  className="w-full os-input py-2 text-xs"
                 />
                 <input
                   type="text"
                   value={threadInitialMessage}
                   onChange={(e) => setThreadInitialMessage(e.target.value)}
                   placeholder="Opening note / preview"
-                  className="w-full pd-input py-2 text-xs"
+                  className="w-full os-input py-2 text-xs"
                 />
               </motion.div>
             )}
           </div>
 
           {/* Optional: Schedule Follow-Up Task */}
-          <div className="pd-card p-4 space-y-3">
+          <div className="os-panel p-4 space-y-3">
             <div className="flex items-center justify-between gap-3">
               <span className="flex items-center gap-2.5 text-xs font-semibold text-slate-100">
                 <span className="pd-icon-badge bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
@@ -1170,7 +1180,7 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
                   value={taskTitle}
                   onChange={(e) => setTaskTitle(e.target.value)}
                   placeholder="Task description"
-                  className="w-full pd-input py-2 text-xs"
+                  className="w-full os-input py-2 text-xs"
                 />
                 <div className="grid grid-cols-2 gap-2">
                   <select
@@ -1180,7 +1190,7 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
                         e.target.value as 'high' | 'medium' | 'low'
                       )
                     }
-                    className="pd-input py-2 text-xs cursor-pointer"
+                    className="os-input py-2 text-xs cursor-pointer"
                   >
                     <option value="high">High Priority</option>
                     <option value="medium">Medium Priority</option>
@@ -1191,7 +1201,7 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
                     value={taskDueTime}
                     onChange={(e) => setTaskDueTime(e.target.value)}
                     placeholder="Today, 4:00 PM"
-                    className="pd-input py-2 text-xs"
+                    className="os-input py-2 text-xs"
                   />
                 </div>
               </motion.div>

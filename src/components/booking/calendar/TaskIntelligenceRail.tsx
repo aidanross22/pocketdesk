@@ -135,11 +135,11 @@ export function TaskIntelligenceRail({
   ];
 
   return (
-    <aside className="rounded-2xl bg-[#11131D]/90 border border-white/10 flex flex-col overflow-hidden">
+    <aside className="os-panel flex flex-col overflow-hidden">
       {/* Header */}
-      <div className="px-4 py-3.5 border-b border-white/10 bg-[#0B0D14]/80 flex items-center justify-between gap-2">
+      <div className="px-4 py-3.5 border-b border-white/[0.07] bg-[#0B0D14]/80 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <Sparkles className="w-4 h-4 text-violet-400 shrink-0" />
+          <Sparkles className="w-4 h-4 text-violet-300 shrink-0" />
           <h2 className="font-display text-xs font-bold uppercase tracking-wider text-slate-100 truncate">
             Task Intelligence
           </h2>
@@ -147,7 +147,7 @@ export function TaskIntelligenceRail({
         <button
           type="button"
           onClick={onCreateTask}
-          className="px-2.5 py-1 rounded-lg bg-violet-600/20 hover:bg-violet-600/35 border border-violet-500/35 text-[11px] font-semibold text-violet-200 inline-flex items-center gap-1 cursor-pointer transition-colors shrink-0"
+          className="px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-[11px] font-semibold text-sky-200 inline-flex items-center gap-1 cursor-pointer transition-colors shrink-0"
         >
           <Plus className="w-3 h-3" />
           Task
@@ -155,7 +155,7 @@ export function TaskIntelligenceRail({
       </div>
 
       {/* Tabs */}
-      <div className="px-3 pt-2 border-b border-white/10 flex items-center gap-1 overflow-x-auto">
+      <div className="px-3 pt-2 border-b border-white/[0.07] flex items-center gap-1 overflow-x-auto">
         {tabs.map((tab) => {
           const active = activeTab === tab.id;
           return (
@@ -165,7 +165,7 @@ export function TaskIntelligenceRail({
               onClick={() => setActiveTab(tab.id)}
               className={`px-2.5 py-2 text-[11px] font-medium whitespace-nowrap border-b-2 transition-colors cursor-pointer ${
                 active
-                  ? 'border-violet-400 text-white'
+                  ? 'border-sky-400 text-white'
                   : 'border-transparent text-slate-400 hover:text-slate-200'
               }`}
             >
@@ -192,7 +192,7 @@ export function TaskIntelligenceRail({
                   <button
                     type="button"
                     onClick={() => onNavigate('automations')}
-                    className="mt-1 px-3 py-1.5 rounded-lg bg-violet-600/20 border border-violet-500/35 text-[11px] font-semibold text-violet-200 cursor-pointer"
+                    className="mt-1 px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-[11px] font-semibold text-sky-200 cursor-pointer"
                   >
                     Configure Automations
                   </button>
@@ -224,7 +224,7 @@ export function TaskIntelligenceRail({
                     </p>
                     <div className="flex items-center justify-between pt-1 text-[10px] font-mono-num text-slate-500">
                       <span>{auto.timingLabel}</span>
-                      <span className="text-violet-300">
+                      <span className="text-sky-300">
                         {auto.triggeredCount} run
                         {auto.triggeredCount === 1 ? '' : 's'}
                       </span>
@@ -258,7 +258,7 @@ export function TaskIntelligenceRail({
                     )}
                     <div className="flex items-center justify-between pt-1 text-[10px] font-mono-num text-slate-500">
                       <span>{wf.nodes.length} steps</span>
-                      <span className="text-violet-300">
+                      <span className="text-sky-300">
                         {wf.runCount} run{wf.runCount === 1 ? '' : 's'}
                       </span>
                     </div>
@@ -285,7 +285,7 @@ export function TaskIntelligenceRail({
             <button
               type="button"
               onClick={onCreateTask}
-              className="mt-1 px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-[11px] font-semibold text-white inline-flex items-center gap-1 cursor-pointer"
+              className="os-btn-primary mt-1 px-3 py-1.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
             >
               <Plus className="w-3 h-3" />
               Create Task
@@ -297,7 +297,7 @@ export function TaskIntelligenceRail({
               score >= 85
                 ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
                 : score >= 70
-                ? 'bg-violet-500/15 border-violet-500/35 text-violet-300'
+                ? 'bg-sky-500/15 border-sky-400/35 text-sky-300'
                 : 'bg-slate-500/15 border-slate-500/30 text-slate-300';
 
             const badgeLabel =
@@ -316,12 +316,12 @@ export function TaskIntelligenceRail({
                 ? 'bg-rose-500/15 border-rose-500/35 text-rose-300'
                 : task.group === 'due_today'
                 ? 'bg-amber-500/15 border-amber-500/35 text-amber-200'
-                : 'bg-violet-500/15 border-violet-500/35 text-violet-200';
+                : 'bg-sky-500/15 border-sky-400/35 text-sky-200';
 
             return (
               <div
                 key={task.id}
-                className="rounded-xl bg-[#0B0D14]/90 border border-white/10 hover:border-violet-500/35 p-3 transition-colors"
+                className="rounded-xl bg-[#0B0D14]/90 border border-white/10 hover:border-sky-400/35 p-3 transition-colors"
               >
                 <div className="flex items-start gap-2.5">
                   {/* Priority Score Badge */}
@@ -372,9 +372,9 @@ export function TaskIntelligenceRail({
                           onClick={() =>
                             onNavigate('inbox', task.conversationId)
                           }
-                          className="px-2 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[10px] font-medium text-slate-200 inline-flex items-center gap-1 cursor-pointer transition-colors"
+                          className="pd-btn-secondary px-2 py-1 rounded-lg text-[10px] font-medium text-slate-200 inline-flex items-center gap-1 cursor-pointer transition-colors"
                         >
-                          <MessageSquare className="w-3 h-3 text-violet-300" />
+                          <MessageSquare className="w-3 h-3 text-sky-300" />
                           Open Chat
                         </button>
                       )}
@@ -396,7 +396,7 @@ export function TaskIntelligenceRail({
       </div>
 
       {/* Bottom Box: Automation Status */}
-      <div className="p-3.5 border-t border-white/10 bg-[#0B0D14]/90 space-y-2">
+      <div className="p-3.5 border-t border-white/[0.07] bg-[#0B0D14]/90 space-y-2">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[10px] font-mono-num uppercase tracking-wider text-slate-400 inline-flex items-center gap-1.5">
             <Zap className="w-3 h-3 text-emerald-400" />
@@ -406,7 +406,7 @@ export function TaskIntelligenceRail({
             <button
               type="button"
               onClick={() => onNavigate('automations')}
-              className="text-[10px] text-violet-300 hover:text-violet-200 inline-flex items-center gap-0.5 cursor-pointer"
+              className="text-[10px] text-sky-300 hover:text-sky-200 inline-flex items-center gap-0.5 cursor-pointer"
             >
               Manage
               <ArrowUpRight className="w-3 h-3" />
@@ -443,10 +443,10 @@ export function TaskIntelligenceRail({
           </li>
           <li className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 truncate">
-              <span className="w-1.5 h-1.5 rounded-full bg-violet-400 shrink-0" />
+              <span className="w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0" />
               Workflow runs &amp; triggers
             </span>
-            <span className="font-mono-num text-violet-300 shrink-0">
+            <span className="font-mono-num text-sky-300 shrink-0">
               {totalAutoTriggers} ({publishedWorkflows.length} live)
             </span>
           </li>

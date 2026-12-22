@@ -683,7 +683,7 @@ export function CalendarWorkspace({
   return (
     <div className="space-y-4">
       {/* ================= 1. TOP HEADER & AI COMMAND BAR ================= */}
-      <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-3.5 sm:p-4 space-y-3">
+      <div className="os-panel p-3.5 sm:p-4 space-y-3">
         {/* Top Row: Breadcrumb + Create Event/Task CTA */}
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2 text-xs font-mono-num uppercase tracking-wider min-w-0">
@@ -697,7 +697,7 @@ export function CalendarWorkspace({
           <button
             type="button"
             onClick={() => openNewBookingModal(cursorDateKey, 10)}
-            className="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer shadow-lg shadow-violet-600/25 transition-colors"
+            className="px-3.5 py-2 rounded-xl os-btn-primary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all"
           >
             <Plus className="w-3.5 h-3.5" />
             Create Event/Task
@@ -708,9 +708,9 @@ export function CalendarWorkspace({
         <div className="flex flex-col xl:flex-row xl:items-center gap-2.5">
           <form
             onSubmit={handleAskAiSubmit}
-            className="flex-1 flex items-center gap-2 rounded-xl bg-[#07080D] border border-white/10 focus-within:border-violet-500/60 px-3 py-2 transition-colors"
+            className="flex-1 flex items-center gap-2 rounded-xl bg-[#090B12]/90 border border-white/[0.09] shadow-[inset_0_2px_4px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.04)] focus-within:border-sky-400/65 focus-within:ring-4 focus-within:ring-sky-500/15 focus-within:shadow-[0_0_24px_-6px_rgba(56,189,248,0.45)] px-3 py-2 transition-all"
           >
-            <Sparkles className="w-4 h-4 text-violet-400 shrink-0" />
+            <Sparkles className="w-4 h-4 text-sky-400 shrink-0" />
             <input
               ref={aiInputRef}
               type="text"
@@ -729,7 +729,7 @@ export function CalendarWorkspace({
             <button
               type="submit"
               aria-label="Run AI schedule command"
-              className="p-1.5 rounded-lg bg-violet-600/20 hover:bg-violet-600/40 text-violet-200 cursor-pointer transition-colors shrink-0"
+              className="p-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/25 text-sky-200 cursor-pointer transition-colors shrink-0"
             >
               <Search className="w-3.5 h-3.5" />
             </button>
@@ -805,7 +805,7 @@ export function CalendarWorkspace({
                 onClick={() => void handleSyncGoogleCalendarNow(false)}
                 disabled={syncingGcal}
                 title="Sync events two ways with Google Calendar now"
-                className="px-2.5 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.12] border border-white/10 text-[11px] font-mono-num text-slate-200 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="px-2.5 py-1.5 rounded-xl pd-btn-secondary text-[11px] font-mono-num text-slate-200 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <RefreshCw
                   className={`w-3 h-3 text-emerald-400 ${
@@ -820,7 +820,7 @@ export function CalendarWorkspace({
             <button
               type="button"
               onClick={() => onNavigate?.('automations')}
-              className="px-2.5 py-1.5 rounded-xl bg-violet-500/10 hover:bg-violet-500/20 border border-violet-500/30 text-[11px] font-mono-num text-violet-200 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+              className="px-2.5 py-1.5 rounded-xl bg-sky-500/10 hover:bg-sky-500/20 border border-sky-400/25 text-[11px] font-mono-num text-sky-200 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
               <Zap className="w-3 h-3 text-emerald-400" />
               <span>
@@ -850,18 +850,18 @@ export function CalendarWorkspace({
       {/* ========= 3. MAIN WORKSPACE: CALENDAR LEFT + TASK RAIL RIGHT ========= */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
         {/* LEFT: MAIN CALENDAR PANEL */}
-        <div className="xl:col-span-8 2xl:col-span-9 rounded-2xl bg-[#11131D]/90 border border-white/10 overflow-hidden flex flex-col">
+        <div className="xl:col-span-8 2xl:col-span-9 os-panel overflow-hidden flex flex-col">
           {/* Calendar Panel Top Header: Title + Segmented Switcher */}
-          <div className="px-4 py-3 border-b border-white/10 bg-[#0B0D14]/90 flex flex-wrap items-center justify-between gap-3">
+          <div className="px-4 py-3 border-b border-white/[0.08] bg-[#0B0D14]/85 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 min-w-0">
-              <CalendarIcon className="w-4 h-4 text-violet-400 shrink-0" />
+              <CalendarIcon className="w-4 h-4 text-sky-400 shrink-0" />
               <h1 className="font-display text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-100 truncate">
                 Smart Calendar ({viewTitleLabel})
               </h1>
             </div>
 
             {/* Segmented Switcher: Day | Week | Month | Agenda */}
-            <div className="inline-flex p-1 rounded-xl bg-[#07080D] border border-white/10">
+            <div className="inline-flex p-1 rounded-xl bg-[#07080D]/90 border border-white/[0.08]">
               {(['day', 'week', 'month', 'agenda'] as const).map((mode) => {
                 const active = viewMode === mode;
                 return (
@@ -883,7 +883,7 @@ export function CalendarWorkspace({
                           stiffness: 420,
                           damping: 32,
                         }}
-                        className="absolute inset-0 rounded-lg bg-violet-600 shadow-lg shadow-violet-600/25"
+                        className="absolute inset-0 rounded-lg bg-gradient-to-b from-sky-500 to-blue-600 border border-sky-300/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_4px_14px_-2px_rgba(37,99,235,0.5)]"
                       />
                     )}
                     <span className="relative z-10">{mode}</span>
@@ -894,13 +894,13 @@ export function CalendarWorkspace({
           </div>
 
           {/* Calendar Controls Bar: Date Range + Prev/Next/Today + Filters & Tools */}
-          <div className="px-4 py-2.5 border-b border-white/10 bg-[#0B0D14]/60 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="px-4 py-2.5 border-b border-white/[0.08] bg-[#0B0D14]/60 flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h2 className="font-display text-sm sm:text-base font-bold text-slate-50">
+              <h2 className="font-display text-sm sm:text-base font-bold tracking-tight text-slate-50">
                 {rangeLabel}
               </h2>
 
-              <div className="inline-flex items-center rounded-xl bg-[#07080D] border border-white/10 p-0.5">
+              <div className="inline-flex items-center rounded-xl bg-[#07080D]/90 border border-white/[0.08] p-0.5">
                 <button
                   type="button"
                   onClick={() => navigatePeriod(-1)}
@@ -936,7 +936,7 @@ export function CalendarWorkspace({
                   )
                 }
                 aria-label="Filter booking status"
-                className="bg-[#07080D] border border-white/15 rounded-xl px-2.5 py-1.5 text-[11px] text-slate-200 focus:outline-none"
+                className="os-input rounded-xl px-2.5 py-1.5 text-[11px] text-slate-200"
               >
                 <option value="all">All Statuses</option>
                 <option value="confirmed">Confirmed</option>
@@ -949,16 +949,16 @@ export function CalendarWorkspace({
               <button
                 type="button"
                 onClick={onOpenAvailabilityDrawer}
-                className="px-2.5 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-[11px] font-medium text-slate-100 inline-flex items-center gap-1.5 cursor-pointer"
+                className="px-2.5 py-1.5 rounded-xl pd-btn-secondary text-[11px] font-medium text-slate-100 inline-flex items-center gap-1.5 cursor-pointer"
               >
-                <SlidersHorizontal className="w-3.5 h-3.5 text-violet-400" />
+                <SlidersHorizontal className="w-3.5 h-3.5 text-sky-400" />
                 Availability
               </button>
 
               <button
                 type="button"
                 onClick={() => setPreviewOpen(true)}
-                className="hidden sm:inline-flex px-2.5 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-[11px] text-slate-300 items-center gap-1 cursor-pointer"
+                className="hidden sm:inline-flex px-2.5 py-1.5 rounded-xl pd-btn-secondary text-[11px] text-slate-300 items-center gap-1 cursor-pointer"
               >
                 <ExternalLink className="w-3 h-3" />
                 Public Page
@@ -968,7 +968,7 @@ export function CalendarWorkspace({
                 <button
                   type="button"
                   onClick={() => setFullDayHours((v) => !v)}
-                  className="px-2.5 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-[11px] text-slate-300 cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-xl pd-btn-secondary text-[11px] text-slate-300 cursor-pointer"
                 >
                   {fullDayHours ? 'Core (7a–8p)' : '24h'}
                 </button>
@@ -995,7 +995,7 @@ export function CalendarWorkspace({
                 role="switch"
                 aria-checked={aiSuggestionsEnabled}
                 onClick={() => setAiSuggestionsEnabled((v) => !v)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#07080D] border border-white/10 text-[11px] text-slate-300 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#07080D]/90 border border-white/[0.08] text-[11px] text-slate-300 cursor-pointer"
               >
                 <span className="hidden md:inline text-slate-400">
                   AI Suggestions:
@@ -1032,10 +1032,13 @@ export function CalendarWorkspace({
               {/* ======================== WEEK VIEW ======================== */}
               {viewMode === 'week' && (
                 <div className="overflow-x-auto">
-                  <div className="min-w-[780px]">
+                  <div className="min-w-[680px] lg:min-w-0">
                     {/* Sticky 7-Day Column Header */}
-                    <div className="grid grid-cols-[58px_repeat(7,minmax(0,1fr))] border-b border-white/10 bg-[#0B0D14]/95 sticky top-0 z-20">
-                      <div className="p-2 text-[10px] font-mono-num text-slate-500 flex items-end justify-end pr-2 border-r border-white/10">
+                    <div className="grid grid-cols-[62px_repeat(7,minmax(0,1fr))] border-b border-white/10 bg-[#0B0D14]/95 sticky top-0 z-20">
+                      <div
+                        title={rule.timezone}
+                        className="px-1.5 py-2 text-[9.5px] font-mono-num text-slate-500 flex items-end justify-center border-r border-white/10 truncate"
+                      >
                         {rule.timezone.split('/')[1] || 'Local'}
                       </div>
                       {weekDays.map((day) => {
@@ -1052,24 +1055,31 @@ export function CalendarWorkspace({
                               setCursorDate(day);
                               setViewMode('day');
                             }}
-                            className={`p-2.5 text-center border-r last:border-r-0 border-white/10 hover:bg-white/[0.04] cursor-pointer transition-colors ${
+                            className={`px-1 py-2 text-center border-r last:border-r-0 border-white/[0.08] hover:bg-white/[0.04] cursor-pointer transition-colors ${
                               isToday
-                                ? 'bg-violet-600/15 border-t-2 border-t-violet-400 shadow-[inset_0_8px_18px_rgba(124,58,237,0.18)]'
+                                ? 'bg-sky-500/12 border-t-2 border-t-sky-400 shadow-[inset_0_8px_18px_rgba(56,189,248,0.16)]'
                                 : ''
                             }`}
                           >
-                            <p
-                              className={`text-[10px] font-mono-num uppercase ${
-                                isToday
-                                  ? 'text-violet-300 font-bold'
-                                  : 'text-slate-400'
-                              }`}
-                            >
-                              {day.toLocaleDateString([], { weekday: 'short' })}
-                            </p>
-                            <div className="mt-1 inline-flex items-center justify-center gap-1">
+                            <div className="inline-flex items-center justify-center gap-1">
                               <span
-                                className={`font-mono-num text-xs font-bold ${
+                                className={`text-[10px] font-mono-num uppercase ${
+                                  isToday
+                                    ? 'text-sky-300 font-bold'
+                                    : 'text-slate-400'
+                                }`}
+                              >
+                                {day.toLocaleDateString([], { weekday: 'short' })}
+                              </span>
+                              {isToday && (
+                                <span className="text-[8px] font-mono-num uppercase px-1 py-0.2 rounded bg-sky-500/25 border border-sky-400/45 text-sky-200 leading-tight">
+                                  Today
+                                </span>
+                              )}
+                            </div>
+                            <div className="mt-0.5 flex items-center justify-center gap-1">
+                              <span
+                                className={`font-mono-num text-xs font-bold tabular-nums whitespace-nowrap ${
                                   isToday ? 'text-white' : 'text-slate-200'
                                 }`}
                               >
@@ -1078,13 +1088,8 @@ export function CalendarWorkspace({
                                   day: 'numeric',
                                 })}
                               </span>
-                              {isToday && (
-                                <span className="text-[9px] font-mono-num uppercase px-1.5 py-0.5 rounded bg-violet-500/30 border border-violet-400/50 text-violet-200">
-                                  Today
-                                </span>
-                              )}
                               {!isToday && dayCount > 0 && (
-                                <span className="font-mono-num text-[10px] px-1.5 py-0.5 rounded-full bg-white/10 text-slate-300">
+                                <span className="font-mono-num text-[9px] px-1.5 py-0.2 rounded-full bg-white/10 text-slate-300 tabular-nums">
                                   {dayCount}
                                 </span>
                               )}
@@ -1095,14 +1100,14 @@ export function CalendarWorkspace({
                     </div>
 
                     {/* Hourly Time Grid */}
-                    <div className="grid grid-cols-[58px_repeat(7,minmax(0,1fr))] max-h-[600px] overflow-y-auto relative">
+                    <div className="grid grid-cols-[62px_repeat(7,minmax(0,1fr))] max-h-[600px] overflow-y-auto relative">
                       {/* Left Hour Axis */}
-                      <div className="border-r border-white/10 bg-[#0B0D14]/60">
+                      <div className="border-r border-white/[0.08] bg-[#0B0D14]/60">
                         {hourList.map((h) => (
                           <div
                             key={h}
                             style={{ height: HOUR_HEIGHT }}
-                            className="pr-2 pt-1 text-right font-mono-num text-[10px] text-slate-500 border-b border-white/[0.06]"
+                            className="pr-2 pt-1 text-right font-mono-num text-[10px] text-slate-500 border-b border-white/[0.06] tabular-nums"
                           >
                             {formatHourShort(h)}
                           </div>
@@ -1152,9 +1157,9 @@ export function CalendarWorkspace({
                           <div
                             key={dKey}
                             style={{ height: totalWeekGridHeight }}
-                            className={`relative border-r last:border-r-0 border-white/10 ${
+                            className={`relative border-r last:border-r-0 border-white/[0.08] ${
                               isToday
-                                ? 'bg-violet-500/[0.05] ring-1 ring-inset ring-violet-400/60 shadow-[inset_0_0_24px_rgba(124,58,237,0.16)]'
+                                ? 'bg-sky-500/[0.04] ring-1 ring-inset ring-sky-400/40 shadow-[inset_0_0_24px_rgba(56,189,248,0.1)]'
                                 : ''
                             }`}
                           >
@@ -1167,7 +1172,7 @@ export function CalendarWorkspace({
                                 title={`Book slot on ${dKey} at ${formatHourLabel(
                                   h
                                 )}`}
-                                className="border-b border-white/[0.06] hover:bg-violet-500/[0.07] cursor-pointer relative transition-colors"
+                                className="border-b border-white/[0.06] hover:bg-sky-500/[0.07] cursor-pointer relative transition-colors"
                               >
                                 <div className="absolute inset-x-0 top-1/2 border-t border-dashed border-white/[0.04] pointer-events-none" />
                               </div>
@@ -1268,13 +1273,13 @@ export function CalendarWorkspace({
                                         left: `calc(${leftPct}% + 3px)`,
                                         width: `calc(${widthPct}% - 6px)`,
                                       }}
-                                      className={`absolute z-10 rounded-xl border px-2 py-1 text-left overflow-hidden flex flex-col justify-between cursor-pointer hover:brightness-110 transition-all shadow-md ${statusPillClasses(
+                                      className={`absolute z-10 rounded-xl border px-2 py-1 text-left overflow-hidden flex flex-col justify-between cursor-pointer hover:brightness-115 hover:-translate-y-px transition-all shadow-md ${statusPillClasses(
                                         apt.status
                                       )}`}
                                     >
                                       <div className="min-w-0">
                                         <div className="flex items-center justify-between gap-1">
-                                          <span className="font-mono-num text-[10px] font-bold">
+                                          <span className="font-mono-num text-[10px] font-bold tabular-nums">
                                             {new Date(
                                               apt.startsAt
                                             ).toLocaleTimeString([], {
@@ -1302,7 +1307,7 @@ export function CalendarWorkspace({
                                             className={`text-[8px] font-mono-num uppercase px-1.5 py-0.5 rounded border truncate ${
                                               prepReady
                                                 ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200'
-                                                : 'bg-violet-500/20 border-violet-400/40 text-violet-200'
+                                                : 'bg-sky-500/20 border-sky-400/40 text-sky-200'
                                             }`}
                                           >
                                             {prepReady
@@ -1333,26 +1338,29 @@ export function CalendarWorkspace({
                               }
                             )}
 
-                            {/* Red dot on today's column for Current Time Line */}
+                            {/* Pulsing Sky/Emerald leading dot on today's column */}
                             {isToday && showNowLineInGrid && (
                               <span
                                 style={{ top: nowTopPx - 5 }}
-                                className="absolute -left-1.5 w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_10px_#F43F5E] z-30 pointer-events-none"
-                              />
+                                className="absolute -left-1.5 flex h-2.5 w-2.5 z-30 pointer-events-none"
+                              >
+                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75" />
+                                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-sky-400 shadow-[0_0_12px_rgba(56,189,248,0.95)] ring-2 ring-[#07080D]" />
+                              </span>
                             )}
                           </div>
                         );
                       })}
 
-                      {/* Full-Width Red 'Current Time' Line with Right-Edge Time Pill */}
+                      {/* Full-Width Glowing Sky/Emerald 'Current Time' Line */}
                       {weekHasToday && showNowLineInGrid && (
                         <div
                           style={{ top: nowTopPx }}
-                          className="absolute left-[58px] right-0 z-30 pointer-events-none flex items-center"
+                          className="absolute left-[62px] right-0 z-30 pointer-events-none flex items-center"
                         >
-                          <div className="flex-1 h-[2px] bg-rose-500/90 shadow-[0_0_8px_rgba(244,63,94,0.65)]" />
-                          <div className="px-2 py-0.5 rounded-l-md bg-rose-500 text-white font-mono-num text-[9px] font-bold tracking-wider uppercase shadow-lg shadow-rose-500/40 shrink-0">
-                            Current Time · {formatMinutesAsTime(nowMinutes)}
+                          <div className="flex-1 h-[2px] bg-gradient-to-r from-sky-400 via-sky-400/90 to-emerald-400/90 shadow-[0_0_10px_rgba(56,189,248,0.75)]" />
+                          <div className="px-2 py-0.5 rounded-l-md bg-gradient-to-r from-sky-500 to-emerald-500 text-slate-950 font-mono-num text-[9px] font-bold tracking-wider uppercase shadow-lg shadow-sky-500/35 shrink-0 tabular-nums">
+                            Now · {formatMinutesAsTime(nowMinutes)}
                           </div>
                         </div>
                       )}
@@ -1365,8 +1373,8 @@ export function CalendarWorkspace({
               {viewMode === 'day' && (
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 p-4 items-start">
                   {/* Left: Detailed Hourly Timeline */}
-                  <div className="lg:col-span-8 rounded-2xl bg-[#0B0D14]/80 border border-white/10 overflow-hidden">
-                    <div className="px-4 py-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
+                  <div className="lg:col-span-8 rounded-2xl bg-[#0B0D14]/75 border border-white/[0.08] overflow-hidden">
+                    <div className="px-4 py-3 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <p className="text-xs font-bold text-slate-100">
                           {cursorDate.toLocaleDateString([], {
@@ -1383,7 +1391,8 @@ export function CalendarWorkspace({
                         </p>
                       </div>
                       {hydrated && cursorDateKey === todayKey && (
-                        <span className="px-2 py-0.5 rounded-md bg-rose-500/20 border border-rose-500/40 font-mono-num text-[10px] font-bold text-rose-300">
+                        <span className="px-2 py-0.5 rounded-md bg-sky-500/18 border border-sky-400/35 font-mono-num text-[10px] font-bold text-sky-200 inline-flex items-center gap-1.5 tabular-nums">
+                          <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse" />
                           NOW · {formatMinutesAsTime(nowMinutes)}
                         </span>
                       )}
@@ -1413,24 +1422,23 @@ export function CalendarWorkspace({
                           <div
                             key={h}
                             className={`relative flex gap-3 px-4 py-3 transition-colors ${
-                              isCurrentHour ? 'bg-rose-500/[0.05]' : ''
+                              isCurrentHour ? 'bg-sky-500/[0.05]' : ''
                             }`}
                           >
-                            {/* Red Current Time indicator bar inside current hour */}
+                            {/* Glowing Sky/Emerald Current Time bar */}
                             {isCurrentHour && (
-                              <div className="absolute inset-x-0 top-0 h-[2px] bg-rose-500/90 flex items-center justify-end pointer-events-none">
-                                <span className="px-1.5 py-0.5 rounded-b bg-rose-500 text-white font-mono-num text-[9px] font-bold uppercase">
-                                  Current Time ·{' '}
-                                  {formatMinutesAsTime(nowMinutes)}
+                              <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-sky-400 to-emerald-400 shadow-[0_0_8px_rgba(56,189,248,0.6)] flex items-center justify-end pointer-events-none">
+                                <span className="px-1.5 py-0.5 rounded-b bg-gradient-to-r from-sky-500 to-emerald-500 text-slate-950 font-mono-num text-[9px] font-bold uppercase tabular-nums">
+                                  Now · {formatMinutesAsTime(nowMinutes)}
                                 </span>
                               </div>
                             )}
 
                             <div className="w-20 shrink-0 pt-1">
                               <span
-                                className={`font-mono-num text-xs ${
+                                className={`font-mono-num text-xs tabular-nums ${
                                   isCurrentHour
-                                    ? 'text-rose-300 font-bold'
+                                    ? 'text-sky-300 font-bold'
                                     : 'text-slate-400'
                                 }`}
                               >
@@ -1466,8 +1474,8 @@ export function CalendarWorkspace({
                                       onClick={() => setSelectedAptId(apt.id)}
                                       className={`rounded-2xl border p-3.5 cursor-pointer transition-all ${
                                         isSelected
-                                          ? 'bg-violet-600/15 border-violet-400/60 shadow-lg shadow-violet-600/10'
-                                          : 'bg-white/[0.04] hover:bg-white/[0.07] border-white/10'
+                                          ? 'bg-sky-500/14 border-sky-400/55 shadow-[0_0_20px_-8px_rgba(56,189,248,0.45)]'
+                                          : 'bg-white/[0.03] hover:bg-white/[0.06] border-white/[0.08]'
                                       }`}
                                     >
                                       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -1487,7 +1495,7 @@ export function CalendarWorkspace({
                                               className={`text-[9px] font-mono-num uppercase px-1.5 py-0.5 rounded border ${
                                                 prepReady
                                                   ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
-                                                  : 'bg-violet-500/15 border-violet-500/35 text-violet-200'
+                                                  : 'bg-sky-500/15 border-sky-400/35 text-sky-200'
                                               }`}
                                             >
                                               {prepReady
@@ -1498,9 +1506,9 @@ export function CalendarWorkspace({
                                           <p className="text-xs text-slate-300 mt-0.5">
                                             {apt.serviceName}
                                           </p>
-                                          <div className="flex flex-wrap items-center gap-3 mt-1.5 font-mono-num text-[11px] text-slate-400">
+                                          <div className="flex flex-wrap items-center gap-3 mt-1.5 font-mono-num text-[11px] text-slate-400 tabular-nums">
                                             <span className="inline-flex items-center gap-1">
-                                              <Clock className="w-3 h-3 text-violet-400" />
+                                              <Clock className="w-3 h-3 text-sky-400" />
                                               {new Date(
                                                 apt.startsAt
                                               ).toLocaleTimeString([], {
@@ -1546,7 +1554,7 @@ export function CalendarWorkspace({
                                         </div>
                                       </div>
                                       {rule.bufferMins > 0 && (
-                                        <p className="mt-2 pt-1.5 border-t border-white/10 text-[10px] font-mono-num text-slate-500">
+                                        <p className="mt-2 pt-1.5 border-t border-white/[0.08] text-[10px] font-mono-num text-slate-500">
                                           Includes +{rule.bufferMins} min prep
                                           &amp; travel buffer
                                         </p>
@@ -1560,7 +1568,7 @@ export function CalendarWorkspace({
                                   onClick={() =>
                                     openNewBookingModal(cursorDateKey, h)
                                   }
-                                  className="w-full text-left rounded-xl border border-dashed border-white/10 hover:border-violet-400/50 hover:bg-violet-500/[0.06] px-3.5 py-2.5 text-xs text-slate-500 hover:text-violet-200 flex items-center justify-between cursor-pointer transition-colors"
+                                  className="w-full text-left rounded-xl border border-dashed border-white/[0.1] hover:border-sky-400/50 hover:bg-sky-500/[0.06] px-3.5 py-2.5 text-xs text-slate-500 hover:text-sky-200 flex items-center justify-between cursor-pointer transition-colors"
                                 >
                                   <span>
                                     Open slot — {formatHourLabel(h)}
@@ -1580,7 +1588,7 @@ export function CalendarWorkspace({
 
                   {/* Right: Mini Month Picker + Selected Appointment Inspector */}
                   <div className="lg:col-span-4 space-y-4">
-                    <div className="rounded-2xl bg-[#0B0D14]/80 border border-white/10 p-3.5">
+                    <div className="rounded-2xl bg-[#0B0D14]/75 border border-white/[0.08] p-3.5">
                       <div className="flex items-center justify-between mb-2.5">
                         <p className="font-display text-xs font-bold text-slate-100">
                           {cursorDate.toLocaleDateString([], {
@@ -1648,11 +1656,11 @@ export function CalendarWorkspace({
                               key={cell.dateKey}
                               type="button"
                               onClick={() => setCursorDate(cell.date)}
-                              className={`h-7 rounded-lg font-mono-num text-[11px] flex flex-col items-center justify-center relative cursor-pointer ${
+                              className={`h-7 rounded-lg font-mono-num text-[11px] flex flex-col items-center justify-center relative cursor-pointer tabular-nums ${
                                 isSelected
-                                  ? 'bg-violet-600 text-white font-bold'
+                                  ? 'bg-gradient-to-b from-sky-500 to-blue-600 text-white font-bold shadow-[0_2px_10px_-2px_rgba(37,99,235,0.5)]'
                                   : isToday
-                                  ? 'bg-violet-500/20 text-violet-200 border border-violet-500/40'
+                                  ? 'bg-sky-500/18 text-sky-200 border border-sky-400/40'
                                   : cell.inCurrentMonth
                                   ? 'text-slate-200 hover:bg-white/[0.06]'
                                   : 'text-slate-600'
@@ -1702,8 +1710,8 @@ export function CalendarWorkspace({
                         }
                       />
                     ) : (
-                      <div className="rounded-2xl bg-[#0B0D14]/80 border border-white/10 p-5 space-y-3 text-center">
-                        <CalendarClock className="w-6 h-6 text-violet-400 mx-auto" />
+                      <div className="rounded-2xl bg-[#0B0D14]/75 border border-white/[0.08] p-5 space-y-3 text-center">
+                        <CalendarClock className="w-6 h-6 text-sky-400 mx-auto" />
                         <div>
                           <p className="text-sm font-bold text-slate-100">
                             Open Day Schedule
@@ -1721,7 +1729,7 @@ export function CalendarWorkspace({
                         <button
                           type="button"
                           onClick={() => openNewBookingModal(cursorDateKey, 10)}
-                          className="w-full py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                          className="w-full py-2.5 rounded-xl os-btn-primary text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                         >
                           <Plus className="w-3.5 h-3.5" />
                           Book on This Date
@@ -1737,12 +1745,12 @@ export function CalendarWorkspace({
                 <div>
                   {/* Desktop 7-Column Full Month Grid */}
                   <div className="hidden md:block">
-                    <div className="grid grid-cols-7 border-b border-white/10 bg-[#0B0D14]/90">
+                    <div className="grid grid-cols-7 border-b border-white/[0.08] bg-[#0B0D14]/90">
                       {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(
                         (d) => (
                           <div
                             key={d}
-                            className="px-3 py-2 text-[11px] font-mono-num uppercase tracking-wider text-slate-400 border-r last:border-r-0 border-white/10"
+                            className="px-3 py-2 text-[11px] font-mono-num uppercase tracking-wider text-slate-400 border-r last:border-r-0 border-white/[0.08]"
                           >
                             {d}
                           </div>
@@ -1766,9 +1774,9 @@ export function CalendarWorkspace({
                                 openNewBookingModal(cell.dateKey, 10);
                               }
                             }}
-                            className={`min-h-[116px] p-2 border-r border-b border-white/10 [&:nth-child(7n)]:border-r-0 transition-colors cursor-pointer flex flex-col gap-1 ${
+                            className={`min-h-[116px] p-2 border-r border-b border-white/[0.07] [&:nth-child(7n)]:border-r-0 transition-colors cursor-pointer flex flex-col gap-1 ${
                               isToday
-                                ? 'bg-violet-500/[0.06] ring-1 ring-inset ring-violet-400/60'
+                                ? 'bg-sky-500/[0.05] ring-1 ring-inset ring-sky-400/50'
                                 : cell.inCurrentMonth
                                 ? 'bg-transparent hover:bg-white/[0.02]'
                                 : 'bg-white/[0.015] opacity-45'
@@ -1782,9 +1790,9 @@ export function CalendarWorkspace({
                                   setViewMode('day');
                                 }}
                                 title="Jump to Day View"
-                                className={`w-6 h-6 rounded-full font-mono-num text-xs font-semibold flex items-center justify-center cursor-pointer transition-colors ${
+                                className={`w-6 h-6 rounded-full font-mono-num text-xs font-semibold flex items-center justify-center cursor-pointer transition-colors tabular-nums ${
                                   isToday
-                                    ? 'bg-violet-600 text-white shadow-md shadow-violet-600/35'
+                                    ? 'bg-gradient-to-b from-sky-400 to-blue-600 text-white shadow-md shadow-sky-500/35'
                                     : 'text-slate-300 hover:bg-white/10'
                                 }`}
                               >
@@ -1810,11 +1818,11 @@ export function CalendarWorkspace({
                                     setSelectedAptId(apt.id);
                                     setDrawerAptId(apt.id);
                                   }}
-                                  className={`w-full text-left px-1.5 py-1 rounded-lg border text-[10px] flex items-center gap-1 cursor-pointer hover:brightness-110 transition-all ${statusPillClasses(
+                                  className={`w-full text-left px-1.5 py-1 rounded-lg border text-[10px] flex items-center gap-1 cursor-pointer hover:brightness-115 transition-all ${statusPillClasses(
                                     apt.status
                                   )}`}
                                 >
-                                  <span className="font-mono-num text-[9px] shrink-0">
+                                  <span className="font-mono-num text-[9px] shrink-0 tabular-nums">
                                     {new Date(apt.startsAt).toLocaleTimeString(
                                       [],
                                       {
@@ -1838,7 +1846,7 @@ export function CalendarWorkspace({
                                   onClick={() =>
                                     setMorePopoverDateKey(cell.dateKey)
                                   }
-                                  className="w-full text-left px-1.5 py-0.5 rounded-md text-[10px] font-mono-num font-semibold text-violet-300 hover:bg-violet-500/15 cursor-pointer"
+                                  className="w-full text-left px-1.5 py-0.5 rounded-md text-[10px] font-mono-num font-semibold text-sky-300 hover:bg-sky-500/15 cursor-pointer"
                                 >
                                   +{overflowCount} more
                                 </button>
@@ -1876,15 +1884,15 @@ export function CalendarWorkspace({
                               onClick={() => setCursorDate(cell.date)}
                               className={`h-11 rounded-xl flex flex-col items-center justify-center gap-0.5 border cursor-pointer ${
                                 isSelected
-                                  ? 'bg-violet-600/25 border-violet-400/60 text-white'
+                                  ? 'bg-sky-500/20 border-sky-400/55 text-white'
                                   : isToday
-                                  ? 'bg-violet-600/10 border-violet-500/40 text-violet-200'
+                                  ? 'bg-sky-500/10 border-sky-400/35 text-sky-200'
                                   : cell.inCurrentMonth
                                   ? 'bg-white/[0.02] border-transparent text-slate-200'
                                   : 'bg-transparent border-transparent text-slate-600'
                               }`}
                             >
-                              <span className="font-mono-num text-xs font-semibold">
+                              <span className="font-mono-num text-xs font-semibold tabular-nums">
                                 {cell.date.getDate()}
                               </span>
                               <div className="flex items-center gap-0.5 h-1.5">
@@ -1903,7 +1911,7 @@ export function CalendarWorkspace({
                       </div>
                     </div>
 
-                    <div className="rounded-xl bg-[#0B0D14]/80 border border-white/10 p-3.5 space-y-3">
+                    <div className="rounded-xl bg-[#0B0D14]/80 border border-white/[0.08] p-3.5 space-y-3">
                       <div className="flex items-center justify-between gap-2">
                         <div>
                           <p className="text-xs font-bold text-slate-100">
@@ -1922,7 +1930,7 @@ export function CalendarWorkspace({
                           <button
                             type="button"
                             onClick={() => setViewMode('day')}
-                            className="px-2.5 py-1.5 rounded-lg bg-white/[0.06] text-[11px] text-slate-200 cursor-pointer"
+                            className="px-2.5 py-1.5 rounded-lg pd-btn-secondary text-[11px] text-slate-200 cursor-pointer"
                           >
                             Day View
                           </button>
@@ -1931,7 +1939,7 @@ export function CalendarWorkspace({
                             onClick={() =>
                               openNewBookingModal(cursorDateKey, 10)
                             }
-                            className="px-2.5 py-1.5 rounded-lg bg-violet-600 text-[11px] font-semibold text-white cursor-pointer"
+                            className="px-2.5 py-1.5 rounded-lg os-btn-primary text-[11px] font-semibold cursor-pointer"
                           >
                             + Book
                           </button>
@@ -1952,13 +1960,13 @@ export function CalendarWorkspace({
                                 setSelectedAptId(apt.id);
                                 setDrawerAptId(apt.id);
                               }}
-                              className="w-full text-left rounded-xl bg-white/[0.04] border border-white/10 p-3 flex items-center justify-between gap-2 cursor-pointer"
+                              className="w-full text-left rounded-xl bg-white/[0.04] border border-white/[0.08] p-3 flex items-center justify-between gap-2 cursor-pointer"
                             >
                               <div className="min-w-0">
                                 <p className="text-xs font-semibold text-slate-100 truncate">
                                   {apt.customerName} — {apt.serviceName}
                                 </p>
-                                <p className="font-mono-num text-[11px] text-slate-400">
+                                <p className="font-mono-num text-[11px] text-slate-400 tabular-nums">
                                   {new Date(apt.startsAt).toLocaleTimeString(
                                     [],
                                     {
@@ -2006,7 +2014,7 @@ export function CalendarWorkspace({
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 6 }}
-                className="px-4 py-3 border-t border-emerald-500/30 bg-gradient-to-r from-violet-950/50 via-[#11131D] to-emerald-950/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                className="px-4 py-3 border-t border-emerald-500/30 bg-gradient-to-r from-sky-950/45 via-[#11131D]/90 to-emerald-950/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
                 <div className="flex items-start sm:items-center gap-2.5 min-w-0">
                   <div className="w-7 h-7 rounded-lg bg-emerald-500/15 border border-emerald-500/35 flex items-center justify-center shrink-0">
@@ -2039,7 +2047,7 @@ export function CalendarWorkspace({
                   <button
                     type="button"
                     onClick={handleDeclineSchedulerInsight}
-                    className="px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-medium text-slate-300 cursor-pointer transition-colors"
+                    className="px-3 py-1.5 rounded-lg pd-btn-secondary text-xs font-medium text-slate-300 cursor-pointer transition-colors"
                   >
                     Decline
                   </button>
@@ -2068,14 +2076,24 @@ export function CalendarWorkspace({
       {/* MONTH "+N MORE" POPOVER MODAL */}
       <AnimatePresence>
         {morePopoverDateKey && (
-          <div className="fixed inset-0 z-[85] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.14 }}
+            className="fixed inset-0 z-[85] bg-black/70 backdrop-blur-md flex items-center justify-center p-4"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setMorePopoverDateKey(null);
+            }}
+          >
             <motion.div
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.96 }}
-              className="w-full max-w-md rounded-2xl bg-[#11131D] border border-white/15 p-5 shadow-2xl space-y-3"
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+              className="w-full max-w-md rounded-2xl bg-[#11131D]/92 backdrop-blur-2xl border border-white/[0.12] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_28px_80px_-20px_rgba(0,0,0,0.85)] space-y-3"
             >
-              <div className="flex items-center justify-between border-b border-white/10 pb-3">
+              <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
                 <div>
                   <h3 className="font-display text-sm font-bold text-slate-50">
                     All Bookings — {morePopoverDateKey}
@@ -2087,7 +2105,7 @@ export function CalendarWorkspace({
                 <button
                   type="button"
                   onClick={() => setMorePopoverDateKey(null)}
-                  className="text-slate-400 hover:text-white cursor-pointer"
+                  className="p-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] text-slate-400 hover:text-white cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -2116,7 +2134,7 @@ export function CalendarWorkspace({
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       {apt.meetLink && <Video className="w-3.5 h-3.5" />}
-                      <span className="font-mono-num text-[11px]">
+                      <span className="font-mono-num text-[11px] tabular-nums">
                         {new Date(apt.startsAt).toLocaleTimeString([], {
                           hour: 'numeric',
                           minute: '2-digit',
@@ -2127,31 +2145,40 @@ export function CalendarWorkspace({
                 ))}
               </div>
             </motion.div>
-          </div>
+          </motion.div>
         )}
       </AnimatePresence>
 
       {/* APPOINTMENT DETAIL SLIDE-OVER DRAWER */}
       <AnimatePresence>
         {drawerAppointment && (
-          <div className="fixed inset-0 z-[85] bg-black/60 backdrop-blur-sm flex justify-end">
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.14 }}
+            className="fixed inset-0 z-[85] bg-black/60 backdrop-blur-md flex justify-end"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setDrawerAptId(null);
+            }}
+          >
             <motion.div
               initial={{ x: '100%' }}
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', stiffness: 360, damping: 34 }}
-              className="w-full max-w-md bg-[#11131D] border-l border-white/15 h-full p-5 overflow-y-auto space-y-4"
+              className="w-full max-w-md bg-[#11131D]/92 backdrop-blur-2xl border-l border-white/[0.12] shadow-[inset_1px_0_0_rgba(255,255,255,0.08),-24px_0_64px_-20px_rgba(0,0,0,0.8)] h-full p-5 overflow-y-auto space-y-4"
             >
-              <div className="flex items-center justify-between pb-3 border-b border-white/10">
-                <h3 className="font-display text-base font-bold text-slate-50">
+              <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+                <h3 className="font-display text-base font-bold tracking-tight text-slate-50">
                   Booking Details &amp; Actions
                 </h3>
                 <button
                   type="button"
                   onClick={() => setDrawerAptId(null)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-white cursor-pointer"
+                  className="p-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] text-slate-400 hover:text-white cursor-pointer"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 
@@ -2182,7 +2209,7 @@ export function CalendarWorkspace({
                 }
               />
             </motion.div>
-          </div>
+          </motion.div>
         )}
       </AnimatePresence>
 
@@ -2203,7 +2230,7 @@ export function CalendarWorkspace({
 
       {/* IN-APP PUBLIC BOOKING PREVIEW MODAL */}
       {previewOpen && (
-        <div className="fixed inset-0 z-[80] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-[80] bg-black/75 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
           <div className="w-full max-w-xl relative my-6">
             <div className="flex items-center justify-between mb-2 px-1">
               <div className="flex items-center gap-2">
@@ -2216,7 +2243,7 @@ export function CalendarWorkspace({
                     pushToast({ title: 'Public booking link copied' });
                     window.setTimeout(() => setCopiedLink(false), 1800);
                   }}
-                  className="px-3 py-1.5 rounded-xl bg-[#171A27] border border-white/15 text-xs text-slate-200 inline-flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl bg-[#171A27]/95 border border-white/15 text-xs text-slate-200 inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   {copiedLink ? (
                     <Check className="w-3.5 h-3.5 text-emerald-400" />
@@ -2249,8 +2276,8 @@ export function CalendarWorkspace({
 
       {/* 1-Click Weather Rainout Rescheduler Modal */}
       {rainoutOpen && (
-        <div className="fixed inset-0 z-[92] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-lg rounded-3xl bg-[#11131D] border border-amber-500/35 p-6 space-y-4 shadow-2xl">
+        <div className="fixed inset-0 z-[92] bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="w-full max-w-lg rounded-3xl bg-[#11131D]/95 backdrop-blur-2xl border border-amber-500/35 p-6 space-y-4 shadow-2xl">
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/35 flex items-center justify-center">
@@ -2284,7 +2311,7 @@ export function CalendarWorkspace({
                   setRainoutDate(e.target.value);
                   setRainoutExcludedIds(new Set());
                 }}
-                className="bg-[#07080D] border border-white/15 rounded-xl px-3 py-1.5 font-mono-num text-xs text-slate-100"
+                className="os-input rounded-xl px-3 py-1.5 font-mono-num text-xs"
               />
             </div>
 
@@ -2319,42 +2346,51 @@ export function CalendarWorkspace({
                     {affectedJobs.map((job) => {
                       const included = !rainoutExcludedIds.has(job.id);
                       return (
-                        <label
+                        <button
                           key={job.id}
-                          className={`flex items-center justify-between gap-3 rounded-xl border p-3 text-xs cursor-pointer ${
+                          type="button"
+                          onClick={() => {
+                            setRainoutExcludedIds((prev) => {
+                              const next = new Set(prev);
+                              if (included) next.add(job.id);
+                              else next.delete(job.id);
+                              return next;
+                            });
+                          }}
+                          className={`w-full text-left flex items-center justify-between gap-3 rounded-xl border p-3 text-xs cursor-pointer transition-colors ${
                             included
                               ? 'bg-amber-500/10 border-amber-500/30 text-slate-100'
                               : 'bg-[#07080D]/60 border-white/10 text-slate-400'
                           }`}
                         >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <input
-                              type="checkbox"
-                              checked={included}
-                              onChange={(e) => {
-                                setRainoutExcludedIds((prev) => {
-                                  const next = new Set(prev);
-                                  if (e.target.checked) next.delete(job.id);
-                                  else next.add(job.id);
-                                  return next;
-                                });
-                              }}
-                              className="accent-amber-500"
-                            />
-                            <div className="min-w-0">
-                              <p className="font-semibold truncate">
-                                {job.customerName} · {job.serviceName}
-                              </p>
-                              <p className="font-mono-num text-[11px] text-slate-400">
-                                {new Date(job.startsAt).toLocaleTimeString([], {
-                                  hour: 'numeric',
-                                  minute: '2-digit',
-                                })}{' '}
-                                · {job.customerPhone}
-                              </p>
-                            </div>
+                          <div className="min-w-0">
+                            <p className="font-semibold truncate">
+                              {job.customerName} · {job.serviceName}
+                            </p>
+                            <p className="font-mono-num text-[11px] text-slate-400 tabular-nums">
+                              {new Date(job.startsAt).toLocaleTimeString([], {
+                                hour: 'numeric',
+                                minute: '2-digit',
+                              })}{' '}
+                              · {job.customerPhone}
+                            </p>
                           </div>
-                        </label>
+                          <span
+                            className={`relative inline-flex h-5 w-9 shrink-0 rounded-full border transition-colors ${
+                              included
+                                ? 'bg-amber-500 border-amber-400/50'
+                                : 'bg-white/10 border-white/10'
+                            }`}
+                          >
+                            <motion.span
+                              layout
+                              transition={{ type: 'spring', stiffness: 500, damping: 32 }}
+                              className={`pointer-events-none block h-3.5 w-3.5 rounded-full bg-white shadow my-auto ${
+                                included ? 'ml-[18px]' : 'ml-[2px]'
+                              }`}
+                            />
+                          </span>
+                        </button>
                       );
                     })}
                   </div>

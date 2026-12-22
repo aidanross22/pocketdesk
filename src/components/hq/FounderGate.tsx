@@ -97,7 +97,7 @@ export function FounderGate({ children }: { children?: React.ReactNode }) {
   if (!hydrated || !cloudHydrated || needsSetupRedirect) {
     return (
       <div className="min-h-screen bg-[#07080D] flex items-center justify-center">
-        <div className="w-8 h-8 rounded-full border-2 border-violet-500 border-t-transparent animate-spin" />
+        <div className="w-8 h-8 rounded-full border-2 border-sky-400 border-t-transparent animate-spin" />
       </div>
     );
   }
@@ -111,19 +111,19 @@ export function FounderGate({ children }: { children?: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen bg-[#07080D] text-[#F8FAFC] flex items-center justify-center p-4 dot-grid-bg">
-      <div className="w-full max-w-md rounded-3xl bg-[#11131D]/95 backdrop-blur-xl border border-white/15 p-7 shadow-[0_25px_70px_-20px_rgba(124,58,237,0.45)] space-y-5">
+    <div className="min-h-screen bg-[#07080D] text-[#F8FAFC] flex items-center justify-center p-4 dot-grid-bg os-ambient-wash">
+      <div className="w-full max-w-md rounded-3xl os-panel !bg-[#11131D]/90 backdrop-blur-2xl p-7 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_25px_70px_-20px_rgba(37,99,235,0.35)] space-y-5">
         <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-violet-600/20 border border-violet-400/40 flex items-center justify-center mx-auto">
-            <Lock className="w-6 h-6 text-violet-300" />
+          <div className="w-12 h-12 rounded-2xl bg-sky-500/15 border border-sky-400/35 flex items-center justify-center mx-auto">
+            <Lock className="w-6 h-6 text-sky-300" />
           </div>
 
           <div>
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-mono-num uppercase tracking-wider text-violet-300 mb-1">
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-mono-num uppercase tracking-wider text-sky-300 mb-1">
               <PocketDeskLogo size={18} />
               Pocket Desk Internal
             </div>
-            <h1 className="font-display text-2xl font-bold text-slate-50">
+            <h1 className="font-display text-2xl font-bold tracking-tight text-slate-50">
               Founder HQ Access Restricted
             </h1>
             <p className="text-xs text-slate-400 mt-2 leading-relaxed">
@@ -160,7 +160,7 @@ export function FounderGate({ children }: { children?: React.ReactNode }) {
             <button
               type="button"
               onClick={() => void sendVerificationEmail()}
-              className="w-full py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white inline-flex items-center justify-center gap-2 cursor-pointer"
+              className="os-btn-primary w-full py-2.5 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               <Mail className="w-4 h-4" />
               Resend Verification Email
@@ -169,7 +169,7 @@ export function FounderGate({ children }: { children?: React.ReactNode }) {
               type="button"
               onClick={() => void handleRefreshVerification()}
               disabled={refreshing}
-              className="w-full py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-xs font-semibold text-slate-100 inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+              className="pd-btn-secondary w-full py-2.5 rounded-xl text-xs font-semibold text-slate-100 inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
             >
               <RefreshCw
                 className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`}
@@ -194,7 +194,7 @@ export function FounderGate({ children }: { children?: React.ReactNode }) {
             <button
               type="button"
               onClick={() => void signOutCloud()}
-              className="w-full py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-xs font-semibold text-slate-100 inline-flex items-center justify-center gap-2 cursor-pointer"
+              className="pd-btn-secondary w-full py-2.5 rounded-xl text-xs font-semibold text-slate-100 inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
               Switch Account
@@ -218,7 +218,7 @@ export function FounderGate({ children }: { children?: React.ReactNode }) {
                   setResetSent(false);
                   void signInCloud();
                 }}
-                className="w-full py-3 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="os-btn-primary w-full py-3 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
                 <ShieldCheck className="w-4 h-4" />
                 Sign in with Google
@@ -252,7 +252,7 @@ export function FounderGate({ children }: { children?: React.ReactNode }) {
                     if (signInError) clearSignInError();
                   }}
                   placeholder={FOUNDER_EMAIL}
-                  className="w-full rounded-xl bg-[#07080D] border border-white/15 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-600 focus:border-violet-500 focus:outline-none"
+                  className="os-input w-full rounded-xl px-3.5 py-2.5 text-sm"
                 />
               </div>
 
@@ -268,7 +268,7 @@ export function FounderGate({ children }: { children?: React.ReactNode }) {
                     type="button"
                     onClick={() => void handleForgotPassword()}
                     disabled={submitting}
-                    className="text-[11px] text-violet-300 hover:text-violet-200 transition-colors cursor-pointer disabled:opacity-50"
+                    className="text-[11px] text-sky-300 hover:text-sky-200 transition-colors cursor-pointer disabled:opacity-50"
                   >
                     Forgot / set password?
                   </button>
@@ -285,7 +285,7 @@ export function FounderGate({ children }: { children?: React.ReactNode }) {
                       if (signInError) clearSignInError();
                     }}
                     placeholder="Enter your password"
-                    className="w-full rounded-xl bg-[#07080D] border border-white/15 pl-3.5 pr-10 py-2.5 text-sm text-slate-100 placeholder:text-slate-600 focus:border-violet-500 focus:outline-none"
+                    className="os-input w-full rounded-xl pl-3.5 pr-10 py-2.5 text-sm"
                   />
                   <button
                     type="button"
@@ -305,9 +305,9 @@ export function FounderGate({ children }: { children?: React.ReactNode }) {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-sm font-semibold text-slate-100 inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
+                className="pd-btn-secondary w-full py-2.5 rounded-xl text-sm font-semibold text-slate-100 inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
               >
-                <Mail className="w-4 h-4 text-violet-300" />
+                <Mail className="w-4 h-4 text-sky-300" />
                 {submitting ? 'Signing in...' : 'Sign in with Email'}
               </button>
             </form>
