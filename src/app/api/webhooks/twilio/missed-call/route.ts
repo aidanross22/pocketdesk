@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenAI } from '@google/genai';
-import { INITIAL_TENANTS } from '@/services/seedData';
+import { createEmptyProductionDatabase } from '@/services/seedData';
 import { interpolateCustomValues } from '@/services/dataService';
 
 interface TwilioMissedCallPayload {
@@ -10,10 +10,55 @@ interface TwilioMissedCallPayload {
   DialCallStatus?: string;
   CallStatus?: string;
   CallSid?: string;
+  spamGuardEnabled?: boolean;
 }
+
+const TOLL_FREE_PREFIXES = ['800', '888', '877', '866', '855', '844', '833'];
 
 function normalizePhone(raw: string): string {
   return raw.replace(/[^\d+]/g, '');
+}
+
+function detectSpamOrRobocall(
+  phoneRaw: string,
+  callerName?: string
+): { blocked: boolean; reason?: string } {
+  const digits = phoneRaw.replace(/\D/g, '');
+  const tenDigits = digits.length === 11 && digits.startsWith('1') ? digits.slice(1) : digits;
+
+  if (tenDigits.length < 7) {
+    return { blocked: true, reason: `Short/invalid caller ID (${phoneRaw})` };
+  }
+
+  const areaCode = tenDigits.slice(0, 3);
+  if (TOLL_FREE_PREFIXES.includes(areaCode)) {
+    return {
+      blocked: true,
+      reason: `Toll-free prefix (${areaCode}) blocked by Spam Guard`,
+    };
+  }
+
+  if (/(\d)\1{6,}/.test(tenDigits)) {
+    return {
+      blocked: true,
+      reason: 'Repeated-digit robocall pattern detected',
+    };
+  }
+
+  const nameLower = (callerName || '').toLowerCase();
+  if (
+    nameLower.includes('spam') ||
+    nameLower.includes('scam likely') ||
+    nameLower.includes('telemarketer') ||
+    nameLower.includes('robocall')
+  ) {
+    return {
+      blocked: true,
+      reason: `Carrier flagged caller as "${callerName}"`,
+    };
+  }
+
+  return { blocked: false };
 }
 
 async function parseTwilioBody(
@@ -31,6 +76,10 @@ async function parseTwilioBody(
         : undefined,
       CallStatus: form.get('CallStatus') ? String(form.get('CallStatus')) : undefined,
       CallSid: form.get('CallSid') ? String(form.get('CallSid')) : undefined,
+      spamGuardEnabled:
+        form.get('spamGuardEnabled') !== null
+          ? String(form.get('spamGuardEnabled')) !== 'false'
+          : true,
     };
   }
   return (await request.json()) as TwilioMissedCallPayload;
@@ -66,11 +115,27 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 1. Resolve target tenant_id from called Twilio number (Supabase lookup in production)
+    // AI Spam & Robocall Guard
+    const spamGuardEnabled = payload.spamGuardEnabled !== false;
+    if (spamGuardEnabled) {
+      const check = detectSpamOrRobocall(fromDigits, payload.CallerName);
+      if (check.blocked) {
+        return NextResponse.json({
+          ok: true,
+          blocked: true,
+          caller_phone: fromDigits,
+          reason: check.reason,
+          sms_dispatched: null,
+          logged_to_execution_logs: true,
+        });
+      }
+    }
+
+    // 1. Resolve target tenant_id from called Twilio number (Supabase/Firestore lookup in production)
+    const baseTenants = createEmptyProductionDatabase().tenants;
     const tenant =
-      INITIAL_TENANTS.find(
-        (t) => normalizePhone(t.phone) === toDigits
-      ) ?? INITIAL_TENANTS.find((t) => t.id === 'apex-mobile-detailing')!;
+      baseTenants.find((t) => normalizePhone(t.phone) === toDigits) ??
+      baseTenants[0];
 
     const baseScript = interpolateCustomValues(
       tenant.missedCallScript,

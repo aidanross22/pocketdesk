@@ -4,14 +4,35 @@ import React, {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { CheckCircle2, Info, RotateCcw, X, AlertTriangle } from 'lucide-react';
+import { onAuthStateChanged, User } from 'firebase/auth';
+import {
+  doc,
+  onSnapshot,
+  serverTimestamp,
+  setDoc,
+  Unsubscribe,
+} from 'firebase/firestore';
+import {
+  firebaseAuth,
+  firebaseDb,
+  handleFirestoreError,
+  OperationType,
+  sendCurrentUserVerification,
+  sendFounderPasswordReset,
+  signInWithEmailPassword,
+  signInWithGooglePopup,
+  signOutFirebase,
+} from '@/lib/firebase';
 import { dataService } from '@/services/dataService';
-import { createInitialDatabase } from '@/services/seedData';
+import { createEmptyProductionDatabase } from '@/services/seedData';
 import { PocketDeskDatabase } from '@/types/pocketdesk';
 
 export interface ToastAction {
@@ -32,16 +53,31 @@ export type DensityMode = 'comfortable' | 'compact';
 interface PocketDeskContextValue {
   db: PocketDeskDatabase;
   hydrated: boolean;
+  cloudHydrated: boolean;
   density: DensityMode;
   setDensity: (d: DensityMode) => void;
   pushToast: (toast: Omit<ToastMessage, 'id'>) => void;
   dismissToast: (id: string) => void;
+  authUser: User | null;
+  cloudSynced: boolean;
+  needsBrowserSignIn: boolean;
+  signInError: string | null;
+  clearSignInError: () => void;
+  signInCloud: () => Promise<void>;
+  signInWithPassword: (
+    email: string,
+    password: string
+  ) => Promise<{ ok: boolean; message?: string }>;
+  sendPasswordReset: (
+    email: string
+  ) => Promise<{ ok: boolean; message?: string }>;
+  sendVerificationEmail: () => Promise<{ ok: boolean; message?: string }>;
+  signOutCloud: () => Promise<void>;
 }
 
 const PocketDeskContext = createContext<PocketDeskContextValue | null>(null);
 
-const SERVER_FALLBACK_DB = createInitialDatabase();
-
+const SERVER_FALLBACK_DB = createEmptyProductionDatabase();
 const emptySubscribe = () => () => {};
 
 export function PocketDeskProvider({
@@ -65,6 +101,14 @@ export function PocketDeskProvider({
     return 'comfortable';
   });
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [cloudSynced, setCloudSynced] = useState(false);
+  const [cloudHydrated, setCloudHydrated] = useState(false);
+  const [needsBrowserSignIn, setNeedsBrowserSignIn] = useState(false);
+  const [signInError, setSignInError] = useState<string | null>(null);
+  const initializedRemoteRef = useRef(false);
+
+  const clearSignInError = useCallback(() => setSignInError(null), []);
 
   const setDensity = useCallback((d: DensityMode) => {
     setDensityState(d);
@@ -85,27 +129,232 @@ export function PocketDeskProvider({
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const pushToast = useCallback(
-    (toast: Omit<ToastMessage, 'id'>) => {
-      const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-      setToasts((prev) => [...prev.slice(-3), { ...toast, id }]);
-      window.setTimeout(() => {
-        setToasts((prev) => prev.filter((t) => t.id !== id));
-      }, 4800);
+  const pushToast = useCallback((toast: Omit<ToastMessage, 'id'>) => {
+    const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    setToasts((prev) => [...prev.slice(-3), { ...toast, id }]);
+    window.setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 4800);
+  }, []);
+
+  // Gate all Firestore listeners inside onAuthStateChanged per security & lifecycle rules
+  useEffect(() => {
+    let unsubSnap: Unsubscribe | null = null;
+
+    const unsubAuth = onAuthStateChanged(firebaseAuth, (user) => {
+      unsubSnap?.();
+      unsubSnap = null;
+      setAuthUser(user);
+      initializedRemoteRef.current = false;
+
+      if (!user) {
+        setCloudSynced(false);
+        setCloudHydrated(true);
+        dataService.setCloudSyncHandler(null);
+        return;
+      }
+
+      setNeedsBrowserSignIn(false);
+      const workspaceRef = doc(firebaseDb, 'workspaces', user.uid);
+      const path = `workspaces/${user.uid}`;
+
+      const pushToCloud = async (nextDb: PocketDeskDatabase) => {
+        try {
+          const payload = JSON.stringify(nextDb);
+          if (payload.length > 890000) return;
+          await setDoc(
+            workspaceRef,
+            {
+              ownerId: user.uid,
+              displayName: (user.displayName || user.email || 'Founder').slice(0, 120),
+              payload,
+              updatedAt: serverTimestamp(),
+            },
+            { merge: true }
+          );
+          setCloudSynced(true);
+        } catch (err) {
+          handleFirestoreError(err, OperationType.WRITE, path);
+        }
+      };
+
+      dataService.setCloudSyncHandler((nextDb) => {
+        void pushToCloud(nextDb);
+      });
+
+      unsubSnap = onSnapshot(
+        workspaceRef,
+        (snap) => {
+          if (snap.exists()) {
+            const data = snap.data() as { payload?: string };
+            if (data?.payload) {
+              try {
+                const parsed = JSON.parse(data.payload) as PocketDeskDatabase;
+                if (parsed?.schemaVersion === 2) {
+                  dataService.hydrateFromCloud(parsed);
+                  setCloudSynced(true);
+                } else {
+                  const blank = dataService.resetToBlankAgency(true);
+                  void pushToCloud(blank);
+                }
+              } catch {
+                // ignore malformed payload
+              }
+            }
+          } else if (!initializedRemoteRef.current) {
+            initializedRemoteRef.current = true;
+            void pushToCloud(dataService.getSnapshot());
+          }
+          setCloudHydrated(true);
+        },
+        (err) => {
+          setCloudHydrated(true);
+          handleFirestoreError(err, OperationType.GET, path);
+        }
+      );
+    });
+
+    return () => {
+      unsubAuth();
+      unsubSnap?.();
+      dataService.setCloudSyncHandler(null);
+    };
+  }, []);
+
+  const signInCloud = useCallback(async () => {
+    setSignInError(null);
+    const res = await signInWithGooglePopup();
+    if (res.ok) {
+      setNeedsBrowserSignIn(false);
+      pushToast({
+        title: 'Cloud Sync active',
+        description: 'Your Pocket Desk workspace now syncs across devices.',
+      });
+    } else if (res.needsBrowserTab) {
+      setNeedsBrowserSignIn(true);
+      setSignInError(res.message);
+      pushToast({
+        tone: 'warning',
+        title: 'Open in Browser to Sign In',
+        description: res.message,
+      });
+    } else {
+      setSignInError(res.message);
+      pushToast({
+        tone: 'error',
+        title: 'Sign-in did not complete',
+        description: res.message,
+      });
+    }
+  }, [pushToast]);
+
+  const signInWithPassword = useCallback(
+    async (email: string, password: string) => {
+      setSignInError(null);
+      const res = await signInWithEmailPassword(email, password);
+      if (res.ok) {
+        setNeedsBrowserSignIn(false);
+        pushToast({
+          title: 'Signed in to Pocket Desk',
+          description: 'Your workspace is now syncing.',
+        });
+        return { ok: true };
+      }
+      setSignInError(res.message);
+      pushToast({
+        tone: 'error',
+        title: 'Sign-in did not complete',
+        description: res.message,
+      });
+      return { ok: false, message: res.message };
     },
-    []
+    [pushToast]
   );
+
+  const sendPasswordReset = useCallback(
+    async (email: string) => {
+      setSignInError(null);
+      const res = await sendFounderPasswordReset(email);
+      if (res.ok) {
+        pushToast({
+          title: 'Password reset email sent',
+          description: 'Check your inbox for a link to set or reset your password.',
+        });
+        return { ok: true };
+      }
+      setSignInError(res.message);
+      pushToast({
+        tone: 'error',
+        title: 'Could not send reset email',
+        description: res.message,
+      });
+      return { ok: false, message: res.message };
+    },
+    [pushToast]
+  );
+
+  const sendVerificationEmail = useCallback(async () => {
+    const res = await sendCurrentUserVerification();
+    if (res.ok) {
+      pushToast({
+        title: 'Verification email sent',
+        description: 'Open the link in your inbox, then click Refresh Status.',
+      });
+      return { ok: true };
+    }
+    pushToast({
+      tone: 'error',
+      title: 'Could not send verification email',
+      description: res.message,
+    });
+    return { ok: false, message: res.message };
+  }, [pushToast]);
+
+  const signOutCloud = useCallback(async () => {
+    setSignInError(null);
+    await signOutFirebase();
+    pushToast({ title: 'Signed out of Cloud Sync' });
+  }, [pushToast]);
 
   const value = useMemo(
     () => ({
       db,
       hydrated,
+      cloudHydrated,
       density,
       setDensity,
       pushToast,
       dismissToast,
+      authUser,
+      cloudSynced,
+      needsBrowserSignIn,
+      signInError,
+      clearSignInError,
+      signInCloud,
+      signInWithPassword,
+      sendPasswordReset,
+      sendVerificationEmail,
+      signOutCloud,
     }),
-    [db, hydrated, density, setDensity, pushToast, dismissToast]
+    [
+      db,
+      hydrated,
+      cloudHydrated,
+      density,
+      setDensity,
+      pushToast,
+      dismissToast,
+      authUser,
+      cloudSynced,
+      needsBrowserSignIn,
+      signInError,
+      clearSignInError,
+      signInCloud,
+      signInWithPassword,
+      sendPasswordReset,
+      sendVerificationEmail,
+      signOutCloud,
+    ]
   );
 
   return (

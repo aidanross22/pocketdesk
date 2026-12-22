@@ -188,6 +188,21 @@ Return ONLY JSON: { "draft": "string" }`;
       });
     }
 
+    if (body.action === 'generate_landing_page') {
+      const prompt = `Generate crisp local service website copy (zero corporate jargon: never say pipeline, funnel, MQL, or lead) for: ${JSON.stringify(
+        body.payload
+      )}. Return ONLY JSON matching: { "heroBadge": "string", "headline": "string", "subheadline": "string", "primaryCtaLabel": "string", "secondaryCtaLabel": "string", "serviceAreaText": "string", "guaranteeBadge": "string", "highlights": [{ "id": "string", "title": "string", "detail": "string" }], "processSteps": [{ "id": "string", "stepNumber": "string", "title": "string", "description": "string" }], "faqs": [{ "id": "string", "question": "string", "answer": "string" }], "seoTitle": "string", "seoDescription": "string" }`;
+      const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: prompt,
+        config: { responseMimeType: 'application/json' },
+      });
+      return NextResponse.json({
+        fallback: false,
+        data: JSON.parse(response.text || '{}'),
+      });
+    }
+
     return NextResponse.json({ fallback: true });
   } catch {
     return NextResponse.json({ fallback: true });

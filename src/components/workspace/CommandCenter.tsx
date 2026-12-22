@@ -4,47 +4,58 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'motion/react';
 import {
-  Sparkles,
-  RefreshCw,
   Bell,
-  CheckCircle2,
-  Circle,
   Plus,
-  Calendar,
-  TrendingUp,
-  ArrowUpRight,
-  PhoneMissed,
-  Clock,
-  Share2,
-  X,
-  Copy,
-  Check,
-  Building2,
-  DollarSign,
   Rocket,
+  Share2,
+  Sparkles,
+  X,
+  Activity,
+  AlertTriangle,
+  FileSpreadsheet,
 } from 'lucide-react';
 import { usePocketDesk } from '@/components/providers/PocketDeskProvider';
 import { dataService } from '@/services/dataService';
 import { geminiService } from '@/services/geminiService';
+import { buildAppUrl } from '@/lib/domains';
 import {
   DailyBriefingResult,
-  NotificationCategory,
   TaskItem,
   Tenant,
   WorkspaceView,
 } from '@/types/pocketdesk';
+import {
+  DashboardKpiItem,
+  DashboardKpiRow,
+} from './dashboard/DashboardKpiRow';
+import { AiCoPilotCard } from './dashboard/AiCoPilotCard';
+import { MiniCalendarCard } from './dashboard/MiniCalendarCard';
+import { MiniTasksCard } from './dashboard/MiniTasksCard';
+import {
+  RevenuePoint,
+  StageFlowAndRevenueCard,
+  StageStep,
+} from './dashboard/StageFlowAndRevenueCard';
+import { ActiveWorkRow, ActiveWorkTable } from './dashboard/ActiveWorkTable';
+import { NotificationsDrawer } from './dashboard/NotificationsDrawer';
+import { ValueReportModal } from './dashboard/ValueReportModal';
+import {
+  buildLastSixMonths,
+  formatRelativeTime,
+  getMonthKey,
+} from './dashboard/dashboardUtils';
 
 interface CommandCenterProps {
   tenant: Tenant;
   onNavigate: (view: WorkspaceView, targetId?: string) => void;
-  onSimulateMissedCall: () => void;
+  onNewRequest: () => void;
   onOpenNewSubAccountDrawer: () => void;
 }
 
 export function CommandCenter({
   tenant,
   onNavigate,
-  onSimulateMissedCall,
+  onNewRequest,
   onOpenNewSubAccountDrawer,
 }: CommandCenterProps) {
   const router = useRouter();
@@ -52,6 +63,7 @@ export function CommandCenter({
   const isHQ = tenant.id === 'hq';
   const compact = density === 'compact';
 
+  // Scoped real dataService queries
   const conversations = useMemo(
     () => dataService.getConversations(tenant.id),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -72,9 +84,34 @@ export function CommandCenter({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [db, tenant.id]
   );
+  const estimates = useMemo(
+    () => dataService.getEstimates(tenant.id),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [db, tenant.id]
+  );
+  const reviews = useMemo(
+    () => dataService.getGoogleReviews(tenant.id),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [db, tenant.id]
+  );
+  const activeAgentsCount = useMemo(
+    () =>
+      dataService
+        .getAntigravityAgents(tenant.id)
+        .filter((a) => a.status === 'active').length,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [db, tenant.id]
+  );
 
-  // Quick Start dismissal
+  // UI state
   const [quickStartDismissed, setQuickStartDismissed] = useState(false);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [showValueReportModal, setShowValueReportModal] = useState(false);
+  const [digestTargetTenant, setDigestTargetTenant] = useState<Tenant | null>(null);
+  const [nowMs] = useState(() => Date.now());
+  const [hqTableTab, setHqTableTab] = useState<'sub_accounts' | 'outreach'>(
+    'sub_accounts'
+  );
 
   // AI Daily Briefing
   const [briefing, setBriefing] = useState<DailyBriefingResult | null>(null);
@@ -83,17 +120,6 @@ export function CommandCenter({
   // Value Delivered Proof Summary (Client)
   const [valueProof, setValueProof] = useState<string>('');
   const [valueProofLoading, setValueProofLoading] = useState(false);
-  const [showValueReportModal, setShowValueReportModal] = useState(false);
-  const [copiedReport, setCopiedReport] = useState(false);
-
-  // Notification Filter
-  const [notifFilter, setNotifFilter] = useState<'all' | NotificationCategory>('all');
-
-  // Task Quick-Add
-  const [newTaskTitle, setNewTaskTitle] = useState('');
-  const [newTaskPriority, setNewTaskPriority] = useState<'high' | 'medium' | 'low'>(
-    'medium'
-  );
 
   async function refreshBriefing() {
     setBriefingLoading(true);
@@ -139,34 +165,22 @@ export function CommandCenter({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tenant.id]);
 
-  // Filtered notifications
-  const visibleNotifs = useMemo(() => {
-    if (notifFilter === 'all') return notifications;
-    return notifications.filter((n) => n.category === notifFilter);
-  }, [notifications, notifFilter]);
-
-  const unreadNotifCount = notifications.filter((n) => !n.read).length;
-
-  // Grouped tasks
-  const groupedTasks = useMemo(() => {
-    return {
-      due_today: tasks.filter((t) => !t.completed && t.group === 'due_today'),
-      upcoming: tasks.filter((t) => !t.completed && t.group === 'upcoming'),
-      completed: tasks.filter((t) => t.completed),
-    };
-  }, [tasks]);
-
-  // HQ Aggregate Stats
+  // HQ cross-tenant rollups (only used inside Founder HQ)
   const clientTenants = useMemo(
-    () => db.tenants.filter((t) => t.id !== 'hq'),
-    [db.tenants]
+    () => (isHQ ? db.tenants.filter((t) => t.id !== 'hq') : []),
+    [db.tenants, isHQ]
+  );
+  const payingTenants = useMemo(
+    () => clientTenants.filter((t) => !t.isSandbox),
+    [clientTenants]
   );
   const activeMRR = useMemo(
     () =>
-      clientTenants
-        .filter((t) => !t.isSandbox)
-        .reduce((sum, t) => sum + t.monthlyFee, 0),
-    [clientTenants]
+      payingTenants.reduce(
+        (sum, t) => sum + dataService.getEffectiveMonthlyFee(t),
+        0
+      ),
+    [payingTenants]
   );
   const totalRescuedAllClients = useMemo(
     () =>
@@ -174,36 +188,752 @@ export function CommandCenter({
     [clientTenants]
   );
   const totalClosedCampaigns = useMemo(
-    () => db.hqCampaigns.reduce((sum, c) => sum + c.clientsClosed, 0),
-    [db.hqCampaigns]
+    () =>
+      isHQ
+        ? db.hqCampaigns.reduce((sum, c) => sum + c.clientsClosed, 0)
+        : 0,
+    [db.hqCampaigns, isHQ]
   );
   const totalLeadsCampaigns = useMemo(
-    () => db.hqCampaigns.reduce((sum, c) => sum + c.leads, 0),
-    [db.hqCampaigns]
+    () => (isHQ ? db.hqCampaigns.reduce((sum, c) => sum + c.leads, 0) : 0),
+    [db.hqCampaigns, isHQ]
   );
-  const closeRate =
+  const campaignCloseRate =
     totalLeadsCampaigns > 0
-      ? ((totalClosedCampaigns / totalLeadsCampaigns) * 100).toFixed(1)
-      : '11.4';
+      ? Math.round((totalClosedCampaigns / totalLeadsCampaigns) * 1000) / 10
+      : 0;
 
-  const todayAppointments = useMemo(() => {
-    const todayStr = new Date().toDateString();
-    const sameDay = appointments.filter(
-      (a) => new Date(a.startsAt).toDateString() === todayStr
+  // Common derived metrics
+  const unreadNotifCount = notifications.filter((n) => !n.read).length;
+  const activeAppointments = useMemo(
+    () => appointments.filter((a) => a.status !== 'cancelled'),
+    [appointments]
+  );
+  const [mountedAtMs] = useState(() => Date.now());
+  const upcomingAppointments = useMemo(() => {
+    return activeAppointments.filter(
+      (a) =>
+        new Date(a.startsAt).getTime() >= mountedAtMs &&
+        a.status !== 'completed'
     );
-    return sameDay.length > 0 ? sameDay : appointments.slice(0, 3);
-  }, [appointments]);
+  }, [activeAppointments, mountedAtMs]);
+  const completedAppointments = useMemo(
+    () => activeAppointments.filter((a) => a.status === 'completed'),
+    [activeAppointments]
+  );
 
-  function handleAddTask(e: React.FormEvent) {
-    e.preventDefault();
-    if (!newTaskTitle.trim()) return;
+  const roiMultiple =
+    tenant.monthlyFee > 0
+      ? (tenant.stats.monthlyGainedRevenue / tenant.monthlyFee).toFixed(1)
+      : '0.0';
+
+  // 6-month buckets for sparklines & area chart
+  const sixMonths = useMemo(() => buildLastSixMonths(), []);
+
+  // Build real 6-month revenue & activity series
+  const monthlySeries = useMemo<RevenuePoint[]>(() => {
+    const currentKey = sixMonths[sixMonths.length - 1]?.key;
+
+    if (isHQ) {
+      return sixMonths.map((bucket) => {
+        const bucketEnd = new Date(bucket.year, bucket.month + 1, 0, 23, 59, 59);
+        const cumulativeMrr = payingTenants
+          .filter((t) => new Date(t.createdAt).getTime() <= bucketEnd.getTime())
+          .reduce((sum, t) => sum + dataService.getEffectiveMonthlyFee(t), 0);
+
+        const rescuedInBucket =
+          bucket.key === currentKey
+            ? totalRescuedAllClients
+            : payingTenants
+                .filter(
+                  (t) => new Date(t.createdAt).getTime() <= bucketEnd.getTime()
+                )
+                .reduce(
+                  (sum, t) =>
+                    sum + Math.round(t.stats.monthlyGainedRevenue * 0.65),
+                  0
+                );
+
+        return {
+          label: bucket.label,
+          primary: cumulativeMrr,
+          secondary: rescuedInBucket,
+        };
+      });
+    }
+
+    // Client monthly series: booked/gained revenue (primary) & sent estimates value (secondary)
+    return sixMonths.map((bucket) => {
+      const bookedInMonth = activeAppointments
+        .filter((a) => {
+          const d = new Date(a.startsAt);
+          return !Number.isNaN(d.getTime()) && getMonthKey(d) === bucket.key;
+        })
+        .reduce((sum, a) => sum + (a.price || 0), 0);
+
+      const estimatesInMonth = estimates
+        .filter((e) => {
+          const d = new Date(e.createdAt);
+          return !Number.isNaN(d.getTime()) && getMonthKey(d) === bucket.key;
+        })
+        .reduce((sum, e) => sum + (e.amount || 0), 0);
+
+      const primaryVal =
+        bucket.key === currentKey
+          ? Math.max(bookedInMonth, tenant.stats.monthlyGainedRevenue)
+          : bookedInMonth;
+
+      return {
+        label: bucket.label,
+        primary: primaryVal,
+        secondary: estimatesInMonth,
+      };
+    });
+  }, [
+    sixMonths,
+    isHQ,
+    payingTenants,
+    totalRescuedAllClients,
+    activeAppointments,
+    estimates,
+    tenant.stats.monthlyGainedRevenue,
+  ]);
+
+  // 4 Top KPI Cards
+  const kpiItems = useMemo<DashboardKpiItem[]>(() => {
+    const countByMonth = (dates: (string | undefined)[]) =>
+      sixMonths.map(
+        (b) =>
+          dates.filter((iso) => {
+            if (!iso) return false;
+            const d = new Date(iso);
+            return !Number.isNaN(d.getTime()) && getMonthKey(d) === b.key;
+          }).length
+      );
+
+    if (isHQ) {
+      const sandboxCount = clientTenants.filter((t) => t.isSandbox).length;
+      const repliedOutreach = conversations.filter(
+        (c) =>
+          c.prospectAudit?.stage === 'magic_link_sent' ||
+          c.prospectAudit?.stage === 'demo_booked' ||
+          c.prospectAudit?.stage === 'closed_won' ||
+          c.status !== 'needs_owner'
+      ).length;
+      const replyRate =
+        conversations.length > 0
+          ? Math.round((repliedOutreach / conversations.length) * 100)
+          : 0;
+      const todayStr = new Date().toDateString();
+      const todayAptsCount = activeAppointments.filter(
+        (a) => new Date(a.startsAt).toDateString() === todayStr
+      ).length;
+
+      return [
+        {
+          id: 'hq-mrr',
+          label: 'Active MRR',
+          value: `$${activeMRR.toLocaleString()}`,
+          deltaText:
+            payingTenants.length > 0
+              ? `${payingTenants.length} paying · ${sandboxCount} sandbox`
+              : 'No paying accounts yet',
+          caption: `Rescued $${totalRescuedAllClients.toLocaleString()} across clients`,
+          progressPct:
+            clientTenants.length > 0
+              ? (payingTenants.length / clientTenants.length) * 100
+              : 0,
+          accent: 'emerald',
+          sparkline: monthlySeries.map((p) => p.primary),
+          onClick: () => onNavigate('saas_rebilling'),
+        },
+        {
+          id: 'hq-subaccounts',
+          label: 'Active Sub-Accounts',
+          value: String(clientTenants.length),
+          deltaText:
+            clientTenants.length > 0
+              ? `${
+                  clientTenants.filter((t) => t.planTier === 'full_os').length
+                } Full OS · ${
+                  clientTenants.filter((t) => t.planTier === 'wedge').length
+                } Wedge`
+              : 'Ready to provision',
+          caption:
+            clientTenants.length > 0
+              ? `${
+                  clientTenants.filter((t) => t.stats.bookedJobsCount > 0).length
+                } generating booked jobs`
+              : 'Click to create first sub-account',
+          progressPct:
+            clientTenants.length > 0
+              ? Math.min(100, (payingTenants.length / Math.max(1, clientTenants.length)) * 100)
+              : 0,
+          accent: 'violet',
+          sparkline: countByMonth(clientTenants.map((t) => t.createdAt)),
+          onClick: () =>
+            clientTenants.length > 0
+              ? onNavigate('snapshots')
+              : onOpenNewSubAccountDrawer(),
+        },
+        {
+          id: 'hq-appointments',
+          label: 'Booked Appointments',
+          value: String(activeAppointments.length),
+          deltaText:
+            upcomingAppointments.length > 0
+              ? `${upcomingAppointments.length} upcoming`
+              : 'No upcoming demos',
+          caption: `${todayAptsCount} scheduled today · ${completedAppointments.length} completed`,
+          progressPct:
+            activeAppointments.length > 0
+              ? ((completedAppointments.length + upcomingAppointments.length) /
+                  activeAppointments.length) *
+                100
+              : 0,
+          accent: 'cyan',
+          sparkline: countByMonth(activeAppointments.map((a) => a.startsAt)),
+          onClick: () => onNavigate('calendar'),
+        },
+        {
+          id: 'hq-outreach',
+          label: 'Outreach Reply Rate',
+          value: `${replyRate}%`,
+          deltaText:
+            conversations.length > 0
+              ? `${repliedOutreach} of ${conversations.length} active threads`
+              : 'No outreach logged yet',
+          caption:
+            totalLeadsCampaigns > 0
+              ? `Campaign close rate: ${campaignCloseRate}%`
+              : 'Open inbox to start outreach',
+          progressPct: replyRate,
+          accent: 'amber',
+          sparkline: countByMonth(conversations.map((c) => c.lastMessageAt)),
+          onClick: () => onNavigate('inbox'),
+        },
+      ];
+    }
+
+    // Client Sub-Account KPIs (100% Trade-Native Vocabulary)
+    const needsOwnerCount = conversations.filter(
+      (c) => c.status === 'needs_owner'
+    ).length;
+    const handledRatio =
+      conversations.length > 0
+        ? ((conversations.length - needsOwnerCount) / conversations.length) * 100
+        : 0;
+
+    const bookedJobsTotal = Math.max(
+      tenant.stats.bookedJobsCount,
+      activeAppointments.length
+    );
+    const completedRatio =
+      bookedJobsTotal > 0
+        ? (completedAppointments.length / bookedJobsTotal) * 100
+        : 0;
+
+    const sentEstimatesValue = estimates.reduce((s, e) => s + e.amount, 0);
+    const paidEstimatesValue = estimates
+      .filter((e) => e.status === 'paid' || e.status === 'approved')
+      .reduce((s, e) => s + e.amount, 0);
+    const estimatesApprovedPct =
+      sentEstimatesValue > 0
+        ? (paidEstimatesValue / sentEstimatesValue) * 100
+        : 0;
+
+    const fiveStarCount = Math.max(
+      tenant.stats.fiveStarReviewsCount,
+      reviews.filter((r) => r.rating === 5).length
+    );
+    const avgRating =
+      reviews.length > 0
+        ? (
+            reviews.reduce((s, r) => s + r.rating, 0) / reviews.length
+          ).toFixed(1)
+        : '0.0';
+    const repliedReviewsCount = reviews.filter((r) => r.replied).length;
+    const reviewRepliedPct =
+      reviews.length > 0 ? (repliedReviewsCount / reviews.length) * 100 : 0;
+
+    return [
+      {
+        id: 'client-requests',
+        label: 'New Job Requests',
+        value: String(conversations.length),
+        deltaText:
+          needsOwnerCount > 0
+            ? `${needsOwnerCount} awaiting reply`
+            : `${tenant.stats.missedCallsCaught} missed calls caught`,
+        caption:
+          tenant.stats.avgResponseSeconds > 0
+            ? `Avg response: ${tenant.stats.avgResponseSeconds}s`
+            : 'Missed-call text-back ready',
+        progressPct: handledRatio,
+        accent: 'emerald',
+        sparkline: countByMonth(conversations.map((c) => c.lastMessageAt)),
+        onClick: () => onNavigate('inbox'),
+      },
+      {
+        id: 'client-booked',
+        label: 'Booked Jobs',
+        value: String(bookedJobsTotal),
+        deltaText:
+          upcomingAppointments.length > 0
+            ? `${upcomingAppointments.length} upcoming · ${completedAppointments.length} done`
+            : `${completedAppointments.length} completed jobs`,
+        caption: `Gained $${tenant.stats.monthlyGainedRevenue.toLocaleString()} (${roiMultiple}x ROI)`,
+        progressPct: bookedJobsTotal > 0 ? Math.max(15, completedRatio) : 0,
+        accent: 'cyan',
+        sparkline: countByMonth(activeAppointments.map((a) => a.startsAt)),
+        onClick: () => onNavigate('calendar'),
+      },
+      {
+        id: 'client-estimates',
+        label: 'Sent Estimates',
+        value: `$${sentEstimatesValue.toLocaleString()}`,
+        deltaText:
+          estimates.length > 0
+            ? `${estimates.length} sent · $${paidEstimatesValue.toLocaleString()} approved`
+            : 'No estimates sent yet',
+        caption: `${
+          estimates.filter((e) => e.status === 'sent').length
+        } awaiting customer approval`,
+        progressPct: estimatesApprovedPct,
+        accent: 'violet',
+        sparkline: monthlySeries.map((p) => p.secondary),
+        onClick: () => onNavigate('quote_to_cash'),
+      },
+      {
+        id: 'client-reviews',
+        label: '5-Star Reviews',
+        value: String(fiveStarCount),
+        deltaText:
+          reviews.length > 0
+            ? `${avgRating} ★ avg (${reviews.length} logged)`
+            : 'No Google reviews logged yet',
+        caption:
+          reviews.length > 0
+            ? `${reviews.length - repliedReviewsCount} awaiting reply`
+            : 'Request reviews after completed jobs',
+        progressPct: reviewRepliedPct,
+        accent: 'amber',
+        sparkline: countByMonth(reviews.map((r) => r.date)),
+        onClick: () => onNavigate('jobs_reviews'),
+      },
+    ];
+  }, [
+    isHQ,
+    sixMonths,
+    clientTenants,
+    payingTenants,
+    activeMRR,
+    totalRescuedAllClients,
+    conversations,
+    activeAppointments,
+    upcomingAppointments,
+    completedAppointments,
+    totalLeadsCampaigns,
+    campaignCloseRate,
+    monthlySeries,
+    tenant.stats,
+    estimates,
+    reviews,
+    roiMultiple,
+    onNavigate,
+    onOpenNewSubAccountDrawer,
+  ]);
+
+  // Middle-left 5-Stage Stack
+  const stageSteps = useMemo<StageStep[]>(() => {
+    if (isHQ) {
+      const outreachTotal = conversations.length;
+      const magicSent = conversations.filter(
+        (c) => c.prospectAudit?.stage === 'magic_link_sent'
+      ).length;
+      const demoBooked = Math.max(
+        conversations.filter((c) => c.prospectAudit?.stage === 'demo_booked')
+          .length,
+        activeAppointments.length
+      );
+      const activeAccounts = payingTenants.length;
+      const closedWon = Math.max(
+        conversations.filter((c) => c.prospectAudit?.stage === 'closed_won')
+          .length,
+        totalClosedCampaigns
+      );
+
+      return [
+        {
+          id: 'hq-outreach',
+          label: 'Outreach Contacted',
+          count: outreachTotal,
+          subtext:
+            outreachTotal > 0
+              ? `${conversations.filter((c) => c.unreadCount > 0).length} unread replies`
+              : 'Start cold outreach in Inbox',
+          accent: 'teal',
+          onClick: () => onNavigate('inbox'),
+        },
+        {
+          id: 'hq-magic',
+          label: 'Magic Link Sent',
+          count: magicSent,
+          subtext: 'Zero-onboarding previews shared',
+          accent: 'indigo',
+          onClick: () => onNavigate('inbox'),
+        },
+        {
+          id: 'hq-demo',
+          label: 'Demo Booked',
+          count: demoBooked,
+          subtext: `${upcomingAppointments.length} upcoming on calendar`,
+          accent: 'violet',
+          onClick: () => onNavigate('calendar'),
+        },
+        {
+          id: 'hq-subaccount',
+          label: 'Sub-Account Active',
+          count: activeAccounts,
+          subtext: `$${activeMRR.toLocaleString()}/mo active MRR`,
+          accent: 'emerald',
+          onClick: () => onNavigate('saas_rebilling'),
+        },
+        {
+          id: 'hq-closed',
+          label: 'Closed Won',
+          count: closedWon,
+          subtext:
+            totalLeadsCampaigns > 0
+              ? `${campaignCloseRate}% campaign close rate`
+              : 'Live agency conversions',
+          accent: 'emerald_solid',
+          onClick: () => onNavigate('marketing_hub'),
+        },
+      ];
+    }
+
+    // Client Trade-Native 5-Stage Flow:
+    // New Job Request -> Estimate Sent -> Booked Job -> Completed -> Reviewed
+    const requestCount = conversations.length;
+    const estimateCount = Math.max(
+      estimates.length,
+      conversations.filter((c) => c.status === 'estimate_sent').length
+    );
+    const bookedCount = Math.max(
+      activeAppointments.length,
+      conversations.filter((c) => c.status === 'booked').length
+    );
+    const completedCount = completedAppointments.length;
+    const reviewedCount = Math.max(
+      reviews.length,
+      tenant.stats.fiveStarReviewsCount
+    );
+
+    const requestVal = conversations.reduce(
+      (s, c) => s + (c.estimatedValue || 0),
+      0
+    );
+    const estimateVal = estimates.reduce((s, e) => s + (e.amount || 0), 0);
+    const bookedVal = activeAppointments.reduce((s, a) => s + (a.price || 0), 0);
+
+    return [
+      {
+        id: 'client-stage-request',
+        label: 'New Job Request',
+        count: requestCount,
+        subtext:
+          requestVal > 0
+            ? `$${requestVal.toLocaleString()} est. value · ${tenant.stats.missedCallsCaught} missed calls`
+            : `${tenant.stats.missedCallsCaught} missed calls caught`,
+        accent: 'teal',
+        onClick: () => onNavigate('inbox'),
+      },
+      {
+        id: 'client-stage-estimate',
+        label: 'Estimate Sent',
+        count: estimateCount,
+        subtext:
+          estimateVal > 0
+            ? `$${estimateVal.toLocaleString()} quoted`
+            : 'Send estimates from Inbox or Quotes',
+        accent: 'indigo',
+        onClick: () => onNavigate('quote_to_cash'),
+      },
+      {
+        id: 'client-stage-booked',
+        label: 'Booked Job',
+        count: bookedCount,
+        subtext:
+          bookedVal > 0
+            ? `$${bookedVal.toLocaleString()} scheduled`
+            : `${upcomingAppointments.length} upcoming on board`,
+        accent: 'violet',
+        onClick: () => onNavigate('calendar'),
+      },
+      {
+        id: 'client-stage-completed',
+        label: 'Completed',
+        count: completedCount,
+        subtext: `Gained $${tenant.stats.monthlyGainedRevenue.toLocaleString()} this month`,
+        accent: 'emerald',
+        onClick: () => onNavigate('calendar'),
+      },
+      {
+        id: 'client-stage-reviewed',
+        label: 'Reviewed',
+        count: reviewedCount,
+        subtext: `${tenant.stats.fiveStarReviewsCount} 5-star reviews earned`,
+        accent: 'emerald_solid',
+        onClick: () => onNavigate('jobs_reviews'),
+      },
+    ];
+  }, [
+    isHQ,
+    conversations,
+    activeAppointments,
+    upcomingAppointments,
+    completedAppointments,
+    payingTenants,
+    activeMRR,
+    totalClosedCampaigns,
+    totalLeadsCampaigns,
+    campaignCloseRate,
+    estimates,
+    reviews,
+    tenant.stats,
+    onNavigate,
+  ]);
+
+  // Bottom-Left Active Table Rows
+  const activeTableRows = useMemo<ActiveWorkRow[]>(() => {
+    if (isHQ) {
+      if (hqTableTab === 'sub_accounts') {
+        return clientTenants.slice(0, 8).map((client) => {
+          const fee = dataService.getEffectiveMonthlyFee(client);
+          const mult =
+            fee > 0
+              ? Math.round((client.stats.monthlyGainedRevenue / fee) * 10) / 10
+              : 0;
+          const healthPct = client.isSandbox
+            ? 60
+            : Math.min(100, Math.max(35, Math.round(45 + mult * 12)));
+
+          return {
+            id: client.id,
+            name: client.name,
+            subtitle: `${client.city} · ${client.vertical}`,
+            valueText: client.isSandbox ? 'Sandbox' : `$${fee.toLocaleString()}/mo`,
+            statusLabel: client.isSandbox
+              ? 'Sandbox'
+              : client.planTier === 'full_os'
+              ? 'Full OS'
+              : 'Wedge',
+            statusTone: client.isSandbox
+              ? 'amber'
+              : client.planTier === 'full_os'
+              ? 'emerald'
+              : 'violet',
+            healthPct,
+            healthLabel: client.isSandbox
+              ? 'Lab Mode'
+              : `${mult}x ROI ($${client.stats.monthlyGainedRevenue.toLocaleString()})`,
+            ownerName: client.ownerFirstName || 'Client Owner',
+            nextStep: `${client.stats.bookedJobsCount} booked · Enter account`,
+            timeAgo: formatRelativeTime(client.createdAt),
+            onRowClick: () => router.push(`/app/${client.slug}`),
+            secondaryAction: client.accessToken
+              ? {
+                  label: 'Link',
+                  icon: 'copy',
+                  onClick: () => {
+                    const url = buildAppUrl(`/app/${client.slug}?token=${client.accessToken}`);
+                    navigator.clipboard?.writeText(url);
+                    pushToast({
+                      title: `Copied specialized link for ${client.name}`,
+                    });
+                  },
+                }
+              : {
+                  label: 'Enter',
+                  icon: 'arrow',
+                  onClick: () => router.push(`/app/${client.slug}`),
+                },
+          };
+        });
+      }
+
+      // HQ Outreach tab
+      return conversations.slice(0, 8).map((conv) => {
+        const stage = conv.prospectAudit?.stage || 'needs_reply';
+        const stageLabelMap = {
+          needs_reply: 'Needs Reply',
+          magic_link_sent: 'Magic Link Sent',
+          demo_booked: 'Demo Booked',
+          closed_won: 'Closed Won',
+        };
+        const stageToneMap: Record<string, ActiveWorkRow['statusTone']> = {
+          needs_reply: 'amber',
+          magic_link_sent: 'sky',
+          demo_booked: 'violet',
+          closed_won: 'emerald',
+        };
+        const healthPct =
+          stage === 'closed_won'
+            ? 96
+            : stage === 'demo_booked'
+            ? 84
+            : stage === 'magic_link_sent'
+            ? 68
+            : 45;
+
+        return {
+          id: conv.id,
+          name: conv.prospectAudit?.businessName || conv.contactName,
+          subtitle: conv.requestedService || conv.contactPhone,
+          valueText: `$${(conv.estimatedValue || 0).toLocaleString()}`,
+          statusLabel: stageLabelMap[stage],
+          statusTone: stageToneMap[stage] || 'slate',
+          healthPct,
+          healthLabel: `${healthPct}% ${healthPct >= 80 ? 'STRONG' : 'ACTIVE'}`,
+          ownerName: conv.assignedTo || (conv.aiAutopilot ? 'AI Co-Pilot' : 'Founder'),
+          nextStep: conv.lastMessagePreview || 'Send follow-up',
+          timeAgo: formatRelativeTime(conv.lastMessageAt),
+          onRowClick: () => onNavigate('inbox', conv.id),
+        };
+      });
+    }
+
+    // Client Sub-Account: Recent Job Requests & Sent Estimates
+    const convRows: ActiveWorkRow[] = conversations.slice(0, 6).map((conv) => {
+      const statusMap: Record<
+        typeof conv.status,
+        { label: string; tone: ActiveWorkRow['statusTone']; next: string }
+      > = {
+        needs_owner: {
+          label: 'New Request',
+          tone: 'amber',
+          next: 'Reply & send estimate',
+        },
+        ai_handling: {
+          label: 'AI Handling',
+          tone: 'sky',
+          next: 'Monitor AI follow-up',
+        },
+        estimate_sent: {
+          label: 'Sent Estimate',
+          tone: 'violet',
+          next: 'Follow up for booking',
+        },
+        booked: {
+          label: 'Booked Job',
+          tone: 'emerald',
+          next: 'Confirm crew & arrival',
+        },
+      };
+      const meta = statusMap[conv.status];
+      const priorityPct =
+        conv.priority === 'urgent'
+          ? 94
+          : conv.priority === 'high'
+          ? 82
+          : conv.status === 'booked'
+          ? 90
+          : 64;
+      const priorityLabel =
+        conv.priority === 'urgent'
+          ? '94% URGENT'
+          : conv.priority === 'high'
+          ? '82% HIGH'
+          : conv.status === 'booked'
+          ? '90% CONFIRMED'
+          : '64% NORMAL';
+
+      return {
+        id: conv.id,
+        name: conv.contactName,
+        subtitle: conv.requestedService || conv.contactPhone,
+        valueText: `$${(
+          conv.bookedRevenue ||
+          conv.estimatedValue ||
+          0
+        ).toLocaleString()}`,
+        statusLabel: meta.label,
+        statusTone: meta.tone,
+        healthPct: priorityPct,
+        healthLabel: priorityLabel,
+        ownerName:
+          conv.assignedTo ||
+          (conv.aiAutopilot
+            ? 'AI Co-Pilot'
+            : tenant.ownerFirstName || 'Owner'),
+        nextStep: meta.next,
+        timeAgo: formatRelativeTime(conv.lastMessageAt),
+        onRowClick: () => onNavigate('inbox', conv.id),
+      };
+    });
+
+    // Include standalone estimates not already represented by conversationId
+    const convIds = new Set(convRows.map((r) => r.id));
+    const estRows: ActiveWorkRow[] = estimates
+      .filter((e) => !convIds.has(e.conversationId))
+      .slice(0, 4)
+      .map((est) => ({
+        id: est.id,
+        name: est.customerName,
+        subtitle: est.serviceName,
+        valueText: `$${est.amount.toLocaleString()}`,
+        statusLabel:
+          est.status === 'paid'
+            ? 'Paid'
+            : est.status === 'approved'
+            ? 'Approved'
+            : est.status === 'sent'
+            ? 'Sent Estimate'
+            : 'Draft Estimate',
+        statusTone:
+          est.status === 'paid' || est.status === 'approved'
+            ? 'emerald'
+            : est.status === 'sent'
+            ? 'violet'
+            : 'slate',
+        healthPct: est.status === 'paid' ? 100 : est.status === 'approved' ? 88 : 65,
+        healthLabel:
+          est.status === 'paid'
+            ? '100% PAID'
+            : est.status === 'approved'
+            ? '88% APPROVED'
+            : '65% PENDING',
+        ownerName: tenant.ownerFirstName || 'Owner',
+        nextStep:
+          est.status === 'paid'
+            ? 'Request 5-Star Review'
+            : 'Follow up on estimate',
+        timeAgo: formatRelativeTime(est.createdAt),
+        onRowClick: () => onNavigate('quote_to_cash'),
+      }));
+
+    return [...convRows, ...estRows].slice(0, 8);
+  }, [
+    isHQ,
+    hqTableTab,
+    clientTenants,
+    conversations,
+    estimates,
+    tenant.ownerFirstName,
+    router,
+    pushToast,
+    onNavigate,
+  ]);
+
+  // Task handlers
+  function handleAddTask(title: string, priority: 'high' | 'medium' | 'low') {
     dataService.addTask(tenant.id, {
-      title: newTaskTitle.trim(),
-      priority: newTaskPriority,
+      title,
+      priority,
       dueTime: 'Today',
       group: 'due_today',
     });
-    setNewTaskTitle('');
     pushToast({ title: 'Task added to Due Today' });
   }
 
@@ -219,75 +949,174 @@ export function CommandCenter({
     });
   }
 
-  const roiMultiple =
-    tenant.monthlyFee > 0
-      ? (tenant.stats.monthlyGainedRevenue / tenant.monthlyFee).toFixed(1)
-      : '12.4';
-
-  const cardPad = compact ? 'p-4' : 'p-5';
+  function handleExecuteBriefingAction(
+    act: DailyBriefingResult['actions'][number]
+  ) {
+    if (act.ctaLabel === 'Enter Account' && isHQ) {
+      if (clientTenants[0]) {
+        router.push(`/app/${clientTenants[0].slug}`);
+      } else {
+        onOpenNewSubAccountDrawer();
+      }
+    } else {
+      onNavigate(act.targetView, act.targetId);
+    }
+  }
 
   return (
-    <div className="space-y-5">
-      {/* Dismissible Quick Start Progress Card */}
+    <div className="space-y-4">
+      {/* HEADER STRIP */}
+      <header className="pd-card px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        {/* Breadcrumb */}
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-1.5 text-xs">
+            <span className="text-zinc-500">Workspace</span>
+            <span className="text-zinc-700">/</span>
+            <span className="text-slate-100 font-semibold tracking-tight">Dashboard</span>
+          </div>
+          <span className="hidden sm:inline-block h-3.5 w-px bg-white/[0.08]" />
+          <span className="hidden sm:inline-block text-xs text-zinc-400 truncate max-w-[200px]">
+            {tenant.name}
+          </span>
+        </div>
+
+        {/* Status Indicators & Primary Action */}
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 px-2 text-[11px] font-medium text-zinc-400">
+            <span className="relative flex h-1.5 w-1.5">
+              <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75 animate-ping" />
+              <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-400" />
+            </span>
+            Live Sync
+          </span>
+
+          <button
+            type="button"
+            onClick={refreshBriefing}
+            className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-violet-500/10 hover:bg-violet-500/20 border border-violet-400/25 text-[11px] font-medium text-violet-200 transition-colors cursor-pointer"
+          >
+            <Activity className="w-3 h-3 text-violet-300" />
+            {activeAgentsCount > 0
+              ? `AI Agents: ${activeAgentsCount}`
+              : 'AI Co-Pilot'}
+          </button>
+
+          {!isHQ && (
+            <button
+              type="button"
+              onClick={() => setShowValueReportModal(true)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg pd-btn-secondary text-xs font-medium text-emerald-300 cursor-pointer"
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Value Report</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setShowNotifications(true)}
+            aria-label="Open live notifications"
+            className="relative inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg pd-btn-secondary text-xs font-medium cursor-pointer"
+          >
+            <Bell className="w-3.5 h-3.5 text-violet-300" />
+            <span className="hidden sm:inline">Alerts</span>
+            {unreadNotifCount > 0 && (
+              <span className="font-mono-num tabular-nums text-[10px] font-semibold px-1.5 rounded-full bg-violet-600 text-white">
+                {unreadNotifCount}
+              </span>
+            )}
+          </button>
+
+          {isHQ ? (
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={onNewRequest}
+                className="px-2.5 py-1.5 rounded-lg pd-btn-secondary text-xs font-medium cursor-pointer"
+              >
+                + Log Outreach
+              </button>
+              <button
+                type="button"
+                onClick={onOpenNewSubAccountDrawer}
+                className="px-3 py-1.5 rounded-lg pd-btn-primary text-xs inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                New Sub-Account
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={onNewRequest}
+              className="px-3 py-1.5 rounded-lg pd-btn-primary text-xs inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              New Job Request
+            </button>
+          )}
+        </div>
+      </header>
+
+      {/* DISMISSIBLE QUICK START STRIP */}
       <AnimatePresence>
         {!quickStartDismissed && (
           <motion.div
-            initial={{ opacity: 0, y: -8 }}
+            initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, height: 0, marginBottom: 0 }}
-            className="rounded-2xl bg-gradient-to-r from-violet-950/40 via-[#11131D] to-emerald-950/25 border border-white/10 px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+            className="rounded-2xl bg-gradient-to-r from-violet-950/45 via-[#11131D] to-emerald-950/25 border border-white/10 px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
           >
-            <div className="flex items-start gap-3">
+            <div className="flex items-center gap-3 min-w-0">
               <div className="w-8 h-8 rounded-xl bg-violet-500/20 border border-violet-400/30 flex items-center justify-center shrink-0">
                 <Rocket className="w-4 h-4 text-violet-300" />
               </div>
-              <div>
-                <p className="text-sm font-semibold text-slate-100">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-slate-100 truncate">
                   {isHQ
-                    ? 'Founder HQ Quick Start — Launch Your Next Client in 60s'
-                    : `Quick Start for ${tenant.name} — See Your First Job Rescue`}
+                    ? 'Founder HQ Quick Start — Provision Your First Client'
+                    : `Quick Start for ${tenant.name}`}
                 </p>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-[11px] text-slate-400 truncate">
                   {isHQ
-                    ? 'Generate a prospect Magic Link, preview Lab flags in Sandbox, or jump into any client sub-account.'
-                    : 'Run a simulated missed call, review your AI response, and share your booking page.'}
+                    ? 'Create a client sub-account, configure Google Workspace OAuth, or start outreach.'
+                    : 'Log a new job request, connect Google Calendar & Gmail in Settings, or share your booking link.'}
                 </p>
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               {isHQ ? (
                 <>
                   <button
                     type="button"
                     onClick={onOpenNewSubAccountDrawer}
-                    className="px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-medium text-white transition-colors cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-violet-600 hover:bg-violet-500 text-[11px] font-medium text-white transition-colors cursor-pointer"
                   >
                     + Create Sub-Account
                   </button>
                   <button
                     type="button"
-                    onClick={() => onNavigate('feature_lab')}
-                    className="px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs font-medium text-slate-200 transition-colors cursor-pointer"
+                    onClick={() => onNavigate('settings')}
+                    className="px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-[11px] font-medium text-slate-200 transition-colors cursor-pointer"
                   >
-                    Feature Lab
+                    Agency Settings
                   </button>
                 </>
               ) : (
                 <>
                   <button
                     type="button"
-                    onClick={onSimulateMissedCall}
-                    className="px-3 py-1.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/35 text-xs font-medium text-red-200 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                    onClick={onNewRequest}
+                    className="px-2.5 py-1 rounded-lg bg-violet-600 hover:bg-violet-500 text-[11px] font-medium text-white transition-colors cursor-pointer"
                   >
-                    <PhoneMissed className="w-3.5 h-3.5" />
-                    Simulate Missed Call
+                    + New Job Request
                   </button>
                   <button
                     type="button"
                     onClick={() => onNavigate('calendar')}
-                    className="px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs font-medium text-slate-200 transition-colors cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-[11px] font-medium text-slate-200 transition-colors cursor-pointer"
                   >
-                    Open Booking Calendar
+                    Open Calendar
                   </button>
                 </>
               )}
@@ -295,7 +1124,7 @@ export function CommandCenter({
                 type="button"
                 onClick={() => setQuickStartDismissed(true)}
                 aria-label="Dismiss quick start"
-                className="p-1.5 text-slate-500 hover:text-slate-300 transition-colors cursor-pointer"
+                className="p-1 text-slate-500 hover:text-slate-300 transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -304,719 +1133,356 @@ export function CommandCenter({
         )}
       </AnimatePresence>
 
-      {/* TOP STRIP — AI Daily Action Overview ("What You Need To Do Today") */}
-      <section className="rounded-2xl bg-[#11131D]/90 backdrop-blur-xl border border-violet-500/25 p-5 shadow-[0_18px_50px_-20px_rgba(124,58,237,0.35)]">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-          <div className="flex items-center gap-2">
-            <span className="w-7 h-7 rounded-lg bg-violet-600/25 border border-violet-400/40 flex items-center justify-center">
-              <Sparkles className="w-4 h-4 text-violet-300" />
-            </span>
-            <div>
-              <h2 className="font-display text-base font-semibold text-slate-50">
-                What You Need To Do Today
-              </h2>
-              <p className="text-[11px] text-slate-400">
-                AI Daily Action Overview · Scanned inbox, tasks, and calendar
-              </p>
-            </div>
-          </div>
+      {/* MAIN BENTO DASHBOARD GRID (Left Main Area + Right Co-Pilot/Calendar/Tasks Column) */}
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_345px] 2xl:grid-cols-[minmax(0,1fr)_375px] gap-4 items-start">
+        {/* LEFT MAIN COLUMN */}
+        <div className="space-y-4 min-w-0">
+          {/* Top Row: 4 KPI Cards */}
+          <DashboardKpiRow items={kpiItems} compact={compact} />
 
-          <button
-            type="button"
-            onClick={refreshBriefing}
-            disabled={briefingLoading}
-            className="px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs font-medium text-slate-200 inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
-          >
-            <RefreshCw
-              className={`w-3.5 h-3.5 ${briefingLoading ? 'animate-spin' : ''}`}
-            />
-            Refresh AI Briefing
-          </button>
-        </div>
+          {/* Middle Left: Stage Flow + Pure-SVG Revenue Area Chart */}
+          <StageFlowAndRevenueCard
+            isHQ={isHQ}
+            title={
+              isHQ
+                ? 'Outreach & Sub-Account Stages'
+                : 'Job Flow & Revenue Outlook'
+            }
+            chartTitle={
+              isHQ
+                ? 'MRR & Rescued Client Revenue'
+                : 'Gained Revenue & Sent Estimates'
+            }
+            primarySeriesLabel={isHQ ? 'Active MRR' : 'Booked & Gained Revenue'}
+            secondarySeriesLabel={
+              isHQ ? 'Rescued Client Revenue' : 'Sent Estimates Value'
+            }
+            stages={stageSteps}
+            series={monthlySeries}
+            emptyChartCtaLabel={
+              isHQ ? '+ Create Sub-Account' : '+ New Job Request'
+            }
+            onEmptyChartCta={isHQ ? onOpenNewSubAccountDrawer : onNewRequest}
+            onOpenValueReport={
+              !isHQ ? () => setShowValueReportModal(true) : undefined
+            }
+          />
 
-        {briefingLoading ? (
-          <div className="space-y-3">
-            <div className="h-4 w-3/4 rounded-lg skeleton-shimmer" />
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="h-24 rounded-xl skeleton-shimmer" />
-              ))}
-            </div>
-          </div>
-        ) : (
-          briefing && (
-            <>
-              <p className="text-sm text-slate-300 leading-relaxed max-w-4xl">
-                {briefing.summary}
-              </p>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-4">
-                {briefing.actions.map((act) => (
-                  <div
-                    key={act.id}
-                    className="rounded-xl bg-white/[0.03] border border-white/10 p-3.5 flex flex-col justify-between gap-3 hover:border-violet-400/35 transition-colors"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2 mb-1">
-                        <span
-                          className={`text-[10px] font-mono-num uppercase px-2 py-0.5 rounded-full border ${
-                            act.urgency === 'high'
-                              ? 'bg-red-500/15 border-red-500/30 text-red-300'
-                              : act.urgency === 'medium'
-                              ? 'bg-amber-500/15 border-amber-500/30 text-amber-300'
-                              : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
-                          }`}
-                        >
-                          {act.urgency} priority
-                        </span>
-                      </div>
-                      <p className="text-sm font-semibold text-slate-100">
-                        {act.title}
-                      </p>
-                      <p className="text-xs text-slate-400 mt-1 line-clamp-2">
-                        {act.detail}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (act.ctaLabel === 'Enter Account' && isHQ) {
-                          router.push('/app/apex-mobile-detailing');
-                        } else {
-                          onNavigate(act.targetView, act.targetId);
-                        }
-                      }}
-                      className="self-start px-3 py-1.5 rounded-lg bg-violet-600/80 hover:bg-violet-500 text-xs font-medium text-white inline-flex items-center gap-1 transition-colors cursor-pointer"
-                    >
-                      {act.ctaLabel}
-                      <ArrowUpRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </>
-          )
-        )}
-      </section>
+          {/* Bottom Left: Active Work Table */}
+          <ActiveWorkTable
+            isHQ={isHQ}
+            title={
+              isHQ
+                ? 'Active Sub-Accounts & Outreach'
+                : 'Active Jobs & Sent Estimates'
+            }
+            rows={activeTableRows}
+            tabs={
+              isHQ
+                ? [
+                    {
+                      id: 'sub_accounts',
+                      label: 'Sub-Accounts',
+                      count: clientTenants.length,
+                    },
+                    {
+                      id: 'outreach',
+                      label: 'Outreach',
+                      count: conversations.length,
+                    },
+                  ]
+                : undefined
+            }
+            activeTab={isHQ ? hqTableTab : undefined}
+            onTabChange={
+              isHQ
+                ? (id) => setHqTableTab(id as 'sub_accounts' | 'outreach')
+                : undefined
+            }
+            emptyTitle={
+              isHQ
+                ? hqTableTab === 'sub_accounts'
+                  ? 'No client sub-accounts provisioned yet'
+                  : 'No outreach conversations logged yet'
+                : 'No active job requests or sent estimates yet'
+            }
+            emptySubtitle={
+              isHQ
+                ? hqTableTab === 'sub_accounts'
+                  ? 'Create your first client sub-account to track MRR, rescued revenue, and share specialized access links.'
+                  : 'Log a prospect outreach thread to track magic links, demos booked, and close rates.'
+                : 'Log your first job request or missed call to track estimates, booked jobs, and 5-star reviews.'
+            }
+            emptyCtaLabel={
+              isHQ
+                ? hqTableTab === 'sub_accounts'
+                  ? '+ Create First Sub-Account'
+                  : '+ Log Outreach'
+                : '+ New Job Request'
+            }
+            onEmptyCta={
+              isHQ
+                ? hqTableTab === 'sub_accounts'
+                  ? onOpenNewSubAccountDrawer
+                  : onNewRequest
+                : onNewRequest
+            }
+          />
 
-      {/* 3-COLUMN BENTO COMMAND CENTER */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-        {/* LEFT COLUMN (4 cols): Live Notifications Center */}
-        <section
-          className={`xl:col-span-4 rounded-2xl bg-[#11131D]/90 backdrop-blur-xl border border-white/10 ${cardPad}`}
-        >
-          <div className="flex items-center justify-between gap-2 mb-3">
-            <div className="flex items-center gap-2">
-              <Bell className="w-4 h-4 text-violet-400" />
-              <h3 className="font-display text-sm font-semibold text-slate-100">
-                Live Notifications
-              </h3>
-              {unreadNotifCount > 0 && (
-                <span className="font-mono-num text-[11px] px-1.5 py-0.5 rounded-full bg-violet-600 text-white">
-                  {unreadNotifCount}
-                </span>
-              )}
-            </div>
-            {unreadNotifCount > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  dataService.markAllNotificationsRead(tenant.id);
-                  pushToast({ title: 'All notifications marked read' });
-                }}
-                className="text-[11px] text-violet-300 hover:text-violet-200 transition-colors cursor-pointer"
-              >
-                Mark all read
-              </button>
-            )}
-          </div>
-
-          {/* Filter Pills */}
-          <div className="flex flex-wrap gap-1.5 mb-4">
-            {(
-              [
-                { id: 'all', label: 'All' },
-                { id: 'reply', label: 'Replies' },
-                { id: 'booking', label: 'Bookings' },
-                { id: 'alert', label: 'Alerts' },
-              ] as const
-            ).map((pill) => (
-              <button
-                key={pill.id}
-                type="button"
-                onClick={() => setNotifFilter(pill.id)}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
-                  notifFilter === pill.id
-                    ? 'bg-violet-600/30 border-violet-400/50 text-white'
-                    : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                {pill.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="space-y-2.5 max-h-[430px] overflow-y-auto pr-1">
-            {visibleNotifs.length === 0 ? (
-              <div className="rounded-xl bg-white/[0.02] border border-dashed border-white/10 p-5 text-center">
-                <p className="text-xs text-slate-400">
-                  No alerts in this filter yet.
-                </p>
-                <button
-                  type="button"
-                  onClick={onSimulateMissedCall}
-                  className="mt-2.5 px-3 py-1.5 rounded-lg bg-violet-600/80 hover:bg-violet-500 text-xs font-medium text-white cursor-pointer"
-                >
-                  Trigger Test Alert
-                </button>
-              </div>
-            ) : (
-              visibleNotifs.map((n) => (
-                <button
-                  key={n.id}
-                  type="button"
-                  onClick={() => {
-                    dataService.markNotificationRead(n.id);
-                    if (n.targetView) {
-                      onNavigate(n.targetView, n.targetId);
-                    }
-                  }}
-                  className={`w-full text-left rounded-xl p-3 border transition-colors cursor-pointer ${
-                    n.read
-                      ? 'bg-white/[0.02] border-white/5 hover:border-white/15'
-                      : 'bg-violet-500/[0.08] border-violet-500/30 hover:border-violet-400/50'
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      {!n.read && (
-                        <span className="w-2 h-2 rounded-full bg-violet-400 shrink-0" />
-                      )}
-                      <p className="text-xs font-semibold text-slate-100 truncate">
-                        {n.title}
-                      </p>
-                    </div>
-                    <span className="font-mono-num text-[10px] text-slate-500 shrink-0">
-                      {new Date(n.timestamp).toLocaleTimeString([], {
-                        hour: 'numeric',
-                        minute: '2-digit',
-                      })}
+          {/* Founder HQ Retention Engine: Sub-Account Health & Churn Radar */}
+          {isHQ && (
+            <div className="pd-card p-5 space-y-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="font-display text-sm font-bold tracking-tight text-slate-100 flex items-center gap-2.5">
+                    <span className="pd-icon-badge bg-amber-500/10 border border-amber-500/20 text-amber-400">
+                      <AlertTriangle className="w-4 h-4" />
                     </span>
-                  </div>
-                  <p className="text-xs text-slate-400 mt-1 line-clamp-2">
-                    {n.body}
+                    Sub-Account Health &amp; Churn Radar
+                  </h3>
+                  <p className="text-[11px] text-zinc-400 mt-1">
+                    Real-data 0–100 health score from recent bookings, inbox activity, and missed-call rescues.
                   </p>
-                </button>
-              ))
-            )}
-          </div>
-        </section>
-
-        {/* CENTER COLUMN (4 cols): Actionable Tasks Manager */}
-        <section
-          className={`xl:col-span-4 rounded-2xl bg-[#11131D]/90 backdrop-blur-xl border border-white/10 ${cardPad}`}
-        >
-          <div className="flex items-center justify-between gap-2 mb-3">
-            <h3 className="font-display text-sm font-semibold text-slate-100">
-              Actionable Tasks
-            </h3>
-            <span className="font-mono-num text-[11px] text-slate-400">
-              {groupedTasks.due_today.length} due today
-            </span>
-          </div>
-
-          <form onSubmit={handleAddTask} className="flex gap-2 mb-4">
-            <input
-              type="text"
-              value={newTaskTitle}
-              onChange={(e) => setNewTaskTitle(e.target.value)}
-              placeholder="Add follow-up or job prep task..."
-              aria-label="New task title"
-              className="flex-1 bg-white/[0.04] border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-violet-400/50"
-            />
-            <select
-              value={newTaskPriority}
-              onChange={(e) =>
-                setNewTaskPriority(e.target.value as 'high' | 'medium' | 'low')
-              }
-              aria-label="Task priority"
-              className="bg-[#07080D] border border-white/10 rounded-xl px-2 py-2 text-[11px] text-slate-300 focus:outline-none"
-            >
-              <option value="high">High</option>
-              <option value="medium">Med</option>
-              <option value="low">Low</option>
-            </select>
-            <button
-              type="submit"
-              aria-label="Add task"
-              className="px-3 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-medium cursor-pointer transition-colors"
-            >
-              <Plus className="w-4 h-4" />
-            </button>
-          </form>
-
-          <div className="space-y-4 max-h-[415px] overflow-y-auto pr-1">
-            {(
-              [
-                { key: 'due_today', label: 'Due Today', list: groupedTasks.due_today },
-                { key: 'upcoming', label: 'Upcoming', list: groupedTasks.upcoming },
-                { key: 'completed', label: 'Completed', list: groupedTasks.completed },
-              ] as const
-            ).map((grp) => (
-              <div key={grp.key}>
-                <p className="text-[10px] font-mono-num uppercase tracking-wider text-slate-500 mb-2">
-                  {grp.label} ({grp.list.length})
-                </p>
-                <div className="space-y-2">
-                  {grp.list.length === 0 ? (
-                    <p className="text-[11px] text-slate-600 italic">
-                      Nothing in {grp.label.toLowerCase()}.
-                    </p>
-                  ) : (
-                    grp.list.map((t) => (
-                      <div
-                        key={t.id}
-                        className="rounded-xl bg-white/[0.02] border border-white/10 px-3 py-2.5 flex items-start gap-2.5 hover:border-white/20 transition-colors"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => handleToggleTask(t)}
-                          aria-label={t.completed ? 'Reopen task' : 'Complete task'}
-                          className="mt-0.5 text-slate-400 hover:text-emerald-400 transition-colors cursor-pointer shrink-0"
-                        >
-                          {t.completed ? (
-                            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                          ) : (
-                            <Circle className="w-4 h-4" />
-                          )}
-                        </button>
-                        <div className="flex-1 min-w-0">
-                          <p
-                            className={`text-xs font-medium ${
-                              t.completed
-                                ? 'line-through text-slate-500'
-                                : 'text-slate-100'
-                            }`}
-                          >
-                            {t.title}
-                          </p>
-                          <div className="flex flex-wrap items-center gap-2 mt-1">
-                            <span className="font-mono-num text-[10px] text-slate-400 flex items-center gap-1">
-                              <Clock className="w-2.5 h-2.5" />
-                              {t.dueTime}
-                            </span>
-                            <span
-                              className={`text-[10px] px-1.5 py-0.5 rounded-full border ${
-                                t.priority === 'high'
-                                  ? 'bg-red-500/10 border-red-500/30 text-red-300'
-                                  : t.priority === 'medium'
-                                  ? 'bg-amber-500/10 border-amber-500/30 text-amber-300'
-                                  : 'bg-white/5 border-white/10 text-slate-400'
-                              }`}
-                            >
-                              {t.priority}
-                            </span>
-                            {t.conversationId && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  onNavigate('inbox', t.conversationId)
-                                }
-                                className="text-[10px] text-violet-300 hover:underline cursor-pointer"
-                              >
-                                {t.contactName || 'Open chat'} →
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    ))
-                  )}
                 </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* RIGHT COLUMN (4 cols): HQ Metrics OR Client AI Value Showcase */}
-        <section
-          className={`xl:col-span-4 rounded-2xl bg-[#11131D]/90 backdrop-blur-xl border border-white/10 ${cardPad} space-y-4`}
-        >
-          {isHQ ? (
-            <>
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="font-display text-sm font-semibold text-slate-100">
-                  Founder Performance & Client Health
-                </h3>
-                <span className="text-[11px] font-mono-num text-emerald-400 shrink-0 whitespace-nowrap">
-                  Live Rollup
+                <span className="font-mono-num text-[10px] px-2.5 py-1 rounded-full bg-white/[0.04] border border-white/10 text-slate-300">
+                  {clientTenants.length} Account{clientTenants.length === 1 ? '' : 's'} Monitored
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
-                <div className="rounded-xl bg-white/[0.03] border border-white/10 p-3">
-                  <p className="text-[10px] font-mono-num uppercase text-slate-400">
-                    Active MRR
+              {clientTenants.length === 0 ? (
+                <div className="rounded-xl bg-[#07080D]/60 border border-dashed border-white/15 p-5 text-center space-y-2">
+                  <p className="text-xs font-medium text-slate-300">
+                    No client sub-accounts to monitor yet
                   </p>
-                  <p className="font-mono-num text-xl font-bold text-emerald-400 mt-1">
-                    ${activeMRR.toLocaleString()}
-                  </p>
-                </div>
-                <div className="rounded-xl bg-white/[0.03] border border-white/10 p-3">
-                  <p className="text-[10px] font-mono-num uppercase text-slate-400">
-                    Revenue Rescued
-                  </p>
-                  <p className="font-mono-num text-xl font-bold text-slate-50 mt-1">
-                    ${totalRescuedAllClients.toLocaleString()}
+                  <p className="text-[11px] text-slate-500">
+                    Once you provision client accounts, Churn Radar flags accounts with &lt;1 booking or 14+ days of inactivity so you can step in early.
                   </p>
                 </div>
-                <div className="rounded-xl bg-white/[0.03] border border-white/10 p-3">
-                  <p className="text-[10px] font-mono-num uppercase text-slate-400">
-                    Active Sub-Accounts
-                  </p>
-                  <p className="font-mono-num text-lg font-bold text-slate-100 mt-1">
-                    {clientTenants.length}
-                  </p>
-                </div>
-                <div className="rounded-xl bg-white/[0.03] border border-white/10 p-3">
-                  <p className="text-[10px] font-mono-num uppercase text-slate-400">
-                    Outreach Close Rate
-                  </p>
-                  <p className="font-mono-num text-lg font-bold text-violet-300 mt-1">
-                    {closeRate}%
-                  </p>
-                </div>
-              </div>
-
-              {/* Client Health Table */}
-              <div>
-                <p className="text-[11px] font-mono-num uppercase tracking-wider text-slate-400 mb-2">
-                  Client Health & ROI
-                </p>
-                <div className="space-y-2 max-h-[210px] overflow-y-auto pr-1">
+              ) : (
+                <div className="space-y-2">
                   {clientTenants.map((client) => {
-                    const mult =
-                      client.monthlyFee > 0
-                        ? (
-                            client.stats.monthlyGainedRevenue / client.monthlyFee
-                          ).toFixed(1)
-                        : 'Lab';
+                    const clientConvs = db.conversations.filter(
+                      (c) => c.tenantId === client.id
+                    );
+                    const lastConvMs = clientConvs.reduce((max, c) => {
+                      const t = new Date(c.lastMessageAt).getTime();
+                      return Number.isFinite(t) && t > max ? t : max;
+                    }, 0);
+                    const createdMs = new Date(client.createdAt).getTime();
+                    const refMs = Math.max(
+                      lastConvMs,
+                      Number.isFinite(createdMs) ? createdMs : 0
+                    );
+                    const inactiveDays = refMs
+                      ? Math.max(0, Math.floor((nowMs - refMs) / 86_400_000))
+                      : 99;
+                    const booked = client.stats.bookedJobsCount;
+                    const rescued = client.stats.missedCallsCaught;
+                    const score = Math.max(
+                      10,
+                      Math.min(
+                        100,
+                        25 +
+                          Math.min(40, booked * 12) +
+                          Math.min(20, rescued * 4) +
+                          (inactiveDays < 7 ? 15 : inactiveDays < 14 ? 8 : 0)
+                      )
+                    );
+                    const atRisk = booked < 1 || inactiveDays >= 14;
+                    const isCritical = booked < 1 && inactiveDays >= 14;
+
                     return (
                       <div
                         key={client.id}
-                        className="rounded-xl bg-white/[0.02] border border-white/10 p-2.5 flex items-center justify-between gap-2"
+                        className={`rounded-xl border p-3.5 flex flex-wrap items-center justify-between gap-3 ${
+                          isCritical
+                            ? 'bg-red-500/[0.07] border-red-500/35'
+                            : atRisk
+                            ? 'bg-amber-500/[0.07] border-amber-500/30'
+                            : 'bg-[#07080D]/60 border-white/10'
+                        }`}
                       >
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <Building2 className="w-3.5 h-3.5 text-violet-400 shrink-0" />
-                            <p className="text-xs font-semibold text-slate-100 truncate">
-                              {client.name}
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div
+                            className={`w-10 h-10 rounded-xl flex items-center justify-center font-mono-num text-sm font-bold border shrink-0 ${
+                              isCritical
+                                ? 'bg-red-500/15 border-red-500/35 text-red-300'
+                                : atRisk
+                                ? 'bg-amber-500/15 border-amber-500/35 text-amber-300'
+                                : 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
+                            }`}
+                          >
+                            {score}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <p className="text-xs font-semibold text-slate-100 truncate">
+                                {client.name}
+                              </p>
+                              <span
+                                className={`text-[9px] font-mono-num uppercase px-2 py-0.5 rounded-full border ${
+                                  isCritical
+                                    ? 'bg-red-500/15 border-red-500/35 text-red-300'
+                                    : atRisk
+                                    ? 'bg-amber-500/15 border-amber-500/35 text-amber-300'
+                                    : 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
+                                }`}
+                              >
+                                {isCritical
+                                  ? 'At Risk · Critical'
+                                  : atRisk
+                                  ? 'At Risk'
+                                  : 'Healthy'}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-slate-400 font-mono-num mt-0.5">
+                              {booked} Booked Job{booked === 1 ? '' : 's'} · {rescued} Rescued ·{' '}
+                              {inactiveDays === 0 ? 'Active today' : `${inactiveDays}d since activity`}
                             </p>
                           </div>
-                          <p className="font-mono-num text-[11px] text-slate-400 mt-0.5">
-                            Rescued ${client.stats.monthlyGainedRevenue.toLocaleString()} ·{' '}
-                            <span className="text-emerald-400">
-                              {mult === 'Lab' ? 'Sandbox' : `${mult}x ROI`}
-                            </span>
-                          </p>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => router.push(`/app/${client.slug}`)}
-                          className="px-2.5 py-1.5 rounded-lg bg-violet-600/75 hover:bg-violet-500 text-[11px] font-medium text-white shrink-0 cursor-pointer transition-colors"
-                        >
-                          Enter Account
-                        </button>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setDigestTargetTenant(client)}
+                            className="px-2.5 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-[11px] font-medium text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
+                            ROI Digest
+                          </button>
+                          {atRisk && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                dataService.addTask('hq', {
+                                  title: `Retention check-in with ${client.name} — "Hey ${client.name.split(' ')[0]}, quick check-in! Want us to launch a seasonal reactivation text to bring in 3–5 booked jobs this week?"`,
+                                  priority: 'high',
+                                  group: 'due_today',
+                                });
+                                pushToast({
+                                  title: `Retention Task Created for ${client.name}`,
+                                  description: 'Added to Due Today with pre-drafted check-in SMS.',
+                                });
+                              }}
+                              className="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/35 text-[11px] font-semibold text-amber-200 cursor-pointer"
+                            >
+                              Create Retention Check-In Task
+                            </button>
+                          )}
+                        </div>
                       </div>
                     );
                   })}
                 </div>
-              </div>
+              )}
+            </div>
+          )}
 
-              {/* Today's Demos */}
-              <div className="pt-2 border-t border-white/10">
-                <div className="flex items-center justify-between mb-2">
-                  <p className="text-[11px] font-mono-num uppercase tracking-wider text-slate-400">
-                    Today’s Demos
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('calendar')}
-                    className="text-[11px] text-violet-300 hover:underline cursor-pointer"
-                  >
-                    Calendar →
-                  </button>
-                </div>
-                {todayAppointments.map((apt) => (
-                  <div
-                    key={apt.id}
-                    className="rounded-xl bg-emerald-500/5 border border-emerald-500/20 px-3 py-2 flex items-center justify-between gap-2 mb-1.5"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-xs font-medium text-slate-100 truncate">
-                        {apt.customerName}
-                      </p>
-                      <p className="text-[11px] text-slate-400 truncate">
-                        {apt.serviceName}
-                      </p>
-                    </div>
-                    <span className="font-mono-num text-[11px] text-emerald-300 shrink-0">
-                      {new Date(apt.startsAt).toLocaleTimeString([], {
-                        hour: 'numeric',
-                        minute: '2-digit',
-                      })}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <TrendingUp className="w-4 h-4 text-emerald-400" />
-                  <h3 className="font-display text-sm font-semibold text-slate-100">
-                    AI Value & Gained Revenue
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowValueReportModal(true)}
-                  className="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-[11px] font-medium text-emerald-300 inline-flex items-center gap-1 cursor-pointer transition-colors"
-                >
-                  <Share2 className="w-3 h-3" />
-                  Value Report
-                </button>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-3">
-                  <p className="text-[10px] font-mono-num uppercase text-emerald-300">
-                    Gained Revenue
-                  </p>
-                  <p className="font-mono-num text-xl font-bold text-emerald-400 mt-1">
-                    ${tenant.stats.monthlyGainedRevenue.toLocaleString()}
-                  </p>
-                </div>
-                <div className="rounded-xl bg-white/[0.03] border border-white/10 p-3">
-                  <p className="text-[10px] font-mono-num uppercase text-slate-400">
-                    Net ROI Multiple
-                  </p>
-                  <p className="font-mono-num text-xl font-bold text-slate-50 mt-1">
-                    {roiMultiple}x
-                  </p>
-                </div>
-                <div className="rounded-xl bg-white/[0.03] border border-white/10 p-3">
-                  <p className="text-[10px] font-mono-num uppercase text-slate-400">
-                    Missed Calls Caught
-                  </p>
-                  <p className="font-mono-num text-lg font-bold text-slate-100 mt-1">
-                    {tenant.stats.missedCallsCaught}
-                  </p>
-                </div>
-                <div className="rounded-xl bg-white/[0.03] border border-white/10 p-3">
-                  <p className="text-[10px] font-mono-num uppercase text-slate-400">
-                    Avg. Response
-                  </p>
-                  <p className="font-mono-num text-lg font-bold text-violet-300 mt-1">
-                    {tenant.stats.avgResponseSeconds}s
-                  </p>
-                </div>
-              </div>
-
-              {/* Revenue vs Subscription Bar */}
-              <div className="rounded-xl bg-[#07080D]/80 border border-white/10 p-3 space-y-2">
-                <div className="flex justify-between text-[11px] text-slate-400">
-                  <span>Gained Revenue vs. Plan Cost</span>
-                  <span className="font-mono-num text-emerald-400">
-                    +${(tenant.stats.monthlyGainedRevenue - tenant.monthlyFee).toLocaleString()} net
-                  </span>
-                </div>
-                <div className="space-y-1.5">
-                  <div className="flex items-center gap-2 text-[10px] font-mono-num">
-                    <span className="w-16 text-slate-400">Gained</span>
-                    <div className="flex-1 h-2.5 rounded-full bg-white/5 overflow-hidden">
-                      <div className="h-full bg-emerald-400 rounded-full w-full" />
-                    </div>
-                    <span className="text-emerald-300">
-                      ${tenant.stats.monthlyGainedRevenue.toLocaleString()}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2 text-[10px] font-mono-num">
-                    <span className="w-16 text-slate-400">Plan Fee</span>
-                    <div className="flex-1 h-2.5 rounded-full bg-white/5 overflow-hidden">
-                      <div
-                        className="h-full bg-violet-400 rounded-full"
-                        style={{
-                          width: `${Math.min(
-                            100,
-                            Math.max(
-                              6,
-                              Math.round(
-                                (tenant.monthlyFee /
-                                  Math.max(1, tenant.stats.monthlyGainedRevenue)) *
-                                  100
-                              )
-                            )
-                          )}%`,
-                        }}
-                      />
-                    </div>
-                    <span className="text-slate-300">${tenant.monthlyFee}</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Gemini Value Proof Summary */}
-              <div className="rounded-xl bg-violet-500/[0.07] border border-violet-500/25 p-3">
-                <p className="text-[10px] font-mono-num uppercase tracking-wider text-violet-300 mb-1 flex items-center gap-1">
+          {/* Subtle Client AI Value Proof Banner (preserves Gemini value proof summary inline) */}
+          {!isHQ && (valueProof || valueProofLoading) && (
+            <div className="rounded-2xl bg-violet-500/[0.06] border border-violet-500/20 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[10px] font-mono-num uppercase tracking-wider text-violet-300 flex items-center gap-1.5 mb-0.5">
                   <Sparkles className="w-3 h-3" />
-                  Value Delivered Summary
+                  Value Delivered Summary · {roiMultiple}x Net ROI
                 </p>
                 {valueProofLoading ? (
-                  <div className="h-10 rounded-lg skeleton-shimmer" />
+                  <div className="h-4 w-72 rounded skeleton-shimmer" />
                 ) : (
                   <p className="text-xs text-slate-300 leading-relaxed">
                     {valueProof}
                   </p>
                 )}
               </div>
-
-              {/* Today's Booked Jobs */}
-              <div className="pt-2 border-t border-white/10">
-                <div className="flex items-center justify-between mb-2">
-                  <p className="text-[11px] font-mono-num uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                    <Calendar className="w-3.5 h-3.5 text-emerald-400" />
-                    Today’s Booked Jobs
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('calendar')}
-                    className="text-[11px] text-violet-300 hover:underline cursor-pointer"
-                  >
-                    View all →
-                  </button>
-                </div>
-                {todayAppointments.length === 0 ? (
-                  <p className="text-xs text-slate-500">No jobs on the board today.</p>
-                ) : (
-                  todayAppointments.map((apt) => (
-                    <div
-                      key={apt.id}
-                      className="rounded-xl bg-white/[0.03] border border-white/10 px-3 py-2 flex items-center justify-between gap-2 mb-1.5"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-xs font-medium text-slate-100 truncate">
-                          {apt.customerName}
-                        </p>
-                        <p className="text-[11px] text-slate-400 truncate">
-                          {apt.serviceName} ·{' '}
-                          <span className="font-mono-num text-emerald-400">
-                            ${apt.price}
-                          </span>
-                        </p>
-                      </div>
-                      <span className="font-mono-num text-[11px] text-slate-300 shrink-0">
-                        {new Date(apt.startsAt).toLocaleTimeString([], {
-                          hour: 'numeric',
-                          minute: '2-digit',
-                        })}
-                      </span>
-                    </div>
-                  ))
-                )}
-              </div>
-            </>
+              <button
+                type="button"
+                onClick={() => setShowValueReportModal(true)}
+                className="shrink-0 self-start sm:self-center px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-xs font-medium text-emerald-300 inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <Share2 className="w-3.5 h-3.5" />
+                Share Report
+              </button>
+            </div>
           )}
-        </section>
+        </div>
+
+        {/* RIGHT SIDEBAR COLUMN */}
+        <div className="space-y-4">
+          {/* Right Top: AI Co-Pilot Card */}
+          <AiCoPilotCard
+            isHQ={isHQ}
+            briefing={briefing}
+            loading={briefingLoading}
+            onRefresh={refreshBriefing}
+            onExecuteAction={handleExecuteBriefingAction}
+            onFallbackAction={isHQ ? onOpenNewSubAccountDrawer : onNewRequest}
+            fallbackLabel={isHQ ? '+ Sub-Account' : '+ Job Request'}
+            onNavigate={onNavigate}
+          />
+
+          {/* Right Middle: Mini Calendar */}
+          <MiniCalendarCard
+            appointments={appointments}
+            isHQ={isHQ}
+            onOpenCalendar={() => onNavigate('calendar')}
+          />
+
+          {/* Right Bottom: Mini Tasks */}
+          <MiniTasksCard
+            tasks={tasks}
+            onAddTask={handleAddTask}
+            onToggleTask={handleToggleTask}
+            onNavigate={onNavigate}
+          />
+        </div>
       </div>
 
-      {/* Shareable Value Report Modal */}
-      <AnimatePresence>
-        {showValueReportModal && (
-          <div className="fixed inset-0 z-[80] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96 }}
-              className="w-full max-w-lg rounded-3xl bg-[#11131D] border border-white/15 p-6 shadow-2xl"
-            >
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-2">
-                  <DollarSign className="w-5 h-5 text-emerald-400" />
-                  <h3 className="font-display text-lg font-bold text-white">
-                    Shareable Monthly Value Report
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowValueReportModal(false)}
-                  className="text-slate-400 hover:text-white cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
+      {/* Live Notifications Slide-Over Drawer */}
+      <NotificationsDrawer
+        open={showNotifications}
+        onClose={() => setShowNotifications(false)}
+        isHQ={isHQ}
+        notifications={notifications}
+        onMarkRead={(id) => dataService.markNotificationRead(id)}
+        onMarkAllRead={() => {
+          dataService.markAllNotificationsRead(tenant.id);
+          pushToast({ title: 'All notifications marked read' });
+        }}
+        onNavigate={onNavigate}
+        onNewRequest={onNewRequest}
+      />
 
-              <div className="rounded-2xl bg-[#07080D] border border-white/10 p-5 space-y-4">
-                <div className="flex items-center justify-between border-b border-white/10 pb-3">
-                  <div>
-                    <p className="text-xs text-slate-400">Business</p>
-                    <p className="font-display font-bold text-slate-100">
-                      {tenant.name}
-                    </p>
-                  </div>
-                  <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 font-mono-num text-xs font-bold text-emerald-300">
-                    {roiMultiple}x Net ROI
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-3 gap-3 text-center">
-                  <div className="rounded-xl bg-white/[0.03] p-3">
-                    <p className="font-mono-num text-lg font-bold text-emerald-400">
-                      ${tenant.stats.monthlyGainedRevenue.toLocaleString()}
-                    </p>
-                    <p className="text-[10px] text-slate-400">Gained Revenue</p>
-                  </div>
-                  <div className="rounded-xl bg-white/[0.03] p-3">
-                    <p className="font-mono-num text-lg font-bold text-slate-100">
-                      {tenant.stats.missedCallsCaught}
-                    </p>
-                    <p className="text-[10px] text-slate-400">Missed Calls Caught</p>
-                  </div>
-                  <div className="rounded-xl bg-white/[0.03] p-3">
-                    <p className="font-mono-num text-lg font-bold text-violet-300">
-                      {tenant.stats.avgResponseSeconds}s
-                    </p>
-                    <p className="text-[10px] text-slate-400">Avg. Reply</p>
-                  </div>
-                </div>
-
-                <p className="text-xs text-slate-300 leading-relaxed">{valueProof}</p>
-              </div>
-
-              <div className="mt-5 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const text = `${tenant.name} — Pocket Desk Monthly Value Report\nGained Revenue: $${tenant.stats.monthlyGainedRevenue.toLocaleString()} (${roiMultiple}x ROI)\nMissed Calls Caught: ${tenant.stats.missedCallsCaught}\nAvg Response: ${tenant.stats.avgResponseSeconds}s\n\n${valueProof}`;
-                    navigator.clipboard?.writeText(text);
-                    setCopiedReport(true);
-                    pushToast({ title: 'Value Report copied to clipboard' });
-                    window.setTimeout(() => setCopiedReport(false), 1800);
-                  }}
-                  className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  {copiedReport ? (
-                    <Check className="w-4 h-4 text-emerald-300" />
-                  ) : (
-                    <Copy className="w-4 h-4" />
-                  )}
-                  {copiedReport ? 'Copied!' : 'Copy Shareable Summary'}
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+      {/* Shareable Monthly/Weekly ROI Digest Modal (Client + HQ Churn Radar) */}
+      {!isHQ && (
+        <ValueReportModal
+          open={showValueReportModal}
+          onClose={() => setShowValueReportModal(false)}
+          tenant={tenant}
+          roiMultiple={roiMultiple}
+          valueProof={valueProof}
+          valueProofLoading={valueProofLoading}
+          onToast={pushToast}
+        />
+      )}
+      {isHQ && digestTargetTenant && (
+        <ValueReportModal
+          open={Boolean(digestTargetTenant)}
+          onClose={() => setDigestTargetTenant(null)}
+          tenant={digestTargetTenant}
+          roiMultiple={
+            digestTargetTenant.monthlyFee > 0
+              ? (
+                  digestTargetTenant.stats.monthlyGainedRevenue /
+                  digestTargetTenant.monthlyFee
+                ).toFixed(1)
+              : '0.0'
+          }
+          valueProof={`${digestTargetTenant.name} caught ${digestTargetTenant.stats.missedCallsCaught} missed calls and generated ${digestTargetTenant.stats.bookedJobsCount} booked jobs worth $${digestTargetTenant.stats.monthlyGainedRevenue.toLocaleString()}.`}
+          valueProofLoading={false}
+          onToast={pushToast}
+        />
+      )}
     </div>
   );
 }

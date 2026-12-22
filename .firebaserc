@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "amped-pod-8skhn",
+    "production": "amped-pod-8skhn"
+  }
+}

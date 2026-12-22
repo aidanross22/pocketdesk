@@ -36,6 +36,8 @@ export interface ServiceOffering {
   defaultPrice: number;
   durationMins: number;
   depositAmount?: number;
+  depositRequired?: boolean;
+  depositPct?: number;
 }
 
 export interface CustomValues {
@@ -77,13 +79,19 @@ export interface Tenant {
   id: string;
   slug: string;
   name: string;
+  ownerFirstName?: string;
+  email?: string;
+  timezone?: string;
   vertical: BusinessVertical;
   city: string;
   phone: string;
   planTier: PlanTier;
   monthlyFee: number;
+  landingPageAddon?: boolean;
+  landingPageFee?: number;
   isSandbox?: boolean;
   isMagicConfig?: boolean;
+  accessToken?: string;
   brandTone: string;
   missedCallScript: string;
   services: ServiceOffering[];
@@ -96,13 +104,37 @@ export interface Tenant {
 
 export type MessageSender = 'inbound' | 'ai' | 'owner' | 'system';
 
+export type MessageChannel = 'SMS' | 'Email' | 'Internal Note';
+
 export type SystemEventType =
   | 'missed_call'
   | 'magic_link_opened'
   | 'appointment_confirmed'
   | 'payment_link_sent'
   | 'estimate_sent'
-  | 'job_booked';
+  | 'estimate_approved'
+  | 'job_booked'
+  | 'on_my_way'
+  | 'private_feedback'
+  | 'spam_blocked'
+  | 'call_logged'
+  | 'email_sent'
+  | 'google_voice_synced';
+
+export type MessageDeliveryState = 'queued' | 'sent' | 'delivered' | 'read';
+
+export type ConversationSentiment =
+  | 'Warm'
+  | 'Urgent'
+  | 'Price Sensitive'
+  | 'Ready to Book'
+  | 'Cold';
+
+export interface ContactFact {
+  id: string;
+  label: string;
+  value: string;
+}
 
 export interface Message {
   id: string;
@@ -112,6 +144,49 @@ export interface Message {
   body: string;
   timestamp: string;
   systemType?: SystemEventType;
+  channel?: MessageChannel;
+  subject?: string;
+  emailFrom?: string;
+  emailTo?: string;
+  externalMessageId?: string;
+  deliveryStatus?: string;
+  deliveryState?: MessageDeliveryState;
+  scheduledFor?: string;
+  meetLink?: string;
+  imageUrl?: string;
+  translatedText?: string;
+  originalLanguage?: string;
+  recordingUrl?: string;
+  durationSecs?: number;
+  transcriptSummary?: string;
+  actionItems?: string[];
+  quotedMessageId?: string;
+  estimateId?: string;
+  mentions?: string[];
+  reactions?: string[];
+}
+
+export type InboundEmailDepartment =
+  | 'support'
+  | 'sales'
+  | 'billing'
+  | 'general';
+
+export interface InboundEmailRoute {
+  id: string;
+  tenantId: string;
+  address: string;
+  department: InboundEmailDepartment;
+  label: string;
+  enabled: boolean;
+  autoCreateContact: boolean;
+  autoAssignTo?: string;
+  defaultTags: string[];
+  forwardToEmail?: string;
+  priority: 'normal' | 'high' | 'urgent';
+  receivedCount: number;
+  lastReceivedAt?: string;
+  createdAt: string;
 }
 
 export type ClientConversationStatus =
@@ -140,15 +215,33 @@ export interface ProspectAudit {
   promotedTenantId?: string;
 }
 
+export interface ThreadAiBrief {
+  summary: string;
+  sentiment: ConversationSentiment;
+  nextBestActionLabel: string;
+  nextBestActionType:
+    | 'prefill_followup'
+    | 'drop_deposit'
+    | 'offer_slot'
+    | 'send_portal'
+    | 'mark_booked';
+  suggestedDraft?: string;
+  generatedAt: string;
+  isFallback?: boolean;
+}
+
 export interface Conversation {
   id: string;
   tenantId: string;
   contactName: string;
   contactPhone: string;
   contactEmail?: string;
-  channel: 'SMS' | 'Web' | 'DM';
+  channel: 'SMS' | 'Web' | 'DM' | 'Email';
   status: ClientConversationStatus;
   aiAutopilot: boolean;
+  assignedTo?: string;
+  assignedAgentId?: string;
+  priority?: 'normal' | 'high' | 'urgent';
   requestedService: string;
   estimatedValue: number;
   bookedRevenue?: number;
@@ -156,6 +249,14 @@ export interface Conversation {
   lastMessageAt: string;
   lastMessagePreview: string;
   prospectAudit?: ProspectAudit;
+  resolved?: boolean;
+  resolvedAt?: string;
+  snoozedUntil?: string;
+  aiSummary?: string;
+  sentiment?: ConversationSentiment;
+  aiBrief?: ThreadAiBrief;
+  extractedFacts?: ContactFact[];
+  enrolledWorkflowIds?: string[];
 }
 
 export type NotificationCategory = 'reply' | 'booking' | 'alert';
@@ -201,20 +302,45 @@ export interface DayAvailability {
   end: string;
 }
 
+export type OutOfAreaBehavior = 'block' | 'travel_fee' | 'waitlist';
+
 export interface AvailabilityRule {
   tenantId: string;
   timezone: string;
   slotDurationMins: 15 | 30 | 60 | 90;
   bufferMins: 0 | 15 | 30;
   weeklyHours: Record<DayOfWeek, DayAvailability>;
+  lookBusyEnabled?: boolean;
+  lookBusyVisiblePct?: number;
+  serviceAreaPrefixes?: string[];
+  outOfAreaBehavior?: OutOfAreaBehavior;
+  travelFeeAmount?: number;
+  clusterModeEnabled?: boolean;
+  rescheduleWindowHours?: number;
 }
 
 export type AppointmentStatus =
   | 'confirmed'
   | 'pending'
+  | 'on_my_way'
+  | 'in_progress'
   | 'completed'
   | 'no_show'
   | 'cancelled';
+
+export interface AppointmentPrepItem {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
+export interface JobReviewFeedback {
+  rating: number;
+  comment: string;
+  createdAt: string;
+  privateShield: boolean;
+  publishedToSite?: boolean;
+}
 
 export interface Appointment {
   id: string;
@@ -230,8 +356,23 @@ export interface Appointment {
   status: AppointmentStatus;
   price: number;
   depositPaid?: number;
+  location?: string;
+  postalCode?: string;
+  isOutdoor?: boolean;
   notes?: string;
   conversationId?: string;
+  portalToken?: string;
+  techName?: string;
+  etaMins?: number;
+  beforePhotos?: string[];
+  afterPhotos?: string[];
+  reviewFeedback?: JobReviewFeedback;
+  meetLink?: string;
+  googleEventId?: string;
+  gmailConfirmationSent?: boolean;
+  prepChecklist?: AppointmentPrepItem[];
+  prepNotes?: string;
+  prepBrief?: string;
 }
 
 export interface SnapshotBlueprint {
@@ -265,6 +406,23 @@ export interface HQCampaign {
   status: 'active' | 'paused';
 }
 
+export interface EstimateLineItem {
+  id: string;
+  description: string;
+  qty: number;
+  unitPrice: number;
+}
+
+export interface EstimateTier {
+  id: string;
+  name: 'Good' | 'Better' | 'Best' | string;
+  badge?: string;
+  description: string;
+  lineItems: EstimateLineItem[];
+  total: number;
+  recommended?: boolean;
+}
+
 export interface EstimateInvoice {
   id: string;
   tenantId: string;
@@ -275,6 +433,17 @@ export interface EstimateInvoice {
   status: 'draft' | 'sent' | 'approved' | 'paid';
   createdAt: string;
   paidAt?: string;
+  lineItems?: EstimateLineItem[];
+  tiers?: EstimateTier[];
+  selectedTierId?: string;
+  approvedByName?: string;
+  approvedAt?: string;
+  portalToken?: string;
+  isDeposit?: boolean;
+  depositPct?: number;
+  paymentLink?: string;
+  appointmentId?: string;
+  photoQuoteSummary?: string;
 }
 
 export interface ReactivationContact {
@@ -318,6 +487,7 @@ export interface GoogleReview {
   date: string;
   aiReplyDraft?: string;
   replied: boolean;
+  publishedToSite?: boolean;
 }
 
 export interface TextSnippet {
@@ -354,7 +524,10 @@ export interface ZeroOnboardingConfig {
 export type WorkspaceView =
   | 'command_center'
   | 'inbox'
+  | 'contacts'
   | 'calendar'
+  | 'booking_hub'
+  | 'landing_page'
   | 'automations'
   | 'quote_form'
   | 'jobs_reviews'
@@ -366,7 +539,318 @@ export type WorkspaceView =
   | 'snapshots'
   | 'marketing_hub'
   | 'feature_lab'
-  | 'saas_rebilling';
+  | 'saas_rebilling'
+  | 'settings';
+
+export type ContactSource =
+  | 'manual'
+  | 'csv_import'
+  | 'inbox'
+  | 'booking'
+  | 'website'
+  | 'google_voice';
+
+export interface ContactCustomProperty {
+  id: string;
+  label: string;
+  value: string;
+}
+
+export interface ContactDocument {
+  id: string;
+  name: string;
+  kind: 'estimate' | 'contract' | 'photo' | 'link' | 'note_doc';
+  url?: string;
+  content?: string;
+  uploadedAt: string;
+}
+
+export interface ContactActivityNote {
+  id: string;
+  author: string;
+  body: string;
+  createdAt: string;
+}
+
+export interface ContactRecord {
+  id: string;
+  tenantId: string;
+  name: string;
+  phone: string;
+  email?: string;
+  companyOrCity?: string;
+  address?: string;
+  assignedTo?: string;
+  statusLabel?: string;
+  customProperties?: ContactCustomProperty[];
+  documents?: ContactDocument[];
+  activityNotes?: ContactActivityNote[];
+  tags: string[];
+  notes?: string;
+  source: ContactSource;
+  createdAt: string;
+  importedAt?: string;
+  conversationId?: string;
+}
+
+export type LandingPageTheme =
+  | 'obsidian_violet'
+  | 'emerald_trade'
+  | 'amber_craft'
+  | 'crisp_light';
+
+export type LandingPageGoal =
+  | 'instant_quote'
+  | 'direct_booking'
+  | 'missed_call_callback';
+
+export interface LandingPageHighlight {
+  id: string;
+  title: string;
+  detail: string;
+}
+
+export interface LandingPageStep {
+  id: string;
+  stepNumber: string;
+  title: string;
+  description: string;
+}
+
+export interface LandingPageFaq {
+  id: string;
+  question: string;
+  answer: string;
+}
+
+export type PageElementType =
+  | 'headline'
+  | 'text'
+  | 'image'
+  | 'video'
+  | 'list'
+  | 'icon_row'
+  | 'button'
+  | 'form'
+  | 'custom_form'
+  | 'custom_survey'
+  | 'booking'
+  | 'services_grid'
+  | 'reviews_grid'
+  | 'faq_list';
+
+export interface PageElement {
+  id: string;
+  type: PageElementType;
+  label?: string;
+  content: string;
+  subtext?: string;
+  mediaUrl?: string;
+  items?: string[];
+  buttonAction?: 'scroll_quote' | 'scroll_booking' | 'tel_call' | 'external_url';
+  buttonUrl?: string;
+  align?: 'left' | 'center';
+  formId?: string;
+  surveyId?: string;
+}
+
+export type PageSectionType =
+  | 'hero'
+  | 'trust_highlights'
+  | 'services'
+  | 'steps'
+  | 'quote_form'
+  | 'custom_form'
+  | 'custom_survey'
+  | 'booking'
+  | 'reviews'
+  | 'faq'
+  | 'cta_banner'
+  | 'custom';
+
+export interface PageSection {
+  id: string;
+  type: PageSectionType;
+  title: string;
+  visible: boolean;
+  badge?: string;
+  headline?: string;
+  subheadline?: string;
+  elements: PageElement[];
+}
+
+export interface SiteBuilderStep {
+  id: string;
+  name: string;
+  sections: PageSection[];
+}
+
+export interface LandingPageConfig {
+  id: string;
+  tenantId: string;
+  published: boolean;
+  theme: LandingPageTheme;
+  primaryGoal: LandingPageGoal;
+  heroBadge: string;
+  headline: string;
+  subheadline: string;
+  primaryCtaLabel: string;
+  secondaryCtaLabel: string;
+  serviceAreaText: string;
+  guaranteeBadge: string;
+  highlights: LandingPageHighlight[];
+  processSteps: LandingPageStep[];
+  faqs: LandingPageFaq[];
+  showPricing: boolean;
+  showReviews: boolean;
+  showBookingEmbed: boolean;
+  showQuoteForm: boolean;
+  seoTitle: string;
+  seoDescription: string;
+  pageViews: number;
+  quoteSubmissions: number;
+  updatedAt: string;
+  steps?: SiteBuilderStep[];
+  activeStepId?: string;
+  aiModelUsed?: string;
+  lastAiPrompt?: string;
+  attachedFormIds?: string[];
+  attachedSurveyIds?: string[];
+}
+
+export type TelephonyMode = 'google_voice_bridge' | 'automated_voip';
+export type GoogleVoiceDialerBehavior =
+  | 'google_voice_web'
+  | 'native_links'
+  | 'webrtc_simulator';
+export type MeetGenerationRule = 'always' | 'virtual_only' | 'off';
+export type TeamMemberRole =
+  | 'Super Admin'
+  | 'Sales Rep'
+  | 'Support'
+  | 'AI Ops Engineer'
+  | 'Marketing Lead'
+  | 'Account Manager'
+  | 'AI Agent Seat'
+  | 'Owner'
+  | 'Crew Lead'
+  | 'Tech';
+
+export interface WorkspaceTeamMember {
+  id: string;
+  tenantId: string;
+  name: string;
+  email: string;
+  role: TeamMemberRole;
+  status: 'active' | 'invited';
+  title?: string;
+  phone?: string;
+  bio?: string;
+  skills?: string[];
+  avatarColor?: string;
+  avatarUrl?: string;
+  assignedTenantIds?: string[];
+  hourlyRate?: number;
+  availabilityNote?: string;
+  memberType?: 'human' | 'ai_seat';
+  attachedAgentId?: string;
+}
+
+export interface AgencySettings {
+  setupCompleted?: boolean;
+  agencyName: string;
+  supportEmail: string;
+  agencyWebsite: string;
+  customDomain: string;
+  cnameVerified: boolean;
+  logoUrl: string;
+  accentTheme: 'violet' | 'emerald' | 'indigo';
+  autoAttachMeetToDemos: boolean;
+  sendOutreachFromGmail: boolean;
+  telephonyMode: TelephonyMode;
+  googleVoiceNumber: string;
+  autoSyncGoogleVoiceAlerts: boolean;
+  dialerBehavior: GoogleVoiceDialerBehavior;
+  twilioAccountSid: string;
+  twilioAuthTokenMasked: string;
+  telnyxApiKeyMasked: string;
+  smsMarkupPct: number;
+  aiMarkupPct: number;
+  landingPageAddonFee?: number;
+  notifyOnMissedCall: boolean;
+  notifyOnBooking: boolean;
+  notifyOnMagicLinkOpen: boolean;
+  routingTargetEmail: string;
+  autoSendRoiDigest?: boolean;
+  roiDigestFrequency?: 'weekly' | 'monthly';
+}
+
+export interface GoogleCalendarBusyWindow {
+  start: string;
+  end: string;
+  summary?: string;
+}
+
+export interface GoogleCalendarIntegration {
+  connected: boolean;
+  mode: 'oauth' | 'demo';
+  connectedEmail?: string;
+  selectedCalendarId: string;
+  availableCalendars: string[];
+  twoWaySync: boolean;
+  autoGenerateMeet: MeetGenerationRule;
+  busyWindows: GoogleCalendarBusyWindow[];
+  lastSyncedAt?: string;
+}
+
+export interface GmailIntegration {
+  connected: boolean;
+  mode: 'oauth' | 'demo';
+  connectedEmail?: string;
+  fromName: string;
+  signature: string;
+  sendBookingAndEstimateEmails: boolean;
+  lastSyncedAt?: string;
+}
+
+export interface TelephonyIntegration {
+  mode: TelephonyMode;
+  googleVoiceNumber: string;
+  dedicatedNumber?: string;
+  dialerBehavior: GoogleVoiceDialerBehavior;
+  ringTimeoutSecs: 15 | 20 | 30;
+  quietHoursEnabled: boolean;
+  quietHoursStart: string;
+  quietHoursEnd: string;
+  autoSyncGoogleVoiceAlerts: boolean;
+  spamGuardEnabled?: boolean;
+  notifyMissedCall: boolean;
+  notifyNewBooking: boolean;
+  notifyPaidInvoice: boolean;
+  lastVoiceSyncAt?: string;
+}
+
+export interface WorkspaceIntegration {
+  tenantId: string;
+  googleCalendar: GoogleCalendarIntegration;
+  gmail: GmailIntegration;
+  telephony: TelephonyIntegration;
+}
+
+export interface CallLog {
+  id: string;
+  tenantId: string;
+  conversationId?: string;
+  contactName: string;
+  direction: 'inbound' | 'outbound';
+  fromNumber: string;
+  toNumber: string;
+  durationSecs: number;
+  outcome: 'connected' | 'missed' | 'voicemail' | 'handoff';
+  notes: string;
+  provider: 'google_voice' | 'twilio' | 'webrtc_sim';
+  createdAt: string;
+}
 
 export interface DailyBriefingResult {
   summary: string;
@@ -388,7 +872,307 @@ export interface CaseStudyResult {
   adAngle: string;
 }
 
+export type WorkflowNodeCategory = 'triggers' | 'core' | 'logic' | 'actions';
+
+export type WorkflowNodeType =
+  | 'trigger'
+  | 'ai_agent'
+  | 'end'
+  | 'note'
+  | 'if_else'
+  | 'wait'
+  | 'approval'
+  | 'send_sms'
+  | 'send_email'
+  | 'assign_tag'
+  | 'create_task'
+  | 'webhook';
+
+export interface WorkflowNode {
+  id: string;
+  type: WorkflowNodeType;
+  category: WorkflowNodeCategory;
+  label: string;
+  subtitle?: string;
+  x: number;
+  y: number;
+  config: {
+    triggerEvent?:
+      | 'missed_call'
+      | 'quote_submitted'
+      | 'appointment_booked'
+      | 'tag_added'
+      | 'manual';
+    promptOrMessage?: string;
+    subject?: string;
+    waitAmount?: number;
+    waitUnit?: 'seconds' | 'minutes' | 'hours' | 'days';
+    branches?: string[];
+    tagName?: string;
+    taskTitle?: string;
+    webhookUrl?: string;
+    noteText?: string;
+  };
+}
+
+export interface WorkflowEdge {
+  id: string;
+  sourceId: string;
+  sourceBranch?: string;
+  targetId: string;
+}
+
+export interface AutomationWorkflow {
+  id: string;
+  tenantId: string;
+  name: string;
+  description?: string;
+  status: 'draft' | 'published';
+  source: 'blank' | 'template' | 'ai_prompt';
+  aiPrompt?: string;
+  nodes: WorkflowNode[];
+  edges: WorkflowEdge[];
+  runCount: number;
+  lastRunAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type SocialPlatform =
+  | 'instagram'
+  | 'facebook'
+  | 'linkedin'
+  | 'tiktok'
+  | 'youtube_shorts'
+  | 'x'
+  | 'google_business';
+
+export type SocialPostStatus =
+  | 'draft'
+  | 'needs_approval'
+  | 'scheduled'
+  | 'published';
+
+export interface SocialAccount {
+  id: string;
+  tenantId: string;
+  platform: SocialPlatform;
+  handle: string;
+  displayName: string;
+  profileUrl?: string;
+  webhookUrl?: string;
+  status: 'connected' | 'paused';
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SocialPostMetrics {
+  impressions: number;
+  likes: number;
+  comments: number;
+  clicks: number;
+}
+
+export interface SocialPost {
+  id: string;
+  tenantId: string;
+  title?: string;
+  caption: string;
+  hashtags: string[];
+  platforms: SocialPlatform[];
+  status: SocialPostStatus;
+  scheduledFor?: string;
+  publishedAt?: string;
+  ctaLabel?: string;
+  ctaUrl?: string;
+  mediaUrl?: string;
+  mediaType: 'image' | 'video' | 'carousel' | 'text';
+  mediaLabel?: string;
+  aiTopic?: string;
+  campaignId?: string;
+  metrics: SocialPostMetrics;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GeneratedSocialDraft {
+  title: string;
+  caption: string;
+  hashtags: string[];
+  shotIdea: string;
+  bestPostingWindow: string;
+  ctaLabel: string;
+  aiModelUsed?: string;
+}
+
+export type AntigravityAgentRole =
+  | 'Missed-Call Qualifier'
+  | 'Outreach Closer'
+  | 'Review Concierge'
+  | 'Dispatch Coordinator'
+  | 'Website & Form Router'
+  | 'Custom Agent';
+
+export interface AntigravityAgent {
+  id: string;
+  tenantId: string;
+  name: string;
+  roleType: AntigravityAgentRole;
+  model: 'gemini-2.5-flash' | 'gemini-2.5-pro' | 'antigravity-agent';
+  antigravitySkill: string;
+  endpointUrl?: string;
+  systemPrompt: string;
+  toolsEnabled: string[];
+  temperature: number;
+  autoPilot: boolean;
+  status: 'active' | 'paused';
+  attachedMemberId?: string;
+  runCount: number;
+  lastRunAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type ExecutionLogCategory =
+  | 'ai_agent'
+  | 'workflow'
+  | 'automation'
+  | 'webhook'
+  | 'messaging'
+  | 'billing'
+  | 'landing_page'
+  | 'system';
+
+export interface ExecutionLog {
+  id: string;
+  tenantId: string;
+  category: ExecutionLogCategory;
+  action: string;
+  actor: string;
+  agentId?: string;
+  status: 'success' | 'warning' | 'error';
+  durationMs?: number;
+  summary: string;
+  payloadJson?: string;
+  timestamp: string;
+}
+
+export type CustomFormFieldType =
+  | 'text'
+  | 'email'
+  | 'phone'
+  | 'number'
+  | 'date'
+  | 'textarea'
+  | 'select'
+  | 'checkbox';
+
+export interface CustomFormField {
+  id: string;
+  label: string;
+  type: CustomFormFieldType;
+  placeholder?: string;
+  required: boolean;
+  options?: string[];
+}
+
+export interface CustomFormDef {
+  id: string;
+  tenantId: string;
+  name: string;
+  description?: string;
+  submitLabel: string;
+  successMessage: string;
+  routeToInbox: boolean;
+  fields: CustomFormField[];
+  submissionCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type CustomSurveyQuestionType =
+  | 'rating_5'
+  | 'nps_10'
+  | 'multiple_choice'
+  | 'yes_no'
+  | 'short_text'
+  | 'long_text';
+
+export interface CustomSurveyQuestion {
+  id: string;
+  prompt: string;
+  type: CustomSurveyQuestionType;
+  required: boolean;
+  options?: string[];
+}
+
+export interface CustomSurveyDef {
+  id: string;
+  tenantId: string;
+  name: string;
+  description?: string;
+  displayMode: 'single_page' | 'step_by_step';
+  submitLabel: string;
+  thankYouMessage: string;
+  questions: CustomSurveyQuestion[];
+  responseCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FormSurveySubmission {
+  id: string;
+  tenantId: string;
+  kind: 'form' | 'survey';
+  itemId: string;
+  itemName: string;
+  respondentName?: string;
+  respondentContact?: string;
+  answers: Record<string, string>;
+  scoreSummary?: string;
+  conversationId?: string;
+  submittedAt: string;
+}
+
+export type PaymentProviderType =
+  | 'stripe'
+  | 'square'
+  | 'paypal'
+  | 'interac_etransfer'
+  | 'ach_wire'
+  | 'custom_link';
+
+export interface PaymentGatewayConfig {
+  id: string;
+  provider: PaymentProviderType;
+  label: string;
+  accountIdentifier: string;
+  checkoutBaseUrl?: string;
+  instructions?: string;
+  feePct: number;
+  isDefault: boolean;
+  status: 'connected' | 'paused';
+  supportsRecurring: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SaaSRebillingCharge {
+  id: string;
+  tenantId: string;
+  tenantName: string;
+  amount: number;
+  description: string;
+  gatewayId: string;
+  gatewayLabel: string;
+  checkoutUrl: string;
+  status: 'pending_link' | 'paid';
+  createdAt: string;
+}
+
 export interface PocketDeskDatabase {
+  schemaVersion?: number;
   tenants: Tenant[];
   featureFlags: FeatureFlagConfig[];
   snapshots: SnapshotBlueprint[];
@@ -405,4 +1189,61 @@ export interface PocketDeskDatabase {
   maintenanceClubs: MaintenanceClubMember[];
   googleReviews: GoogleReview[];
   textSnippets: TextSnippet[];
+  agencySettings: AgencySettings;
+  workspaceIntegrations: WorkspaceIntegration[];
+  callLogs: CallLog[];
+  teamMembers: WorkspaceTeamMember[];
+  landingPages: LandingPageConfig[];
+  contacts: ContactRecord[];
+  workflows: AutomationWorkflow[];
+  socialAccounts: SocialAccount[];
+  socialPosts: SocialPost[];
+  antigravityAgents: AntigravityAgent[];
+  executionLogs: ExecutionLog[];
+  customForms: CustomFormDef[];
+  customSurveys: CustomSurveyDef[];
+  formSurveySubmissions: FormSurveySubmission[];
+  paymentGateways: PaymentGatewayConfig[];
+  saasCharges: SaaSRebillingCharge[];
+  inboundEmailRoutes?: InboundEmailRoute[];
 }
+
+export interface PhotoQuoteResult {
+  detectedScope: string;
+  suggestedTier: string;
+  lowEstimate: number;
+  highEstimate: number;
+  clarifyingQuestions: string[];
+  draftSms: string;
+  isFallback?: boolean;
+}
+
+export interface VoiceActionResult {
+  draft: string;
+  suggestedAction?: {
+    type: 'attach_estimate' | 'set_eta' | 'none';
+    label?: string;
+    value?: string | number;
+  };
+  isFallback?: boolean;
+}
+
+export interface PortalData {
+  token: string;
+  tenant: {
+    id: string;
+    slug: string;
+    name: string;
+    vertical: BusinessVertical;
+    city: string;
+    phone: string;
+    email?: string;
+    reviewLink: string;
+    rescheduleWindowHours: number;
+  };
+  appointment?: Appointment;
+  estimates: EstimateInvoice[];
+  paymentLink?: string;
+  paymentLabel?: string;
+}
+

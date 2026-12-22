@@ -1,0 +1,65 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// Collection /workspaces/{workspaceId} (ID: Firebase Auth UID)
+//   - ownerId: string (required, immutable, == request.auth.uid, size <= 128)
+//   - displayName: string (optional, size <= 120)
+//   - payload: string (required, serialized workspace JSON, size <= 900000)
+//   - updatedAt: timestamp (required)
+//
+// Access Matrix:
+// Collection /workspaces/{workspaceId} ->
+//   get: owner only (request.auth.uid == workspaceId)
+//   list: authenticated owner only (resource.data.ownerId == request.auth.uid)
+//   create: owner only (request.resource.data.ownerId == request.auth.uid, isValidWorkspace)
+//   update: owner only (ownerId immutable, isValidWorkspace)
+//   delete: owner only
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidWorkspace(data) {
+      return hasRequiredFields(['ownerId', 'payload', 'updatedAt'])
+        && hasOnlyAllowedFields(['ownerId', 'displayName', 'payload', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId.size() > 0
+        && data.ownerId.size() <= 128
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 120))
+        && data.payload is string
+        && data.payload.size() > 0
+        && data.payload.size() <= 900000
+        && data.updatedAt is timestamp;
+    }
+
+    match /workspaces/{workspaceId} {
+      allow get: if isOwner(workspaceId);
+      allow list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isOwner(workspaceId)
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidWorkspace(request.resource.data);
+      allow update: if isOwner(workspaceId)
+        && isValidWorkspace(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId']);
+      allow delete: if isOwner(workspaceId);
+    }
+  }
+}

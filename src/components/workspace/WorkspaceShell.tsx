@@ -1,13 +1,13 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   LayoutDashboard,
   MessageSquare,
   Calendar,
+  CalendarCheck2,
   Zap,
   FileText,
   Star,
@@ -26,20 +26,23 @@ import {
   Plus,
   Search,
   Sparkles,
-  PhoneMissed,
   Copy,
   Check,
   X,
   HelpCircle,
-  RotateCcw,
   SlidersHorizontal,
   ArrowLeft,
-  Smartphone,
   Building2,
   FlaskRound,
   Command,
+  Settings,
+  Phone,
+  Globe,
 } from 'lucide-react';
+import { PocketDeskLogo, PocketDeskWordmark } from '@/components/ui/PocketDeskLogo';
 import { usePocketDesk } from '@/components/providers/PocketDeskProvider';
+import { isFounderUser } from '@/config/access';
+import { buildAppUrl, buildSiteUrl } from '@/lib/domains';
 import { dataService, encodeMagicConfig } from '@/services/dataService';
 import { geminiService } from '@/services/geminiService';
 import {
@@ -53,12 +56,21 @@ import {
 import { CommandCenter } from './CommandCenter';
 import { ThreePaneInbox } from './ThreePaneInbox';
 import { BookingEngine } from './BookingEngine';
+import { AppointmentBookingHub } from '@/components/booking/AppointmentBookingHub';
+import { LandingPageStudio } from '@/components/landing/LandingPageStudio';
+import { ContactsPageView } from '@/components/contacts/ContactsPageView';
+import { WorkflowStudio } from '@/components/automations/WorkflowStudio';
+import {
+  DialerLaunchTarget,
+  WorkspaceRouteProvider,
+} from './WorkspaceRouteContext';
 import {
   FeatureLabManager,
   MarketingHubModule,
   SaaSRebillingTracker,
   SnapshotsManager,
 } from '@/components/hq/FounderHQModules';
+import { AgencySettingsView } from '@/components/hq/AgencySettingsView';
 import {
   CrewDispatchView,
   DatabaseReactivationView,
@@ -66,21 +78,27 @@ import {
   MaintenanceClubsView,
   QuickQuoteWidgetView,
   QuoteToCashView,
-  SimpleAutomationsView,
   VoiceReceptionistView,
 } from '@/components/client/ClientModules';
+import { ClientSettingsView } from '@/components/client/ClientSettingsView';
+import { PhoneDialerPopover } from '@/components/shell/PhoneDialerPopover';
 
 interface WorkspaceShellProps {
   tenantSlug: string;
   magicWelcomeBusinessName?: string;
+  routeMode?: boolean;
+  children?: React.ReactNode;
 }
 
 type DrawerType =
   | null
   | 'new_account'
+  | 'new_request'
   | 'availability'
   | 'custom_values'
   | 'snippets';
+
+type NavGroupKey = 'CORE' | 'OPERATIONS' | 'GROWTH' | 'SYSTEM';
 
 interface NavItem {
   id: WorkspaceView;
@@ -88,27 +106,187 @@ interface NavItem {
   icon: React.ComponentType<{ className?: string }>;
   badge?: number;
   labTag?: boolean;
+  group: NavGroupKey;
+}
+
+function viewFromPathname(pathname: string, isHQ: boolean): WorkspaceView {
+  if (isHQ) {
+    if (pathname.startsWith('/hq/outreach')) return 'inbox';
+    if (pathname.startsWith('/hq/contacts')) return 'contacts';
+    if (pathname.startsWith('/hq/calendar')) return 'calendar';
+    if (pathname.startsWith('/hq/booking')) return 'booking_hub';
+    if (pathname.startsWith('/hq/landing-pages')) return 'landing_page';
+    if (pathname.startsWith('/hq/automations')) return 'automations';
+    if (pathname.startsWith('/hq/marketing')) return 'marketing_hub';
+    if (pathname.startsWith('/hq/snapshots')) return 'snapshots';
+    if (pathname.startsWith('/hq/feature-lab')) return 'feature_lab';
+    if (pathname.startsWith('/hq/billing')) return 'saas_rebilling';
+    if (pathname.startsWith('/hq/settings')) return 'settings';
+    return 'command_center';
+  }
+  if (pathname.endsWith('/inbox')) return 'inbox';
+  if (pathname.endsWith('/contacts')) return 'contacts';
+  if (pathname.endsWith('/calendar')) return 'calendar';
+  if (pathname.includes('/booking')) return 'booking_hub';
+  if (pathname.endsWith('/website')) return 'landing_page';
+  if (pathname.endsWith('/quote-form')) return 'quote_form';
+  if (pathname.endsWith('/jobs')) return 'jobs_reviews';
+  if (pathname.endsWith('/automations')) return 'automations';
+  if (pathname.endsWith('/estimates')) return 'quote_to_cash';
+  if (pathname.endsWith('/reactivation')) return 'reactivation';
+  if (pathname.endsWith('/dispatch')) return 'crew_dispatch';
+  if (pathname.endsWith('/voice-ai')) return 'voice_receptionist';
+  if (pathname.endsWith('/memberships')) return 'maintenance_clubs';
+  if (pathname.endsWith('/settings')) return 'settings';
+  return 'command_center';
+}
+
+function pathForView(
+  view: WorkspaceView,
+  isHQ: boolean,
+  slug: string,
+  token: string | null,
+  convId?: string
+): string {
+  let base = '';
+  if (isHQ) {
+    switch (view) {
+      case 'inbox':
+        base = '/hq/outreach';
+        break;
+      case 'contacts':
+        base = '/hq/contacts';
+        break;
+      case 'calendar':
+        base = '/hq/calendar';
+        break;
+      case 'booking_hub':
+        base = '/hq/booking';
+        break;
+      case 'landing_page':
+        base = '/hq/landing-pages';
+        break;
+      case 'automations':
+        base = '/hq/automations';
+        break;
+      case 'marketing_hub':
+        base = '/hq/marketing';
+        break;
+      case 'snapshots':
+        base = '/hq/snapshots';
+        break;
+      case 'feature_lab':
+        base = '/hq/feature-lab';
+        break;
+      case 'saas_rebilling':
+        base = '/hq/billing';
+        break;
+      case 'settings':
+        base = '/hq/settings';
+        break;
+      default:
+        base = '/hq';
+    }
+  } else {
+    switch (view) {
+      case 'inbox':
+        base = `/app/${slug}/inbox`;
+        break;
+      case 'contacts':
+        base = `/app/${slug}/contacts`;
+        break;
+      case 'calendar':
+        base = `/app/${slug}/calendar`;
+        break;
+      case 'booking_hub':
+        base = `/app/${slug}/booking`;
+        break;
+      case 'landing_page':
+        base = `/app/${slug}/website`;
+        break;
+      case 'quote_form':
+        base = `/app/${slug}/quote-form`;
+        break;
+      case 'jobs_reviews':
+        base = `/app/${slug}/jobs`;
+        break;
+      case 'automations':
+        base = `/app/${slug}/automations`;
+        break;
+      case 'quote_to_cash':
+        base = `/app/${slug}/estimates`;
+        break;
+      case 'reactivation':
+        base = `/app/${slug}/reactivation`;
+        break;
+      case 'crew_dispatch':
+        base = `/app/${slug}/dispatch`;
+        break;
+      case 'voice_receptionist':
+        base = `/app/${slug}/voice-ai`;
+        break;
+      case 'maintenance_clubs':
+        base = `/app/${slug}/memberships`;
+        break;
+      case 'settings':
+        base = `/app/${slug}/settings`;
+        break;
+      default:
+        base = `/app/${slug}`;
+    }
+  }
+  const params = new URLSearchParams();
+  if (token) params.set('token', token);
+  if (convId && view === 'inbox') params.set('conv', convId);
+  const qs = params.toString();
+  return qs ? `${base}?${qs}` : base;
 }
 
 export function WorkspaceShell({
   tenantSlug,
   magicWelcomeBusinessName,
+  routeMode = false,
+  children,
 }: WorkspaceShellProps) {
   const router = useRouter();
-  const { db, density, setDensity, pushToast } = usePocketDesk();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const tokenParam = searchParams.get('token');
+  const convParam = searchParams.get('conv') || undefined;
+  const {
+    db,
+    density,
+    setDensity,
+    pushToast,
+    authUser,
+    cloudSynced,
+    needsBrowserSignIn,
+    signInCloud,
+    signOutCloud,
+  } = usePocketDesk();
 
   const tenant: Tenant = useMemo(() => {
     return (
       db.tenants.find((t) => t.slug === tenantSlug || t.id === tenantSlug) ??
-      db.tenants.find((t) => t.id === 'apex-mobile-detailing') ??
       db.tenants[0]
     );
   }, [db.tenants, tenantSlug]);
 
   const isHQ = tenant.id === 'hq';
 
-  const [activeView, setActiveView] = useState<WorkspaceView>('command_center');
-  const [targetConvId, setTargetConvId] = useState<string | undefined>(undefined);
+  const [localView, setLocalView] = useState<WorkspaceView>('command_center');
+  const [localConvId, setLocalConvId] = useState<string | undefined>(undefined);
+  const activeView = routeMode ? viewFromPathname(pathname, isHQ) : localView;
+  const targetConvId = routeMode ? convParam ?? localConvId : localConvId;
+
+  const setActiveView = (view: WorkspaceView, convId?: string) => {
+    if (convId) setLocalConvId(convId);
+    if (routeMode) {
+      router.push(pathForView(view, isHQ, tenant.slug, tokenParam, convId));
+    } else {
+      setLocalView(view);
+    }
+  };
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
@@ -118,25 +296,117 @@ export function WorkspaceShell({
   const [helpOpen, setHelpOpen] = useState(false);
   const [magicBannerDismissed, setMagicBannerDismissed] = useState(false);
   const [copiedBannerMagic, setCopiedBannerMagic] = useState(false);
+  const [dialerOpen, setDialerOpen] = useState(false);
+  const [dialerTarget, setDialerTarget] = useState<DialerLaunchTarget | null>(null);
+  const oauthHandledRef = useRef<string | null>(null);
 
   // Drawer states
   const [newAccMode, setNewAccMode] = useState<'ai' | 'snapshot' | 'prospect'>('ai');
   const [aiQuery, setAiQuery] = useState('');
   const [aiCreating, setAiCreating] = useState(false);
   const [snapNewName, setSnapNewName] = useState('');
-  const [snapNewCity, setSnapNewCity] = useState('Calgary, AB');
+  const [snapNewCity, setSnapNewCity] = useState('');
   const [snapSelectedId, setSnapSelectedId] = useState(
     db.snapshots[0]?.id || 'snap-detailing'
   );
   const [prospectName, setProspectName] = useState('');
-  const [prospectCity, setProspectCity] = useState('Calgary, AB');
+  const [prospectCity, setProspectCity] = useState('');
   const [prospectVertical, setProspectVertical] =
     useState<BusinessVertical>('detailing');
-  const [prospectPhone, setProspectPhone] = useState('+1 (403) 555-0880');
+  const [prospectPhone, setProspectPhone] = useState('');
+
+  // New Request Drawer state
+  const [reqName, setReqName] = useState('');
+  const [reqPhone, setReqPhone] = useState('');
+  const [reqEmail, setReqEmail] = useState('');
+  const [reqService, setReqService] = useState('');
+  const [reqValue, setReqValue] = useState('0');
+  const [reqNotes, setReqNotes] = useState('');
 
   const [snippetShortcut, setSnippetShortcut] = useState('/intro');
   const [snippetTitle, setSnippetTitle] = useState('');
   const [snippetBody, setSnippetBody] = useState('');
+
+  // Pull & merge server-persisted public bookings / demo leads created on getpocketdesk.ca
+  useEffect(() => {
+    const slug = tenant.id === 'hq' ? 'pocket-desk' : tenant.slug;
+    if (!slug) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(
+          `/api/bookings?slug=${encodeURIComponent(slug)}`,
+          { cache: 'no-store' }
+        );
+        if (!res.ok || cancelled) return;
+        const json = (await res.json()) as {
+          ok?: boolean;
+          bookings?: Parameters<typeof dataService.mergeServerBookingsAndLeads>[1];
+          leads?: Parameters<typeof dataService.mergeServerBookingsAndLeads>[2];
+        };
+        if (!json.ok || cancelled) return;
+        const { addedBookings, addedLeads } = dataService.mergeServerBookingsAndLeads(
+          tenant.id,
+          json.bookings || [],
+          json.leads || []
+        );
+        if (!cancelled && (addedBookings > 0 || addedLeads > 0)) {
+          pushToast({
+            title:
+              addedBookings > 0
+                ? `Synced ${addedBookings} online booking${addedBookings === 1 ? '' : 's'}`
+                : `Synced ${addedLeads} demo link request${addedLeads === 1 ? '' : 's'}`,
+            description: 'Pulled from getpocketdesk.ca.',
+          });
+        }
+      } catch {
+        // silent offline fallback
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [tenant.id, tenant.slug, pushToast]);
+
+  // Sync OAuth Google Workspace callback query params into dataService
+  useEffect(() => {
+    const connected = searchParams.get('google_connected');
+    const oauthErr = searchParams.get('google_error');
+    const googleTenant = searchParams.get('google_tenant') || tenant.id;
+    const googleEmail = searchParams.get('google_email') || undefined;
+    const scopeParam = searchParams.get('google_scope');
+    const scope =
+      scopeParam === 'calendar' || scopeParam === 'gmail' ? scopeParam : 'all';
+
+    if (connected === '1') {
+      const key = `${connected}-${googleTenant}-${googleEmail || ''}-${scope}`;
+      if (oauthHandledRef.current === key) return;
+      oauthHandledRef.current = key;
+      dataService.connectGoogleWorkspace(googleTenant, {
+        email: googleEmail,
+        mode: 'oauth',
+        scope,
+      });
+      pushToast({
+        title: 'Google Workspace Connected (Live OAuth)',
+        description: googleEmail
+          ? `Synced Calendar, Meet & Gmail for ${googleEmail}`
+          : 'Calendar, Meet, Gmail & Google Voice Bridge ready.',
+      });
+    } else if (oauthErr) {
+      const errKey = `err-${oauthErr}-${googleTenant}`;
+      if (oauthHandledRef.current === errKey) return;
+      oauthHandledRef.current = errKey;
+      pushToast({
+        tone: 'warning',
+        title: 'Google OAuth Connection Incomplete',
+        description:
+          oauthErr === 'oauth_not_configured'
+            ? 'Open Settings and click Connect to authorize your Google account.'
+            : `Google returned: ${oauthErr}`,
+      });
+    }
+  }, [pushToast, searchParams, tenant.id]);
 
   // Global Cmd/Ctrl + K shortcut
   useEffect(() => {
@@ -148,6 +418,7 @@ export function WorkspaceShell({
       if (e.key === 'Escape') {
         setCmdOpen(false);
         setSwitcherOpen(false);
+        setDialerOpen(false);
       }
     }
     window.addEventListener('keydown', onKeyDown);
@@ -164,33 +435,62 @@ export function WorkspaceShell({
   const navItems: NavItem[] = useMemo(() => {
     if (isHQ) {
       return [
-        { id: 'command_center', label: 'Command Center', icon: LayoutDashboard },
+        { id: 'command_center', label: 'Command Center', icon: LayoutDashboard, group: 'CORE' },
         {
           id: 'inbox',
           label: 'Outreach Inbox',
           icon: MessageSquare,
           badge: unreadChatsCount,
+          group: 'CORE',
         },
-        { id: 'calendar', label: 'Demo Calendar', icon: Calendar },
-        { id: 'snapshots', label: 'Snapshots & Values', icon: Layers },
-        { id: 'marketing_hub', label: 'Marketing Hub', icon: Megaphone },
-        { id: 'feature_lab', label: 'Feature Lab', icon: FlaskConical },
-        { id: 'saas_rebilling', label: 'SaaS Rebilling', icon: DollarSign },
+        { id: 'contacts', label: 'Contacts', icon: Users, group: 'CORE' },
+        { id: 'calendar', label: 'Calendar', icon: Calendar, group: 'OPERATIONS' },
+        {
+          id: 'booking_hub',
+          label: 'Appointment Booking',
+          icon: CalendarCheck2,
+          group: 'OPERATIONS',
+        },
+        { id: 'automations', label: 'Automations', icon: Zap, group: 'OPERATIONS' },
+        {
+          id: 'landing_page',
+          label: 'Landing Pages',
+          icon: Globe,
+          group: 'GROWTH',
+        },
+        { id: 'marketing_hub', label: 'Marketing Hub', icon: Megaphone, group: 'GROWTH' },
+        { id: 'snapshots', label: 'Snapshots & Values', icon: Layers, group: 'GROWTH' },
+        { id: 'feature_lab', label: 'Feature Lab', icon: FlaskConical, group: 'SYSTEM' },
+        { id: 'saas_rebilling', label: 'SaaS Rebilling', icon: DollarSign, group: 'SYSTEM' },
+        { id: 'settings', label: 'Agency Settings', icon: Settings, group: 'SYSTEM' },
       ];
     }
 
     const base: NavItem[] = [
-      { id: 'command_center', label: 'Command Center', icon: LayoutDashboard },
+      { id: 'command_center', label: 'Command Center', icon: LayoutDashboard, group: 'CORE' },
       {
         id: 'inbox',
         label: 'Inbox & Rescue',
         icon: MessageSquare,
         badge: unreadChatsCount,
+        group: 'CORE',
       },
-      { id: 'calendar', label: 'Booking Calendar', icon: Calendar },
-      { id: 'automations', label: 'Simple Automations', icon: Zap },
-      { id: 'quote_form', label: 'Quick Quote Form', icon: FileText },
-      { id: 'jobs_reviews', label: 'Jobs & 5-Star Reviews', icon: Star },
+      { id: 'contacts', label: 'Contacts', icon: Users, group: 'CORE' },
+      { id: 'calendar', label: 'Calendar', icon: Calendar, group: 'OPERATIONS' },
+      {
+        id: 'booking_hub',
+        label: 'Appointment Booking',
+        icon: CalendarCheck2,
+        group: 'OPERATIONS',
+      },
+      { id: 'jobs_reviews', label: 'Jobs & 5-Star Reviews', icon: Star, group: 'OPERATIONS' },
+      {
+        id: 'landing_page',
+        label: 'Service Website',
+        icon: Globe,
+        group: 'GROWTH',
+      },
+      { id: 'quote_form', label: 'Quick Quote Form', icon: FileText, group: 'GROWTH' },
     ];
 
     if (dataService.isFeatureEnabled(tenant.id, 'quote_to_cash_text_to_pay')) {
@@ -198,6 +498,7 @@ export function WorkspaceShell({
         id: 'quote_to_cash',
         label: 'Quote-to-Cash',
         icon: CreditCard,
+        group: 'GROWTH',
       });
     }
     if (dataService.isFeatureEnabled(tenant.id, 'database_reactivation')) {
@@ -206,6 +507,7 @@ export function WorkspaceShell({
         label: 'Reactivation Blasts',
         icon: Users,
         labTag: true,
+        group: 'GROWTH',
       });
     }
     if (dataService.isFeatureEnabled(tenant.id, 'crew_dispatch_board')) {
@@ -214,6 +516,7 @@ export function WorkspaceShell({
         label: 'Crew Dispatch',
         icon: Truck,
         labTag: true,
+        group: 'OPERATIONS',
       });
     }
     if (dataService.isFeatureEnabled(tenant.id, 'ai_voice_receptionist')) {
@@ -222,6 +525,7 @@ export function WorkspaceShell({
         label: 'AI Voice Receptionist',
         icon: PhoneCall,
         labTag: true,
+        group: 'OPERATIONS',
       });
     }
     if (dataService.isFeatureEnabled(tenant.id, 'recurring_maintenance_clubs')) {
@@ -230,31 +534,52 @@ export function WorkspaceShell({
         label: 'Maintenance Clubs',
         icon: Repeat,
         labTag: true,
+        group: 'GROWTH',
       });
     }
+
+    base.push(
+      { id: 'automations', label: 'Automations', icon: Zap, group: 'SYSTEM' },
+      { id: 'settings', label: 'Account Settings', icon: Settings, group: 'SYSTEM' }
+    );
 
     return base;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [db, isHQ, tenant.id, unreadChatsCount]);
 
   function handleNavigate(view: WorkspaceView, convId?: string) {
-    setActiveView(view);
-    if (convId) setTargetConvId(convId);
+    setActiveView(view, convId);
   }
 
-  function handleSimulateMissedCallGlobal() {
-    const conv = dataService.simulateMissedCall(tenant.id, {
-      inquiryText: isHQ
-        ? 'Hey! Interested in seeing Pocket Desk for my detailing crew.'
-        : `Hi! Just missed your call — looking for ${
-            tenant.services[0]?.name || 'an estimate'
-          } this week.`,
+  function handleOpenNewRequestDrawer() {
+    setReqService(tenant.services[0]?.name || '');
+    setReqValue(String(tenant.services[0]?.defaultPrice || 0));
+    setActiveDrawer('new_request');
+  }
+
+  function handleCreateNewRequest(e: React.FormEvent) {
+    e.preventDefault();
+    if (!reqName.trim() || !reqPhone.trim()) return;
+    const conv = dataService.createConversationRequest(tenant.id, {
+      contactName: reqName.trim(),
+      contactPhone: reqPhone.trim(),
+      contactEmail: reqEmail.trim() || undefined,
+      requestedService:
+        reqService.trim() || tenant.services[0]?.name || 'Service Estimate',
+      estimatedValue: Number(reqValue) || 0,
+      initialMessage: reqNotes.trim() || undefined,
     });
-    setTargetConvId(conv.id);
-    setActiveView('inbox');
+    setReqName('');
+    setReqPhone('');
+    setReqEmail('');
+    setReqNotes('');
+    setActiveDrawer(null);
+    setActiveView('inbox', conv.id);
     pushToast({
-      title: `Missed Call Rescued (${conv.contactName})`,
-      description: 'AI texted back in 3.7s and created a New Job Request.',
+      title: isHQ
+        ? `Added Contact: ${conv.contactName}`
+        : `New Job Request: ${conv.contactName}`,
+      description: 'Thread created inside Inbox.',
     });
   }
 
@@ -272,17 +597,9 @@ export function WorkspaceShell({
         durationMins: s.durationMins,
       })),
       customMissedCallScript: tenant.missedCallScript,
-      sampleJobRequests: [
-        {
-          contactName: 'Jordan Vance',
-          contactPhone: '+1 (403) 555-0419',
-          service: tenant.services[0]?.name || 'Signature Service',
-          estimatedValue: tenant.services[0]?.defaultPrice || 290,
-          inboundMessage: 'Looking for an opening this Thursday morning!',
-        },
-      ],
+      sampleJobRequests: [],
     };
-    const url = `${window.location.origin}/?config=${encodeMagicConfig(cfg)}`;
+    const url = buildAppUrl(`/?config=${encodeMagicConfig(cfg)}`);
     navigator.clipboard?.writeText(url);
     setCopiedBannerMagic(true);
     pushToast({
@@ -316,6 +633,18 @@ export function WorkspaceShell({
   };
 
   // Command palette items
+  const isFounder = isFounderUser(authUser);
+
+  function copyClientSpecializedLink() {
+    if (!tenant.accessToken) return;
+    const url = buildAppUrl(`/app/${tenant.slug}?token=${tenant.accessToken}`);
+    navigator.clipboard?.writeText(url);
+    pushToast({
+      title: `Specialized client link copied for ${tenant.name}`,
+      description: 'Grants isolated access to this workspace only.',
+    });
+  }
+
   const cmdItems = useMemo(() => {
     const list: {
       id: string;
@@ -324,22 +653,27 @@ export function WorkspaceShell({
       action: () => void;
     }[] = [
       {
-        id: 'act-sim',
-        label: 'Simulate Missed Call (Trigger AI Rescue)',
+        id: 'act-new-req',
+        label: isHQ
+          ? 'Log New Outreach Contact'
+          : 'Log New Job Request',
         group: 'Quick Actions',
-        action: () => handleSimulateMissedCallGlobal(),
+        action: () => handleOpenNewRequestDrawer(),
       },
       {
-        id: 'act-new',
-        label: '+ Create Sub-Account / Add Prospect',
+        id: 'act-dialer',
+        label: 'Open Phone Dialer / Google Voice Bridge',
         group: 'Quick Actions',
-        action: () => setActiveDrawer('new_account'),
+        action: () => {
+          setDialerTarget(null);
+          setDialerOpen(true);
+        },
       },
       {
-        id: 'act-magic',
-        label: `Copy Magic Link for ${tenant.name}`,
+        id: 'act-booking-hub',
+        label: 'Open Appointment Booking & Prep',
         group: 'Quick Actions',
-        action: () => copyTenantMagicLink(),
+        action: () => handleNavigate('booking_hub'),
       },
       {
         id: 'act-avail',
@@ -349,17 +683,40 @@ export function WorkspaceShell({
       },
     ];
 
-    db.tenants.forEach((t) => {
-      list.push({
-        id: `t-${t.id}`,
-        label:
-          t.id === 'hq'
-            ? 'Switch to Founder HQ'
-            : `Enter Account: ${t.name}${t.isSandbox ? ' [Sandbox]' : ''}`,
-        group: 'Workspaces',
-        action: () => router.push(t.id === 'hq' ? '/hq' : `/app/${t.slug}`),
+    if (isFounder) {
+      list.push(
+        {
+          id: 'act-new',
+          label: '+ Create Sub-Account / Add Prospect',
+          group: 'Founder Actions',
+          action: () => setActiveDrawer('new_account'),
+        },
+        {
+          id: 'act-magic',
+          label: `Copy Magic Link for ${tenant.name}`,
+          group: 'Founder Actions',
+          action: () => copyTenantMagicLink(),
+        },
+        {
+          id: 'act-client-link',
+          label: `Copy Specialized Client Link for ${tenant.name}`,
+          group: 'Founder Actions',
+          action: () => copyClientSpecializedLink(),
+        }
+      );
+
+      db.tenants.forEach((t) => {
+        list.push({
+          id: `t-${t.id}`,
+          label:
+            t.id === 'hq'
+              ? 'Switch to Founder HQ'
+              : `Enter Account: ${t.name}${t.isSandbox ? ' [Sandbox]' : ''}`,
+          group: 'Workspaces',
+          action: () => router.push(t.id === 'hq' ? '/hq' : `/app/${t.slug}`),
+        });
       });
-    });
+    }
 
     navItems.forEach((item) => {
       list.push({
@@ -370,7 +727,7 @@ export function WorkspaceShell({
       });
     });
 
-    if (isHQ) {
+    if (isHQ && isFounder) {
       db.featureFlags.forEach((f) => {
         list.push({
           id: `ff-${f.key}`,
@@ -393,7 +750,7 @@ export function WorkspaceShell({
         i.label.toLowerCase().includes(q) || i.group.toLowerCase().includes(q)
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [db, tenant, navItems, isHQ, cmdQuery]);
+  }, [db, tenant, navItems, isHQ, isFounder, cmdQuery]);
 
   async function handleCreateFromAI(e: React.FormEvent) {
     e.preventDefault();
@@ -419,8 +776,8 @@ export function WorkspaceShell({
       {
         businessName: snapNewName.trim(),
         vertical: snap.vertical,
-        city: snapNewCity.trim() || 'Calgary, AB',
-        phone: '+1 (403) 555-0188',
+        city: snapNewCity.trim(),
+        phone: '',
         brandTone: snap.brandTone,
         topServices: snap.services.map((s) => ({
           name: s.name,
@@ -429,15 +786,7 @@ export function WorkspaceShell({
           durationMins: s.durationMins,
         })),
         customMissedCallScript: snap.missedCallScript,
-        sampleJobRequests: [
-          {
-            contactName: 'Taylor Brooks',
-            contactPhone: '+1 (403) 555-0744',
-            service: snap.services[0]?.name || 'Signature Service',
-            estimatedValue: snap.services[0]?.defaultPrice || 290,
-            inboundMessage: 'Hey! Do you have any openings tomorrow morning?',
-          },
-        ],
+        sampleJobRequests: [],
       },
       { planTier: 'full_os', snapshotId: snap.id }
     );
@@ -456,8 +805,8 @@ export function WorkspaceShell({
     const cfg: ZeroOnboardingConfig = {
       businessName: prospectName.trim(),
       vertical: prospectVertical,
-      city: prospectCity,
-      phone: prospectPhone,
+      city: prospectCity.trim(),
+      phone: prospectPhone.trim(),
       brandTone: snap.brandTone,
       topServices: snap.services.map((s) => ({
         name: s.name,
@@ -466,29 +815,20 @@ export function WorkspaceShell({
         durationMins: s.durationMins,
       })),
       customMissedCallScript: snap.missedCallScript,
-      sampleJobRequests: [
-        {
-          contactName: 'Sample Homeowner',
-          contactPhone: '+1 (403) 555-0620',
-          service: snap.services[0]?.name || 'Signature Service',
-          estimatedValue: snap.services[0]?.defaultPrice || 280,
-          inboundMessage: 'Looking for a fast quote this week!',
-        },
-      ],
+      sampleJobRequests: [],
     };
-    const url = `${window.location.origin}/?config=${encodeMagicConfig(cfg)}`;
+    const url = buildAppUrl(`/?config=${encodeMagicConfig(cfg)}`);
     const conv = dataService.addHQProspect({
       businessName: prospectName.trim(),
       vertical: prospectVertical,
-      city: prospectCity,
-      phone: prospectPhone,
+      city: prospectCity.trim(),
+      phone: prospectPhone.trim(),
       magicConfigUrl: url,
     });
     setProspectName('');
     setActiveDrawer(null);
     if (isHQ) {
-      setActiveView('inbox');
-      setTargetConvId(conv.id);
+      setActiveView('inbox', conv.id);
     }
     pushToast({
       title: `Added Prospect: ${conv.contactName}`,
@@ -504,18 +844,17 @@ export function WorkspaceShell({
           <div className="flex items-center gap-2 text-slate-100">
             <Sparkles className="w-4 h-4 text-violet-300 shrink-0" />
             <span>
-              <strong>Welcome, {magicWelcomeBusinessName}</strong> — tap{' '}
-              <em>‘Simulate Missed Call’</em> to see your system in action.
+              <strong>Welcome, {magicWelcomeBusinessName}</strong> — your workspace is configured. Add your first job request or connect Google Workspace in Settings.
             </span>
           </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={handleSimulateMissedCallGlobal}
-              className="px-3 py-1 rounded-full bg-red-500/20 hover:bg-red-500/30 border border-red-400/40 text-red-200 font-semibold inline-flex items-center gap-1 cursor-pointer"
+              onClick={handleOpenNewRequestDrawer}
+              className="px-3 py-1 rounded-full bg-violet-600/30 hover:bg-violet-600/45 border border-violet-400/40 text-violet-100 font-semibold inline-flex items-center gap-1 cursor-pointer"
             >
-              <PhoneMissed className="w-3 h-3" />
-              Simulate Missed Call
+              <Plus className="w-3 h-3" />
+              New Job Request
             </button>
             <button
               type="button"
@@ -529,8 +868,8 @@ export function WorkspaceShell({
         </div>
       )}
 
-      {/* Founder Viewing-As Client Top Bar */}
-      {!isHQ && !magicWelcomeBusinessName && (
+      {/* Founder Viewing-As Client Top Bar (Founder only) */}
+      {!isHQ && !magicWelcomeBusinessName && isFounder && (
         <div className="bg-[#11131D] border-b border-white/10 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2 text-slate-300">
             <span className="w-2 h-2 rounded-full bg-emerald-400" />
@@ -547,6 +886,16 @@ export function WorkspaceShell({
             </span>
           </div>
           <div className="flex items-center gap-2">
+            {tenant.accessToken && (
+              <button
+                type="button"
+                onClick={copyClientSpecializedLink}
+                className="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-[11px] text-emerald-200 inline-flex items-center gap-1 cursor-pointer"
+              >
+                <Copy className="w-3 h-3" />
+                Copy Client Link
+              </button>
+            )}
             <button
               type="button"
               onClick={copyTenantMagicLink}
@@ -574,192 +923,267 @@ export function WorkspaceShell({
       <div className="flex-1 flex min-h-0">
         {/* DESKTOP COLLAPSIBLE SIDEBAR */}
         <aside
-          className={`hidden md:flex flex-col border-r border-white/10 bg-[#0B0D14] transition-all duration-200 shrink-0 ${
-            sidebarCollapsed ? 'w-[72px]' : 'w-[252px]'
+          className={`hidden md:flex flex-col border-r border-white/[0.06] bg-[#090B11]/95 backdrop-blur-xl transition-all duration-200 shrink-0 ${
+            sidebarCollapsed ? 'w-[72px]' : 'w-[256px]'
           }`}
         >
-          {/* Workspace Switcher */}
-          <div className="p-3 border-b border-white/10 relative">
-            <button
-              type="button"
-              onClick={() => setSwitcherOpen((v) => !v)}
-              className="w-full rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 p-2.5 flex items-center justify-between gap-2 cursor-pointer"
-            >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div
-                  className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
-                    isHQ
-                      ? 'bg-violet-600 text-white'
-                      : tenant.isSandbox
-                      ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                      : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                  }`}
-                >
-                  {isHQ ? (
-                    <Smartphone className="w-4 h-4" />
-                  ) : tenant.isSandbox ? (
-                    <FlaskRound className="w-4 h-4" />
-                  ) : (
-                    <Building2 className="w-4 h-4" />
+          {/* Workspace Header / Switcher (Switcher restricted to Founder) */}
+          <div className="p-3 border-b border-white/[0.06] relative">
+            {isFounder ? (
+              <button
+                type="button"
+                onClick={() => setSwitcherOpen((v) => !v)}
+                className="w-full rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] hover:border-white/[0.14] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] p-2.5 flex items-center justify-between gap-2 transition-all cursor-pointer"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div
+                    className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+                      isHQ
+                        ? 'bg-gradient-to-b from-violet-500 to-violet-700 text-white shadow-[0_0_14px_-2px_rgba(124,58,237,0.65),inset_0_1px_0_0_rgba(255,255,255,0.25)]'
+                        : tenant.isSandbox
+                        ? 'bg-amber-500/15 text-amber-300 border border-amber-400/35 shadow-[0_0_12px_-3px_rgba(245,158,11,0.5)]'
+                        : 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 shadow-[0_0_12px_-3px_rgba(16,185,129,0.5)]'
+                    }`}
+                  >
+                    {isHQ ? (
+                      <PocketDeskLogo size={20} />
+                    ) : tenant.isSandbox ? (
+                      <FlaskRound className="w-4 h-4" />
+                    ) : (
+                      <Building2 className="w-4 h-4" />
+                    )}
+                  </div>
+                  {!sidebarCollapsed && (
+                    <div className="text-left min-w-0">
+                      <p className="text-xs font-semibold tracking-tight text-slate-100 truncate">
+                        {tenant.name}
+                      </p>
+                      <p className="text-[10px] text-zinc-400 truncate">
+                        {isHQ
+                          ? 'Super-Admin OS'
+                          : tenant.isSandbox
+                          ? 'Sandbox Account'
+                          : tenant.city}
+                      </p>
+                    </div>
                   )}
                 </div>
                 {!sidebarCollapsed && (
+                  <ChevronDown className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
+                )}
+              </button>
+            ) : (
+              <div className="w-full rounded-xl bg-white/[0.04] border border-white/[0.08] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] p-2.5 flex items-center gap-2.5 min-w-0">
+                <div className="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 shadow-[0_0_12px_-3px_rgba(16,185,129,0.5)] flex items-center justify-center shrink-0">
+                  <Building2 className="w-4 h-4" />
+                </div>
+                {!sidebarCollapsed && (
                   <div className="text-left min-w-0">
-                    <p className="text-xs font-bold text-slate-100 truncate">
+                    <p className="text-xs font-semibold tracking-tight text-slate-100 truncate">
                       {tenant.name}
                     </p>
-                    <p className="text-[10px] text-slate-400 truncate">
-                      {isHQ
-                        ? 'Super-Admin OS'
-                        : tenant.isSandbox
-                        ? 'Sandbox Account'
-                        : tenant.city}
+                    <p className="text-[10px] text-zinc-400 truncate">
+                      {tenant.city}
                     </p>
                   </div>
                 )}
               </div>
-              {!sidebarCollapsed && (
-                <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              )}
-            </button>
+            )}
 
-            {switcherOpen && (
-              <div className="absolute left-3 right-3 top-full mt-1.5 z-50 rounded-2xl bg-[#171A27] border border-white/15 p-2 shadow-2xl space-y-1 min-w-[236px]">
-                <p className="px-2 py-1 text-[10px] font-mono-num uppercase text-slate-500">
-                  Switch Workspace
-                </p>
-                {db.tenants.map((t) => {
-                  const active = t.id === tenant.id;
-                  return (
+            <AnimatePresence>
+              {isFounder && switcherOpen && (
+                <motion.div
+                  initial={{ opacity: 0, y: -4, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -4, scale: 0.98 }}
+                  transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                  className="absolute left-3 right-3 top-full mt-1.5 z-50 rounded-2xl bg-[#131622]/98 backdrop-blur-2xl border border-white/[0.1] p-2 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.85),inset_0_1px_0_0_rgba(255,255,255,0.08)] space-y-1 min-w-[236px]"
+                >
+                  <p className="px-2 py-1 text-[10px] uppercase tracking-wider font-semibold text-zinc-500">
+                    Switch Workspace
+                  </p>
+                  {db.tenants.map((t) => {
+                    const active = t.id === tenant.id;
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => {
+                          setSwitcherOpen(false);
+                          router.push(t.id === 'hq' ? '/hq' : `/app/${t.slug}`);
+                        }}
+                        className={`w-full text-left px-2.5 py-2 rounded-xl text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-gradient-to-r from-violet-500/20 to-violet-500/5 border border-violet-500/25 text-white'
+                            : 'text-zinc-300 hover:bg-white/[0.06] border border-transparent'
+                        }`}
+                      >
+                        <span className="truncate">
+                          {t.name}
+                          {t.isSandbox ? ' [Sandbox]' : ''}
+                        </span>
+                        {t.id === 'hq' && (
+                          <span className="text-[10px] font-mono-num text-violet-300">
+                            HQ
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                  <div className="pt-1 border-t border-white/[0.07]">
                     <button
-                      key={t.id}
                       type="button"
                       onClick={() => {
                         setSwitcherOpen(false);
-                        router.push(t.id === 'hq' ? '/hq' : `/app/${t.slug}`);
+                        setActiveDrawer('new_account');
                       }}
-                      className={`w-full text-left px-2.5 py-2 rounded-xl text-xs flex items-center justify-between gap-2 cursor-pointer ${
-                        active
-                          ? 'bg-violet-600/30 text-white'
-                          : 'text-slate-300 hover:bg-white/[0.06]'
-                      }`}
+                      className="w-full text-left px-2.5 py-2 rounded-xl text-xs font-medium text-emerald-300 hover:bg-emerald-500/10 flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
-                      <span className="truncate">
-                        {t.name}
-                        {t.isSandbox ? ' [Sandbox]' : ''}
-                      </span>
-                      {t.id === 'hq' && (
-                        <span className="text-[10px] font-mono-num text-violet-300">
-                          HQ
-                        </span>
-                      )}
+                      <Plus className="w-3.5 h-3.5" />
+                      Create Sub-Account
                     </button>
-                  );
-                })}
-                <div className="pt-1 border-t border-white/10">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSwitcherOpen(false);
-                      setActiveDrawer('new_account');
-                    }}
-                    className="w-full text-left px-2.5 py-2 rounded-xl text-xs font-semibold text-emerald-300 hover:bg-emerald-500/10 flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    Create Sub-Account
-                  </button>
-                </div>
-              </div>
-            )}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
 
-          {/* Nav Links */}
-          <nav className="flex-1 p-2.5 space-y-1 overflow-y-auto">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const active = activeView === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  title={sidebarCollapsed ? item.label : undefined}
-                  onClick={() => setActiveView(item.id)}
-                  className={`w-full rounded-xl px-3 py-2.5 text-xs font-medium flex items-center justify-between gap-2 transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-violet-600/25 border border-violet-400/40 text-white'
-                      : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04] border border-transparent'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <Icon className="w-4 h-4 shrink-0" />
+          {/* Grouped Nav Links */}
+          <nav className="flex-1 px-2.5 py-3 overflow-y-auto">
+            {(['CORE', 'OPERATIONS', 'GROWTH', 'SYSTEM'] as NavGroupKey[]).map(
+              (groupKey, groupIdx) => {
+                const items = navItems.filter((n) => n.group === groupKey);
+                if (items.length === 0) return null;
+                return (
+                  <div
+                    key={groupKey}
+                    className={groupIdx > 0 ? 'mt-4 space-y-0.5' : 'space-y-0.5'}
+                  >
                     {!sidebarCollapsed && (
-                      <span className="truncate">{item.label}</span>
+                      <p className="px-3 pb-1.5 text-[10px] uppercase tracking-[0.1em] font-semibold text-zinc-500">
+                        {groupKey}
+                      </p>
                     )}
+                    {sidebarCollapsed && groupIdx > 0 && (
+                      <div className="mx-3 mb-2 border-t border-white/[0.06]" />
+                    )}
+                    {items.map((item) => {
+                      const Icon = item.icon;
+                      const active = activeView === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          title={sidebarCollapsed ? item.label : undefined}
+                          onClick={() => setActiveView(item.id)}
+                          className={`relative w-full rounded-xl px-3 py-2 text-xs font-medium flex items-center justify-between gap-2 transition-all cursor-pointer ${
+                            active
+                              ? 'text-white'
+                              : 'text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]'
+                          }`}
+                        >
+                          {active && (
+                            <motion.span
+                              layoutId="pd-sidebar-active-pill"
+                              transition={{
+                                type: 'spring',
+                                stiffness: 460,
+                                damping: 36,
+                              }}
+                              className="absolute inset-0 rounded-xl bg-gradient-to-r from-violet-500/15 to-violet-500/5 border border-violet-500/25 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)]"
+                            >
+                              <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-full bg-violet-400 shadow-[0_0_10px_rgba(167,139,250,0.9)]" />
+                            </motion.span>
+                          )}
+                          <div className="relative flex items-center gap-2.5 min-w-0">
+                            <Icon
+                              className={`w-4 h-4 shrink-0 transition-colors ${
+                                active ? 'text-violet-300' : 'text-zinc-500'
+                              }`}
+                            />
+                            {!sidebarCollapsed && (
+                              <span className="truncate">{item.label}</span>
+                            )}
+                          </div>
+                          {!sidebarCollapsed && (
+                            <div className="relative flex items-center gap-1.5">
+                              {item.labTag && (
+                                <span className="text-[9px] font-mono-num uppercase px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/25 text-amber-300">
+                                  Lab
+                                </span>
+                              )}
+                              {typeof item.badge === 'number' &&
+                                item.badge > 0 && (
+                                  <span className="font-mono-num text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-violet-600/90 text-white shadow-[0_0_10px_-2px_rgba(124,58,237,0.8)]">
+                                    {item.badge}
+                                  </span>
+                                )}
+                            </div>
+                          )}
+                        </button>
+                      );
+                    })}
                   </div>
-                  {!sidebarCollapsed && (
-                    <div className="flex items-center gap-1.5">
-                      {item.labTag && (
-                        <span className="text-[9px] font-mono-num uppercase px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">
-                          Lab
-                        </span>
-                      )}
-                      {typeof item.badge === 'number' && item.badge > 0 && (
-                        <span className="font-mono-num text-[10px] px-1.5 py-0.5 rounded-full bg-violet-600 text-white">
-                          {item.badge}
-                        </span>
-                      )}
-                    </div>
-                  )}
-                </button>
-              );
-            })}
+                );
+              }
+            )}
           </nav>
 
-          {/* Bottom Controls: Help & Demo Reset + Collapse */}
-          <div className="p-2.5 border-t border-white/10 space-y-1.5 relative">
+          {/* Bottom Controls: Help & Shortcuts + Collapse */}
+          <div className="p-2.5 border-t border-white/[0.06] space-y-1 relative">
             <button
               type="button"
               onClick={() => setHelpOpen((v) => !v)}
-              className="w-full rounded-xl px-3 py-2 text-xs text-slate-400 hover:text-slate-100 hover:bg-white/[0.04] flex items-center gap-2.5 cursor-pointer"
+              className="w-full rounded-xl px-3 py-2 text-xs text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04] flex items-center gap-2.5 transition-colors cursor-pointer"
             >
-              <HelpCircle className="w-4 h-4 shrink-0" />
-              {!sidebarCollapsed && <span>Help & Demo Reset</span>}
+              <HelpCircle className="w-4 h-4 shrink-0 text-zinc-500" />
+              {!sidebarCollapsed && <span>Shortcuts &amp; Help</span>}
             </button>
 
-            {helpOpen && (
-              <div className="absolute bottom-full left-2.5 right-2.5 mb-2 rounded-2xl bg-[#171A27] border border-white/15 p-3.5 shadow-2xl z-50 space-y-2.5 min-w-[220px]">
-                <p className="text-xs font-semibold text-slate-100">
-                  Pocket Desk Shortcuts & Reset
-                </p>
-                <p className="text-[11px] text-slate-400">
-                  Press <kbd className="px-1.5 py-0.5 rounded bg-white/10 font-mono-num">Cmd/Ctrl + K</kbd> anytime to search workspaces & quick actions.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    dataService.resetDemoData();
-                    setHelpOpen(false);
-                    pushToast({ title: 'Demo data reset to fresh seed state' });
-                  }}
-                  className="w-full py-2 px-3 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/35 text-xs font-medium text-red-200 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            <AnimatePresence>
+              {helpOpen && (
+                <motion.div
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 6 }}
+                  transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                  className="absolute bottom-full left-2.5 right-2.5 mb-2 rounded-2xl bg-[#131622]/98 backdrop-blur-2xl border border-white/[0.1] p-3.5 shadow-2xl z-50 space-y-2.5 min-w-[220px]"
                 >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  Reset Demo Data
-                </button>
-              </div>
-            )}
+                  <p className="text-xs font-semibold text-slate-100">
+                    Pocket Desk Shortcuts
+                  </p>
+                  <p className="text-[11px] text-zinc-400 leading-relaxed">
+                    Press{' '}
+                    <kbd className="px-1.5 py-0.5 rounded bg-white/10 font-mono-num text-zinc-200">
+                      Cmd/Ctrl + K
+                    </kbd>{' '}
+                    anytime to search workspaces, bookings, and quick actions.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHelpOpen(false);
+                      setActiveView('settings');
+                    }}
+                    className="w-full py-2 px-3 rounded-xl pd-btn-secondary text-xs font-medium cursor-pointer"
+                  >
+                    Open Settings
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             <button
               type="button"
               onClick={() => setSidebarCollapsed((v) => !v)}
               aria-label="Toggle sidebar"
-              className="w-full rounded-xl px-3 py-2 text-xs text-slate-400 hover:text-slate-100 hover:bg-white/[0.04] flex items-center gap-2.5 cursor-pointer"
+              className="w-full rounded-xl px-3 py-2 text-xs text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04] flex items-center gap-2.5 transition-colors cursor-pointer"
             >
               {sidebarCollapsed ? (
-                <ChevronRight className="w-4 h-4 shrink-0" />
+                <ChevronRight className="w-4 h-4 shrink-0 text-zinc-500" />
               ) : (
                 <>
-                  <ChevronLeft className="w-4 h-4 shrink-0" />
+                  <ChevronLeft className="w-4 h-4 shrink-0 text-zinc-500" />
                   <span>Collapse</span>
                 </>
               )}
@@ -768,35 +1192,37 @@ export function WorkspaceShell({
         </aside>
 
         {/* MAIN CONTENT AREA */}
-        <div className="flex-1 flex flex-col min-w-0">
-          {/* Sticky Top Breadcrumb Bar */}
-          <header className="sticky top-0 z-30 h-14 border-b border-white/10 bg-[#07080D]/85 backdrop-blur-xl px-4 sm:px-6 flex items-center justify-between gap-3">
+        <div className="flex-1 flex flex-col min-w-0 pd-ambient-workspace">
+          {/* De-cluttered Sticky Top Breadcrumb Bar */}
+          <header className="sticky top-0 z-30 h-14 border-b border-white/[0.06] bg-[#07080D]/80 backdrop-blur-xl px-4 sm:px-6 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 min-w-0">
-              <Link
-                href="/"
-                className="text-xs text-slate-400 hover:text-slate-100 hidden sm:inline"
+              <a
+                href={buildSiteUrl('/')}
+                className="text-xs hover:opacity-90 transition-opacity hidden sm:inline"
               >
-                Pocket Desk
-              </Link>
-              <span className="text-slate-600 hidden sm:inline">/</span>
-              <span className="text-xs font-semibold text-slate-200 truncate">
+                <PocketDeskWordmark className="text-xs" />
+              </a>
+              <span className="text-zinc-700 hidden sm:inline">/</span>
+              <span className="text-xs font-medium text-zinc-300 truncate">
                 {tenant.name}
               </span>
-              <span className="text-slate-600">/</span>
-              <span className="text-xs text-violet-300 truncate">
-                {navItems.find((n) => n.id === activeView)?.label || 'Command Center'}
+              <span className="text-zinc-700">/</span>
+              <span className="text-xs font-semibold text-white truncate tracking-tight">
+                {navItems.find((n) => n.id === activeView)?.label ||
+                  'Command Center'}
               </span>
             </div>
 
             <div className="flex items-center gap-2">
+              {/* Sleek Command Pill */}
               <button
                 type="button"
                 onClick={() => setCmdOpen(true)}
-                className="px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs text-slate-300 inline-flex items-center gap-2 cursor-pointer"
+                className="h-8 px-2.5 sm:px-3 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] hover:border-white/[0.14] text-xs text-zinc-400 hover:text-zinc-200 inline-flex items-center gap-2 transition-all cursor-pointer"
               >
-                <Search className="w-3.5 h-3.5 text-slate-400" />
-                <span className="hidden sm:inline">Search or Jump</span>
-                <kbd className="font-mono-num text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-slate-400">
+                <Search className="w-3.5 h-3.5 text-zinc-500" />
+                <span className="hidden lg:inline">Search or Jump</span>
+                <kbd className="font-mono-num text-[10px] px-1.5 py-0.5 rounded bg-white/[0.06] border border-white/[0.08] text-zinc-400 leading-none">
                   ⌘K
                 </kbd>
               </button>
@@ -805,105 +1231,245 @@ export function WorkspaceShell({
               <button
                 type="button"
                 onClick={() =>
-                  setDensity(density === 'comfortable' ? 'compact' : 'comfortable')
+                  setDensity(
+                    density === 'comfortable' ? 'compact' : 'comfortable'
+                  )
                 }
                 title="Toggle Comfortable / Compact density"
-                className="hidden sm:inline-flex px-2.5 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-[11px] text-slate-300 items-center gap-1 cursor-pointer"
+                className="hidden xl:inline-flex h-8 px-2.5 rounded-lg bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.07] text-[11px] text-zinc-400 hover:text-zinc-200 items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <SlidersHorizontal className="w-3 h-3" />
                 {density === 'comfortable' ? 'Comfortable' : 'Compact'}
               </button>
 
+              {/* Minimal Borderless Inline Cloud Sync Status */}
+              {(isFounder || isHQ) &&
+                (needsBrowserSignIn && typeof window !== 'undefined' ? (
+                  <a
+                    href={window.location.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-[11px] font-medium text-amber-200 whitespace-nowrap"
+                  >
+                    Open in Browser
+                  </a>
+                ) : authUser ? (
+                  <button
+                    type="button"
+                    onClick={() => void signOutCloud()}
+                    title={`Signed in as ${authUser.email || 'Google Account'} — click to sign out`}
+                    className="hidden sm:inline-flex h-8 px-2 text-[11px] font-medium text-zinc-400 hover:text-zinc-200 items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <span className="relative flex h-1.5 w-1.5">
+                      <span
+                        className={`absolute inline-flex h-full w-full rounded-full opacity-75 ${
+                          cloudSynced
+                            ? 'bg-emerald-400 animate-ping'
+                            : 'bg-amber-400'
+                        }`}
+                      />
+                      <span
+                        className={`relative inline-flex rounded-full h-1.5 w-1.5 ${
+                          cloudSynced ? 'bg-emerald-400' : 'bg-amber-400'
+                        }`}
+                      />
+                    </span>
+                    <span>{cloudSynced ? 'Saved' : 'Syncing'}</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => void signInCloud()}
+                    className="hidden sm:inline-flex h-8 px-2.5 rounded-lg pd-btn-secondary text-[11px] font-medium items-center gap-1.5 cursor-pointer"
+                  >
+                    Sign in
+                  </button>
+                ))}
+
+              <span className="hidden sm:inline-block h-4 w-px bg-white/[0.08]" />
+
               <button
                 type="button"
-                onClick={handleSimulateMissedCallGlobal}
-                className="px-3 py-1.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/35 text-xs font-medium text-red-200 inline-flex items-center gap-1.5 cursor-pointer"
+                onClick={() => setDialerOpen((v) => !v)}
+                aria-label="Open Phone Dialer"
+                className={`h-8 px-2.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-all cursor-pointer ${
+                  dialerOpen
+                    ? 'bg-emerald-500/15 border border-emerald-400/40 text-emerald-200'
+                    : 'text-zinc-300 hover:text-white hover:bg-white/[0.06] border border-transparent'
+                }`}
               >
-                <PhoneMissed className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Simulate Missed Call</span>
+                <Phone className="w-3.5 h-3.5 text-emerald-400" />
+                <span className="hidden sm:inline">Dialer</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleOpenNewRequestDrawer}
+                className="h-8 px-3 rounded-lg pd-btn-primary text-xs inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">
+                  {isHQ ? 'New Contact' : 'New Request'}
+                </span>
               </button>
             </div>
           </header>
 
           {/* View Body */}
-          <main className="flex-1 p-4 sm:p-6 pb-24 md:pb-8 max-w-[1440px] w-full mx-auto">
-            {activeView === 'command_center' && (
-              <CommandCenter
-                tenant={tenant}
-                onNavigate={handleNavigate}
-                onSimulateMissedCall={handleSimulateMissedCallGlobal}
-                onOpenNewSubAccountDrawer={() => setActiveDrawer('new_account')}
-              />
-            )}
+          <main
+            className={
+              activeView === 'inbox'
+                ? 'flex-1 w-full max-w-none p-2 sm:p-3 pb-20 lg:pb-3 flex flex-col min-w-0'
+                : 'flex-1 w-full max-w-none p-4 sm:p-6 pb-24 md:pb-8 min-w-0'
+            }
+          >
+            <WorkspaceRouteProvider
+              value={{
+                tenant,
+                targetConvId,
+                navigateView: handleNavigate,
+                openNewRequestDrawer: handleOpenNewRequestDrawer,
+                openDrawer: (drawer, cvTenantId) => {
+                  if (cvTenantId) setCustomValuesTenantId(cvTenantId);
+                  setActiveDrawer(drawer);
+                },
+                openDialer: (target) => {
+                  setDialerTarget(target || null);
+                  setDialerOpen(true);
+                },
+              }}
+            >
+              {routeMode && children ? (
+                children
+              ) : (
+                <>
+                  {activeView === 'command_center' && (
+                    <CommandCenter
+                      tenant={tenant}
+                      onNavigate={handleNavigate}
+                      onNewRequest={handleOpenNewRequestDrawer}
+                      onOpenNewSubAccountDrawer={() =>
+                        setActiveDrawer('new_account')
+                      }
+                    />
+                  )}
 
-            {activeView === 'inbox' && (
-              <ThreePaneInbox
-                tenant={tenant}
-                initialConversationId={targetConvId}
-                onNavigate={handleNavigate}
-                onOpenSnippetsDrawer={() => setActiveDrawer('snippets')}
-              />
-            )}
+                  {activeView === 'inbox' && (
+                    <ThreePaneInbox
+                      tenant={tenant}
+                      initialConversationId={targetConvId}
+                      onNavigate={handleNavigate}
+                      onOpenSnippetsDrawer={() => setActiveDrawer('snippets')}
+                    />
+                  )}
 
-            {activeView === 'calendar' && (
-              <BookingEngine
-                tenant={tenant}
-                onOpenAvailabilityDrawer={() => setActiveDrawer('availability')}
-              />
-            )}
+                  {activeView === 'contacts' && (
+                    <ContactsPageView
+                      tenant={tenant}
+                      onNavigate={handleNavigate}
+                    />
+                  )}
 
-            {activeView === 'automations' && (
-              <SimpleAutomationsView tenant={tenant} />
-            )}
+                  {activeView === 'calendar' && (
+                    <BookingEngine
+                      tenant={tenant}
+                      onOpenAvailabilityDrawer={() =>
+                        setActiveDrawer('availability')
+                      }
+                      onNavigate={handleNavigate}
+                    />
+                  )}
 
-            {activeView === 'quote_form' && (
-              <QuickQuoteWidgetView
-                tenant={tenant}
-                onNavigate={handleNavigate}
-              />
-            )}
+                  {activeView === 'booking_hub' && (
+                    <AppointmentBookingHub
+                      tenant={tenant}
+                      onOpenAvailabilityDrawer={() =>
+                        setActiveDrawer('availability')
+                      }
+                      onNavigate={handleNavigate}
+                    />
+                  )}
 
-            {activeView === 'jobs_reviews' && (
-              <JobsAndReviewsView tenant={tenant} />
-            )}
+                  {activeView === 'landing_page' && (
+                    <LandingPageStudio tenant={tenant} />
+                  )}
 
-            {activeView === 'quote_to_cash' && (
-              <QuoteToCashView tenant={tenant} onNavigate={handleNavigate} />
-            )}
+                  {activeView === 'automations' && (
+                    <WorkflowStudio tenant={tenant} />
+                  )}
 
-            {activeView === 'reactivation' && (
-              <DatabaseReactivationView tenant={tenant} />
-            )}
+                  {activeView === 'quote_form' && (
+                    <QuickQuoteWidgetView
+                      tenant={tenant}
+                      onNavigate={handleNavigate}
+                    />
+                  )}
 
-            {activeView === 'crew_dispatch' && (
-              <CrewDispatchView tenant={tenant} />
-            )}
+                  {activeView === 'jobs_reviews' && (
+                    <JobsAndReviewsView tenant={tenant} />
+                  )}
 
-            {activeView === 'voice_receptionist' && (
-              <VoiceReceptionistView tenant={tenant} />
-            )}
+                  {activeView === 'quote_to_cash' && (
+                    <QuoteToCashView
+                      tenant={tenant}
+                      onNavigate={handleNavigate}
+                    />
+                  )}
 
-            {activeView === 'maintenance_clubs' && (
-              <MaintenanceClubsView tenant={tenant} />
-            )}
+                  {activeView === 'reactivation' && (
+                    <DatabaseReactivationView tenant={tenant} />
+                  )}
 
-            {activeView === 'snapshots' && (
-              <SnapshotsManager
-                onOpenCustomValues={(id) => {
-                  setCustomValuesTenantId(id);
-                  setActiveDrawer('custom_values');
-                }}
-              />
-            )}
+                  {activeView === 'crew_dispatch' && (
+                    <CrewDispatchView tenant={tenant} />
+                  )}
 
-            {activeView === 'marketing_hub' && <MarketingHubModule />}
+                  {activeView === 'voice_receptionist' && (
+                    <VoiceReceptionistView tenant={tenant} />
+                  )}
 
-            {activeView === 'feature_lab' && <FeatureLabManager />}
+                  {activeView === 'maintenance_clubs' && (
+                    <MaintenanceClubsView tenant={tenant} />
+                  )}
 
-            {activeView === 'saas_rebilling' && <SaaSRebillingTracker />}
+                  {activeView === 'snapshots' && (
+                    <SnapshotsManager
+                      onOpenCustomValues={(id) => {
+                        setCustomValuesTenantId(id);
+                        setActiveDrawer('custom_values');
+                      }}
+                    />
+                  )}
+
+                  {activeView === 'marketing_hub' && <MarketingHubModule />}
+
+                  {activeView === 'feature_lab' && <FeatureLabManager />}
+
+                  {activeView === 'saas_rebilling' && <SaaSRebillingTracker />}
+
+                  {activeView === 'settings' &&
+                    (isHQ ? (
+                      <AgencySettingsView />
+                    ) : (
+                      <ClientSettingsView tenant={tenant} />
+                    ))}
+                </>
+              )}
+            </WorkspaceRouteProvider>
           </main>
         </div>
       </div>
+
+      {/* FLOATING PHONE DIALER & GOOGLE VOICE BRIDGE POPOVER */}
+      <PhoneDialerPopover
+        tenant={tenant}
+        open={dialerOpen}
+        initialTarget={dialerTarget}
+        onClose={() => setDialerOpen(false)}
+        onLoggedToChat={(convId) => {
+          if (convId) handleNavigate('inbox', convId);
+        }}
+      />
 
       {/* MOBILE THUMB-FRIENDLY 4-ICON BOTTOM NAVIGATION BAR */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-[#0B0D14]/95 backdrop-blur-xl border-t border-white/10 grid grid-cols-4 px-2">
@@ -1016,6 +1582,8 @@ export function WorkspaceShell({
                 <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-5">
                   <h3 className="font-display text-lg font-bold text-slate-50">
                     {activeDrawer === 'new_account' && 'Provision Account / Prospect'}
+                    {activeDrawer === 'new_request' &&
+                      (isHQ ? 'Log New Outreach Contact' : 'Log New Job Request')}
                     {activeDrawer === 'availability' && 'Availability Rules'}
                     {activeDrawer === 'custom_values' && 'Edit Custom Values'}
                     {activeDrawer === 'snippets' && 'Text Snippets'}
@@ -1028,6 +1596,101 @@ export function WorkspaceShell({
                     <X className="w-5 h-5" />
                   </button>
                 </div>
+
+                {/* Drawer 0: New Request / Outreach Contact */}
+                {activeDrawer === 'new_request' && (
+                  <form onSubmit={handleCreateNewRequest} className="space-y-3.5">
+                    <p className="text-xs text-slate-400">
+                      {isHQ
+                        ? 'Create a real outreach thread inside Founder HQ.'
+                        : 'Log a customer call, DM, or referral directly into your Inbox.'}
+                    </p>
+                    <div>
+                      <label className="text-[11px] text-slate-400 mb-1 block">
+                        Contact Name *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={reqName}
+                        onChange={(e) => setReqName(e.target.value)}
+                        placeholder={isHQ ? 'Business or Owner Name' : 'Customer Name'}
+                        className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-slate-100"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="text-[11px] text-slate-400 mb-1 block">
+                          Phone Number *
+                        </label>
+                        <input
+                          type="tel"
+                          required
+                          value={reqPhone}
+                          onChange={(e) => setReqPhone(e.target.value)}
+                          placeholder="+1 (403) 555-0199"
+                          className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs font-mono-num text-slate-100"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] text-slate-400 mb-1 block">
+                          Email (Optional)
+                        </label>
+                        <input
+                          type="email"
+                          value={reqEmail}
+                          onChange={(e) => setReqEmail(e.target.value)}
+                          placeholder="customer@email.com"
+                          className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+                        />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="text-[11px] text-slate-400 mb-1 block">
+                          {isHQ ? 'Plan Interest' : 'Requested Service'}
+                        </label>
+                        <input
+                          type="text"
+                          value={reqService}
+                          onChange={(e) => setReqService(e.target.value)}
+                          placeholder={tenant.services[0]?.name || 'Service Estimate'}
+                          className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[11px] text-slate-400 mb-1 block">
+                          Est. Value ($)
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          value={reqValue}
+                          onChange={(e) => setReqValue(e.target.value)}
+                          className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs font-mono-num text-slate-100"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-slate-400 mb-1 block">
+                        Notes / Initial Message
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={reqNotes}
+                        onChange={(e) => setReqNotes(e.target.value)}
+                        placeholder="Details about the job request or conversation..."
+                        className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100 resize-none"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      className="w-full py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white cursor-pointer"
+                    >
+                      {isHQ ? 'Create Outreach Thread' : 'Create Job Request'}
+                    </button>
+                  </form>
+                )}
 
                 {/* Drawer 1: New Sub-Account / Add Prospect */}
                 {activeDrawer === 'new_account' && (

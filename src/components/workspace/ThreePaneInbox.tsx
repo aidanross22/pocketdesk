@@ -1,51 +1,88 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  Search,
-  Sparkles,
-  Send,
-  PhoneMissed,
+  Bot,
   CalendarPlus,
-  MessageSquare,
-  Copy,
   Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Clock,
+  Copy,
+  Hash,
+  ImagePlus,
+  Inbox,
+  Kanban,
+  Languages,
+  List,
+  Lock,
+  Mail,
+  MessageSquare,
+  Mic,
+  MicOff,
   PanelRightClose,
   PanelRightOpen,
+  Pencil,
+  Phone,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  Send,
   Slash,
-  ExternalLink,
-  CheckCircle2,
-  DollarSign,
-  CreditCard,
-  Kanban,
-  List,
   Smartphone,
-  ShieldAlert,
-  Building2,
+  Sparkles,
+  Users,
+  Wand2,
+  X,
 } from 'lucide-react';
 import { usePocketDesk } from '@/components/providers/PocketDeskProvider';
+import { useOptionalWorkspaceRoute } from '@/components/workspace/WorkspaceRouteContext';
+import { AiThreadBriefBanner } from '@/components/workspace/inbox/AiThreadBriefBanner';
+import {
+  RichMessageBubble,
+  RichSystemEventCard,
+} from '@/components/workspace/inbox/RichTimelineCards';
+import { RightIntelligenceRail } from '@/components/workspace/inbox/RightIntelligenceRail';
 import {
   dataService,
   encodeMagicConfig,
   interpolateCustomValues,
 } from '@/services/dataService';
 import { geminiService } from '@/services/geminiService';
+import { buildAppUrl, buildPortalUrl } from '@/lib/domains';
+import { compressImageFile } from '@/lib/imageCompress';
 import {
   ClientConversationStatus,
   Conversation,
+  ConversationSentiment,
+  EstimateInvoice,
   HQProspectStage,
+  Message,
+  MessageChannel,
+  PhotoQuoteResult,
   Tenant,
+  ThreadAiBrief,
+  VoiceActionResult,
   WorkspaceView,
   ZeroOnboardingConfig,
 } from '@/types/pocketdesk';
 
+function futureIso(hoursFromNow: number): string {
+  return new Date(Date.now() + hoursFromNow * 3600_000).toISOString();
+}
+
 interface ThreePaneInboxProps {
   tenant: Tenant;
   initialConversationId?: string;
-  onNavigate: (view: WorkspaceView) => void;
+  onNavigate: (view: WorkspaceView, convId?: string) => void;
   onOpenSnippetsDrawer: () => void;
 }
+
+type ChannelFilter = 'all' | 'SMS' | 'Web' | 'DM' | 'Email';
+type AiModeFilter = 'all' | 'automated' | 'manual';
 
 export function ThreePaneInbox({
   tenant,
@@ -54,14 +91,71 @@ export function ThreePaneInbox({
   onOpenSnippetsDrawer,
 }: ThreePaneInboxProps) {
   const router = useRouter();
+  const routeCtx = useOptionalWorkspaceRoute();
   const { db, pushToast } = usePocketDesk();
   const isHQ = tenant.id === 'hq';
+
+  const integration = useMemo(
+    () => dataService.getWorkspaceIntegration(tenant.id),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [db.workspaceIntegrations, tenant.id]
+  );
 
   const conversations = useMemo(
     () => dataService.getConversations(tenant.id),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [db, tenant.id]
   );
+
+  const contacts = useMemo(
+    () => dataService.getContacts(tenant.id),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [db.contacts, tenant.id]
+  );
+
+  const contactTags = useMemo(
+    () => dataService.getContactTags(tenant.id),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [db.contacts, tenant.id]
+  );
+
+  const teamMembers = useMemo(
+    () => dataService.getTeamMembers(tenant.id),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [db.teamMembers, tenant.id]
+  );
+
+  const agents = useMemo(
+    () => dataService.getAntigravityAgents(tenant.id),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [db.antigravityAgents, tenant.id]
+  );
+
+  const workflows = useMemo(
+    () => dataService.getWorkflows(tenant.id),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [db.workflows, tenant.id]
+  );
+
+  const allTasks = useMemo(
+    () => dataService.getTasks(tenant.id),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [db.tasks, tenant.id]
+  );
+
+  const allAppointments = useMemo(
+    () => dataService.getAppointments(tenant.id),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [db.appointments, tenant.id]
+  );
+
+  const allEstimates = useMemo(
+    () => dataService.getEstimates(tenant.id),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [db.estimates, tenant.id]
+  );
+
+  const composerRef = useRef<HTMLTextAreaElement | null>(null);
 
   const [selectedOverride, setSelectedOverride] = useState<{
     baseInitial?: string;
@@ -76,28 +170,163 @@ export function ThreePaneInbox({
     setSelectedOverride({ baseInitial: initialConversationId, id });
   };
 
+  // Left filter sidebar & queue controls
   const [searchQuery, setSearchQuery] = useState('');
-  const [clientTab, setClientTab] = useState<'all' | ClientConversationStatus>('all');
+  const [channelFilter, setChannelFilter] = useState<ChannelFilter>('all');
+  const [aiModeFilter, setAiModeFilter] = useState<AiModeFilter>('all');
+  const [tagFilter, setTagFilter] = useState<string>('all');
+  const [triageFilter, setTriageFilter] = useState<'active' | 'snoozed' | 'resolved' | 'all'>('active');
+  const [clientTab, setClientTab] = useState<'all' | ClientConversationStatus>(
+    'all'
+  );
   const [hqTab, setHqTab] = useState<'all' | HQProspectStage>('all');
   const [hqKanbanMode, setHqKanbanMode] = useState(false);
-
-  const [inspectorOpen, setInspectorOpen] = useState(true);
-  const [composerText, setComposerText] = useState('');
-  const [aiDrafting, setAiDrafting] = useState(false);
-  const [showSnippetPicker, setShowSnippetPicker] = useState(false);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [revenueDrafts, setRevenueDrafts] = useState<Record<string, string>>({});
-  const [quickBookOpen, setQuickBookOpen] = useState(false);
-  const [quickBookDate, setQuickBookDate] = useState(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 1);
-    return d.toISOString().split('T')[0];
+  const [openGroups, setOpenGroups] = useState({
+    threads: true,
+    ai: true,
+    tags: true,
   });
 
-  const activeConv = useMemo(
-    () => conversations.find((c) => c.id === selectedId) || conversations[0],
-    [conversations, selectedId]
+  // Bulk select state
+  const [bulkSelectedIds, setBulkSelectedIds] = useState<string[]>([]);
+  const [bulkTagInput, setBulkTagInput] = useState('');
+  const [bulkAssignValue, setBulkAssignValue] = useState('');
+
+  const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [composerChannel, setComposerChannel] = useState<MessageChannel>('SMS');
+  const [emailSubject, setEmailSubject] = useState('');
+  const [sendingEmail, setSendingEmail] = useState(false);
+  const [syncingVoice, setSyncingVoice] = useState(false);
+  const [syncingEmail, setSyncingEmail] = useState(false);
+  const [syncMenuOpen, setSyncMenuOpen] = useState(false);
+  const [lastVoiceSyncAt, setLastVoiceSyncAt] = useState<string | null>(null);
+  const [lastEmailSyncAt, setLastEmailSyncAt] = useState<string | null>(null);
+  const [composerText, setComposerText] = useState('');
+  const [aiDrafting, setAiDrafting] = useState(false);
+  const [rewritingTone, setRewritingTone] = useState<string | null>(null);
+  const [refreshingBrief, setRefreshingBrief] = useState(false);
+  const [listeningVoice, setListeningVoice] = useState(false);
+  const [voiceSuggestion, setVoiceSuggestion] = useState<
+    VoiceActionResult['suggestedAction'] | null
+  >(null);
+  const [translatingId, setTranslatingId] = useState<string | null>(null);
+  const [photoQuotingMsgId, setPhotoQuotingMsgId] = useState<string | null>(null);
+  const [photoQuoteBanner, setPhotoQuoteBanner] = useState<PhotoQuoteResult | null>(null);
+  const [composerImage, setComposerImage] = useState<string | null>(null);
+  const [showSnippetPicker, setShowSnippetPicker] = useState(false);
+  const [slashIndex, setSlashIndex] = useState(0);
+  const [showMentionPicker, setShowMentionPicker] = useState(false);
+  const [mentionQuery, setMentionQuery] = useState('');
+  const [selectedMentions, setSelectedMentions] = useState<string[]>([]);
+  const [quotedMessage, setQuotedMessage] = useState<Message | null>(null);
+  const [scheduleMenuOpen, setScheduleMenuOpen] = useState(false);
+  const [customScheduleTime, setCustomScheduleTime] = useState('');
+  const [snoozeMenuOpen, setSnoozeMenuOpen] = useState(false);
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraftInput, setNameDraftInput] = useState('');
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [revenueDrafts, setRevenueDrafts] = useState<Record<string, string>>(
+    {}
   );
+  const [quickBookOpen, setQuickBookOpen] = useState(false);
+  const [quickBookDate, setQuickBookDate] = useState('');
+
+  const findLinkedContact = (conv?: Conversation) => {
+    if (!conv) return undefined;
+    const digits = (conv.contactPhone || '').replace(/\D+/g, '');
+    return contacts.find(
+      (ct) =>
+        ct.conversationId === conv.id ||
+        (digits.length >= 7 &&
+          (ct.phone || '').replace(/\D+/g, '') === digits) ||
+        (conv.contactEmail &&
+          ct.email?.toLowerCase() === conv.contactEmail.toLowerCase())
+    );
+  };
+
+  const [nowMs, setNowMs] = useState<number>(0);
+
+  useEffect(() => {
+    const initTimer = window.setTimeout(() => setNowMs(Date.now()), 0);
+    const interval = window.setInterval(() => setNowMs(Date.now()), 30_000);
+    return () => {
+      window.clearTimeout(initTimer);
+      window.clearInterval(interval);
+    };
+  }, []);
+
+  const filteredConvs = useMemo(() => {
+    return conversations.filter((c) => {
+      const isSnoozed =
+        Boolean(c.snoozedUntil) &&
+        (!nowMs || new Date(c.snoozedUntil!).getTime() > nowMs);
+      if (triageFilter === 'active' && (c.resolved || isSnoozed)) return false;
+      if (triageFilter === 'snoozed' && !isSnoozed) return false;
+      if (triageFilter === 'resolved' && !c.resolved) return false;
+
+      const q = searchQuery.trim().toLowerCase();
+      const matchesQuery =
+        !q ||
+        c.contactName.toLowerCase().includes(q) ||
+        c.contactPhone.toLowerCase().includes(q) ||
+        c.requestedService.toLowerCase().includes(q) ||
+        c.lastMessagePreview.toLowerCase().includes(q);
+      if (!matchesQuery) return false;
+
+      if (channelFilter !== 'all' && c.channel !== channelFilter) return false;
+      if (aiModeFilter === 'automated' && !c.aiAutopilot) return false;
+      if (aiModeFilter === 'manual' && c.aiAutopilot) return false;
+
+      if (tagFilter !== 'all') {
+        const linked = contacts.find((ct) => {
+          const d1 = (c.contactPhone || '').replace(/\D+/g, '');
+          const d2 = (ct.phone || '').replace(/\D+/g, '');
+          return (
+            ct.conversationId === c.id ||
+            (d1.length >= 7 && d1 === d2) ||
+            (c.contactEmail &&
+              ct.email?.toLowerCase() === c.contactEmail.toLowerCase())
+          );
+        });
+        if (
+          !linked ||
+          !linked.tags.some((t) => t.toLowerCase() === tagFilter.toLowerCase())
+        ) {
+          return false;
+        }
+      }
+
+      if (isHQ) {
+        if (hqTab === 'all') return true;
+        return c.prospectAudit?.stage === hqTab;
+      }
+      if (clientTab === 'all') return true;
+      return c.status === clientTab;
+    });
+  }, [
+    conversations,
+    triageFilter,
+    nowMs,
+    searchQuery,
+    channelFilter,
+    aiModeFilter,
+    tagFilter,
+    contacts,
+    isHQ,
+    hqTab,
+    clientTab,
+  ]);
+
+  const activeConv = useMemo(
+    () =>
+      filteredConvs.find((c) => c.id === selectedId) ||
+      conversations.find((c) => c.id === selectedId) ||
+      filteredConvs[0] ||
+      conversations[0],
+    [filteredConvs, conversations, selectedId]
+  );
+
+  const activeContact = findLinkedContact(activeConv);
 
   const revenueInput = activeConv
     ? revenueDrafts[activeConv.id] ??
@@ -116,56 +345,835 @@ export function ThreePaneInbox({
     [db, tenant.id, activeConv?.id]
   );
 
+  const messageById = useMemo(() => {
+    const map = new Map<string, Message>();
+    for (const m of messages) map.set(m.id, m);
+    return map;
+  }, [messages]);
+
   const snippets = useMemo(
     () => dataService.getTextSnippets(tenant.id),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [db, tenant.id]
   );
 
-  const filteredConvs = useMemo(() => {
-    return conversations.filter((c) => {
-      const q = searchQuery.trim().toLowerCase();
-      const matchesQuery =
-        !q ||
-        c.contactName.toLowerCase().includes(q) ||
-        c.requestedService.toLowerCase().includes(q) ||
-        c.lastMessagePreview.toLowerCase().includes(q);
-      if (!matchesQuery) return false;
-
-      if (isHQ) {
-        if (hqTab === 'all') return true;
-        return c.prospectAudit?.stage === hqTab;
-      }
-      if (clientTab === 'all') return true;
-      return c.status === clientTab;
-    });
-  }, [conversations, searchQuery, isHQ, hqTab, clientTab]);
-
   const quoteToCashEnabled = dataService.isFeatureEnabled(
     tenant.id,
     'quote_to_cash_text_to_pay'
   );
 
+  const metrics = useMemo(() => {
+    const unread = conversations.filter((c) => c.unreadCount > 0).length;
+    const automated = conversations.filter((c) => c.aiAutopilot).length;
+    const manual = conversations.length - automated;
+    const smsCount = conversations.filter((c) => c.channel === 'SMS').length;
+    const webCount = conversations.filter((c) => c.channel === 'Web').length;
+    const dmCount = conversations.filter((c) => c.channel === 'DM').length;
+    const emailCount = conversations.filter((c) => c.channel === 'Email').length;
+    const resolvedCount = conversations.filter((c) => Boolean(c.resolved)).length;
+    const snoozedCount = conversations.filter(
+      (c) =>
+        Boolean(c.snoozedUntil) &&
+        (!nowMs || new Date(c.snoozedUntil!).getTime() > nowMs)
+    ).length;
+    return {
+      unread,
+      automated,
+      manual,
+      smsCount,
+      webCount,
+      dmCount,
+      emailCount,
+      resolvedCount,
+      snoozedCount,
+    };
+  }, [conversations, nowMs]);
+
+  const isRawPhoneName = (name: string) =>
+    /^[\d\s()+-]{7,}$/.test((name || '').trim());
+
+  const activeBrief: ThreadAiBrief | null = useMemo(() => {
+    if (!activeConv) return null;
+    if (activeConv.aiBrief) return activeConv.aiBrief;
+
+    const lastInbound = [...messages].reverse().find((m) => m.sender === 'inbound');
+    const lastCall = [...messages]
+      .reverse()
+      .find(
+        (m) =>
+          m.systemType === 'call_logged' || m.systemType === 'missed_call'
+      );
+    const joined = messages.map((m) => m.body.toLowerCase()).join(' ');
+    const greetName = isRawPhoneName(activeConv.contactName)
+      ? 'there'
+      : activeConv.contactName.split(' ')[0] || 'there';
+
+    let sentiment: ConversationSentiment = 'Warm';
+    if (/asap|today|urgent|leak|emergency|broken/.test(joined)) {
+      sentiment = 'Urgent';
+    } else if (/price|cost|how much|quote|budget|discount/.test(joined)) {
+      sentiment = 'Price Sensitive';
+    } else if (/book|schedule|tomorrow|available|ready|confirm|yes/.test(joined)) {
+      sentiment = 'Ready to Book';
+    } else if (messages.length <= 1 || (!lastInbound && lastCall)) {
+      sentiment = 'Cold';
+    }
+
+    const summary =
+      messages.length === 0
+        ? `New ${activeConv.channel} thread for ${activeConv.requestedService} ($${activeConv.estimatedValue.toLocaleString()} est. value). Ready for first outreach.`
+        : lastInbound
+        ? `${
+            isRawPhoneName(activeConv.contactName)
+              ? activeConv.contactPhone
+              : activeConv.contactName
+          } last wrote: "${lastInbound.body.slice(0, 95)}${
+            lastInbound.body.length > 95 ? '…' : ''
+          }" — $${activeConv.estimatedValue.toLocaleString()} est. value.`
+        : lastCall
+        ? `${lastCall.body.slice(0, 100)}${
+            lastCall.body.length > 100 ? '…' : ''
+          } No reply yet — $${activeConv.estimatedValue.toLocaleString()} est. value.`
+        : `${messages.length} message${
+            messages.length === 1 ? '' : 's'
+          } on ${activeConv.channel} · $${activeConv.estimatedValue.toLocaleString()} est. value.`;
+
+    let nextBestActionLabel = 'Send 2-sentence follow-up';
+    let nextBestActionType: ThreadAiBrief['nextBestActionType'] =
+      'prefill_followup';
+    let suggestedDraft = `Hey ${greetName}! Just checking in on ${activeConv.requestedService} from ${tenant.name} — want me to hold a spot or text pricing?`;
+
+    if (activeConv.status === 'booked') {
+      nextBestActionLabel = 'Send Job Portal Link';
+      nextBestActionType = 'send_portal';
+      suggestedDraft = `Hey ${greetName}! Everything is confirmed for ${activeConv.requestedService}. Reach out right here anytime.`;
+    } else if (sentiment === 'Ready to Book') {
+      nextBestActionLabel = 'Offer Tomorrow 10 AM Slot';
+      nextBestActionType = 'offer_slot';
+      suggestedDraft = `Hey ${greetName}! Does tomorrow at 10:00 AM work for ${activeConv.requestedService}? Or grab a slot: ${
+        tenant.customValues.booking_url || ''
+      }`;
+    } else if (
+      sentiment === 'Price Sensitive' ||
+      activeConv.status === 'estimate_sent'
+    ) {
+      nextBestActionLabel = `Drop $${activeConv.estimatedValue} Deposit Link`;
+      nextBestActionType = 'drop_deposit';
+      suggestedDraft = `Hey ${greetName}! Happy to lock in ${activeConv.requestedService} at $${activeConv.estimatedValue.toLocaleString()}. Want me to text the approval & deposit link?`;
+    }
+
+    return {
+      summary,
+      sentiment,
+      nextBestActionLabel,
+      nextBestActionType,
+      suggestedDraft,
+      generatedAt: activeConv.lastMessageAt,
+      isFallback: true,
+    };
+  }, [activeConv, messages, tenant.name, tenant.customValues.booking_url]);
+
+  const linkedPortalUrl = useMemo(() => {
+    if (!activeConv) return '';
+    const est = allEstimates.find(
+      (e) => e.conversationId === activeConv.id && e.portalToken
+    );
+    if (est?.portalToken) return buildPortalUrl(est.portalToken);
+    const apt = allAppointments.find(
+      (a) => a.conversationId === activeConv.id && a.portalToken
+    );
+    if (apt?.portalToken) return buildPortalUrl(apt.portalToken);
+    return tenant.customValues.booking_url || '';
+  }, [activeConv, allEstimates, allAppointments, tenant.customValues.booking_url]);
+
+  const slashCommands = useMemo(() => {
+    const builtIns: {
+      id: string;
+      cmd: string;
+      title: string;
+      subtitle: string;
+      run: () => void;
+    }[] = [
+      {
+        id: 'cmd-book',
+        cmd: '/book',
+        title: 'Insert live booking slots',
+        subtitle: 'Appends your public booking link',
+        run: () => {
+          setComposerChannel('SMS');
+          setComposerText(
+            (prev) =>
+              `${prev && prev !== '/' ? `${prev.replace(/\/$/, '')} ` : ''}Grab an open slot anytime here: ${
+                tenant.customValues.booking_url
+              }`
+          );
+          setShowSnippetPicker(false);
+        },
+      },
+      {
+        id: 'cmd-pay',
+        cmd: '/pay',
+        title: 'Insert Text-to-Pay deposit link',
+        subtitle: activeConv
+          ? `Sends $${activeConv.estimatedValue} payment link`
+          : 'Creates payment estimate',
+        run: () => {
+          if (activeConv) {
+            const amt = Number(revenueInput) || activeConv.estimatedValue || 250;
+            const est = dataService.createAndSendEstimate(tenant.id, {
+              conversationId: activeConv.id,
+              customerName: activeConv.contactName,
+              serviceName: activeConv.requestedService,
+              amount: amt,
+              isDeposit: true,
+              depositPct: 20,
+            });
+            const url = est.portalToken ? buildPortalUrl(est.portalToken) : '';
+            setComposerText(
+              `Hey ${
+                isRawPhoneName(activeConv.contactName)
+                  ? 'there'
+                  : activeConv.contactName.split(' ')[0]
+              }! Tap here to approve & submit your $${amt.toLocaleString()} deposit: ${url}`
+            );
+            pushToast({ title: `Deposit link created ($${amt})` });
+          }
+          setShowSnippetPicker(false);
+        },
+      },
+      {
+        id: 'cmd-quote',
+        cmd: '/quote',
+        title: 'Attach Good/Better/Best estimate',
+        subtitle: 'Opens Quotes & builds 3-tier proposal',
+        run: () => {
+          setShowSnippetPicker(false);
+          onNavigate('quote_to_cash');
+        },
+      },
+      {
+        id: 'cmd-portal',
+        cmd: '/portal',
+        title: 'Insert Customer Portal link',
+        subtitle: 'Zero-login status, quote & photos hub',
+        run: () => {
+          setComposerText(
+            `Track your job status, estimates, and photos right here: ${linkedPortalUrl}`
+          );
+          setShowSnippetPicker(false);
+        },
+      },
+      {
+        id: 'cmd-review',
+        cmd: '/review',
+        title: 'Insert 1-tap 5-Star Review link',
+        subtitle: 'Sends your review request script',
+        run: () => {
+          setComposerText(
+            `Thanks for choosing ${tenant.name}! If we earned 5 stars today, a quick review means the world: ${
+              tenant.customValues.review_link || linkedPortalUrl
+            }`
+          );
+          setShowSnippetPicker(false);
+        },
+      },
+      {
+        id: 'cmd-omw',
+        cmd: '/omw',
+        title: 'On My Way — ETA 15 mins',
+        subtitle: 'Updates customer with arrival window',
+        run: () => {
+          const greet =
+            activeConv && !isRawPhoneName(activeConv.contactName)
+              ? activeConv.contactName.split(' ')[0]
+              : 'there';
+          setComposerText(
+            `Hey ${greet}! Our crew from ${tenant.name} is on the way — ETA about 15 minutes.`
+          );
+          setShowSnippetPicker(false);
+        },
+      },
+    ];
+
+    const snippetItems = snippets.map((s) => ({
+      id: `snip-${s.id}`,
+      cmd: s.shortcut,
+      title: s.title,
+      subtitle: 'Saved Text Snippet',
+      run: () => {
+        setComposerText(interpolateCustomValues(s.body, tenant.customValues));
+        setShowSnippetPicker(false);
+      },
+    }));
+
+    const query = composerText.startsWith('/')
+      ? composerText.slice(1).trim().toLowerCase()
+      : '';
+    const combined = [...builtIns, ...snippetItems];
+    if (!query) return combined;
+    return combined.filter(
+      (item) =>
+        item.cmd.toLowerCase().includes(query) ||
+        item.title.toLowerCase().includes(query)
+    );
+  }, [
+    snippets,
+    tenant,
+    activeConv,
+    revenueInput,
+    linkedPortalUrl,
+    composerText,
+    onNavigate,
+    pushToast,
+  ]);
+
+  const mentionCandidates = useMemo(() => {
+    const base = [
+      { id: 'm-founder', name: isHQ ? 'Founder' : 'Owner', role: 'Team Lead' },
+      ...teamMembers.map((m) => ({ id: m.id, name: m.name, role: m.role })),
+      ...agents.map((a) => ({ id: a.id, name: a.name, role: `AI · ${a.roleType}` })),
+    ];
+    const q = mentionQuery.trim().toLowerCase();
+    if (!q) return base;
+    return base.filter(
+      (item) =>
+        item.name.toLowerCase().includes(q) ||
+        item.role.toLowerCase().includes(q)
+    );
+  }, [isHQ, teamMembers, agents, mentionQuery]);
+
+  function handleCopyText(text: string, label: string) {
+    navigator.clipboard?.writeText(text);
+    pushToast({ title: label });
+  }
+
+  function handleToggleResolve(conv: Conversation) {
+    const nextResolved = !conv.resolved;
+    dataService.updateConversation(tenant.id, conv.id, {
+      resolved: nextResolved,
+      resolvedAt: nextResolved ? new Date().toISOString() : undefined,
+      snoozedUntil: undefined,
+    });
+    pushToast({
+      title: nextResolved ? 'Thread resolved' : 'Thread reopened',
+      description: conv.contactName,
+      action: {
+        label: 'Undo',
+        onClick: () =>
+          dataService.updateConversation(tenant.id, conv.id, {
+            resolved: !nextResolved,
+          }),
+      },
+    });
+  }
+
+  function handleSnooze(conv: Conversation, label: string, hoursFromNow: number) {
+    const target = futureIso(hoursFromNow);
+    dataService.updateConversation(tenant.id, conv.id, {
+      snoozedUntil: target,
+      resolved: false,
+    });
+    setSnoozeMenuOpen(false);
+    pushToast({
+      title: `Snoozed until ${label}`,
+      description: conv.contactName,
+      action: {
+        label: 'Undo',
+        onClick: () =>
+          dataService.updateConversation(tenant.id, conv.id, {
+            snoozedUntil: undefined,
+          }),
+      },
+    });
+  }
+
+  async function handleRefreshBrief() {
+    if (!activeConv) return;
+    setRefreshingBrief(true);
+    try {
+      const brief = await geminiService.summarizeThread({
+        tenant,
+        conversation: activeConv,
+        messages,
+      });
+      dataService.updateConversation(tenant.id, activeConv.id, {
+        aiBrief: brief,
+        aiSummary: brief.summary,
+        sentiment: brief.sentiment,
+      });
+      pushToast({ title: 'AI Thread Brief refreshed' });
+    } finally {
+      setRefreshingBrief(false);
+    }
+  }
+
+  function handleRunNextBestAction(brief: ThreadAiBrief) {
+    if (!activeConv) return;
+    if (brief.nextBestActionType === 'drop_deposit' && quoteToCashEnabled) {
+      const amt = Number(revenueInput) || activeConv.estimatedValue || 250;
+      const est = dataService.createAndSendEstimate(tenant.id, {
+        conversationId: activeConv.id,
+        customerName: activeConv.contactName,
+        serviceName: activeConv.requestedService,
+        amount: amt,
+        isDeposit: true,
+        depositPct: 20,
+      });
+      const portal = est.portalToken ? buildPortalUrl(est.portalToken) : '';
+      setComposerChannel('SMS');
+      setComposerText(
+        brief.suggestedDraft
+          ? `${brief.suggestedDraft} ${portal}`.trim()
+          : `Tap here to approve & deposit $${amt}: ${portal}`
+      );
+      pushToast({ title: `Created $${amt} deposit link` });
+      composerRef.current?.focus();
+      return;
+    }
+    if (brief.nextBestActionType === 'offer_slot') {
+      openQuickBookToggle();
+    }
+    if (brief.nextBestActionType === 'send_portal' && linkedPortalUrl) {
+      setComposerChannel('SMS');
+      setComposerText(
+        `${brief.suggestedDraft || 'View your live job portal:'} ${linkedPortalUrl}`.trim()
+      );
+      composerRef.current?.focus();
+      return;
+    }
+    if (brief.suggestedDraft) {
+      setComposerChannel('SMS');
+      setComposerText(brief.suggestedDraft);
+      composerRef.current?.focus();
+      pushToast({ title: 'Next best reply loaded in composer' });
+    }
+  }
+
+  async function handleRewriteDraft(
+    tone: 'shorter' | 'friendlier' | 'urgent' | 'grammar'
+  ) {
+    if (!composerText.trim()) return;
+    setRewritingTone(tone);
+    try {
+      const next = await geminiService.rewriteDraft({
+        text: composerText,
+        tone,
+        channel: composerChannel,
+      });
+      setComposerText(next);
+    } finally {
+      setRewritingTone(null);
+    }
+  }
+
+  async function handleTranslateComposer() {
+    if (!composerText.trim()) return;
+    setRewritingTone('translate');
+    try {
+      const res = await geminiService.translateMessage({
+        text: composerText,
+        targetLanguage: 'Spanish',
+      });
+      setComposerText(res.translatedText);
+      pushToast({ title: 'Draft translated' });
+    } finally {
+      setRewritingTone(null);
+    }
+  }
+
+  function handleSaveContactName(e: React.FormEvent) {
+    e.preventDefault();
+    if (!activeConv || !nameDraftInput.trim()) return;
+    const clean = nameDraftInput.trim();
+    dataService.updateConversation(tenant.id, activeConv.id, {
+      contactName: clean,
+    });
+    if (activeContact) {
+      dataService.updateContact(activeContact.id, { name: clean });
+    }
+    setEditingName(false);
+    pushToast({ title: `Contact renamed to "${clean}"` });
+  }
+
+  function handleToggleBulkId(id: string) {
+    setBulkSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  }
+
+  function handleBulkResolve() {
+    dataService.bulkUpdateConversations(tenant.id, bulkSelectedIds, {
+      resolved: true,
+      resolvedAt: new Date().toISOString(),
+    });
+    pushToast({ title: `Resolved ${bulkSelectedIds.length} threads` });
+    setBulkSelectedIds([]);
+  }
+
+  function handleBulkAssign(assignee: string) {
+    if (!assignee) return;
+    dataService.bulkUpdateConversations(tenant.id, bulkSelectedIds, {
+      assignedTo: assignee === '__unassigned__' ? undefined : assignee,
+    });
+    pushToast({
+      title: `Assigned ${bulkSelectedIds.length} threads`,
+      description: assignee === '__unassigned__' ? 'Unassigned' : assignee,
+    });
+    setBulkAssignValue('');
+    setBulkSelectedIds([]);
+  }
+
+  function handleBulkTag(e: React.FormEvent) {
+    e.preventDefault();
+    const tag = bulkTagInput.trim();
+    if (!tag) return;
+    for (const cid of bulkSelectedIds) {
+      const conv = conversations.find((c) => c.id === cid);
+      if (!conv) continue;
+      const linked = findLinkedContact(conv);
+      if (linked) {
+        dataService.addTagToContact(linked.id, tag);
+      } else {
+        dataService.createContact(tenant.id, {
+          name: conv.contactName,
+          phone: conv.contactPhone,
+          email: conv.contactEmail,
+          tags: [tag],
+          source: conv.channel === 'Web' ? 'website' : 'inbox',
+          conversationId: conv.id,
+        });
+      }
+    }
+    pushToast({ title: `Tagged ${bulkSelectedIds.length} threads with #${tag}` });
+    setBulkTagInput('');
+    setBulkSelectedIds([]);
+  }
+
+  // Keyboard shortcuts: E resolve, H snooze, R focus reply (guarded against inputs & modifiers)
+  useEffect(() => {
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+      const target = ev.target as HTMLElement | null;
+      const tag = target?.tagName || '';
+      if (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+      if (!activeConv) return;
+      const key = ev.key.toLowerCase();
+      if (key === 'e') {
+        ev.preventDefault();
+        handleToggleResolve(activeConv);
+      } else if (key === 'h') {
+        ev.preventDefault();
+        setSnoozeMenuOpen((v) => !v);
+      } else if (key === 'r') {
+        ev.preventDefault();
+        composerRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeConv, tenant.id]);
+
+  function formatCompactAge(iso: string): string {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    if (!nowMs) {
+      return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    }
+    const diffMins = Math.max(0, Math.round((nowMs - d.getTime()) / 60000));
+    if (diffMins < 1) return 'just now';
+    if (diffMins < 60) return `${diffMins}m ago`;
+    const diffHrs = Math.round(diffMins / 60);
+    if (diffHrs < 24) return `${diffHrs}h ago`;
+    const diffDays = Math.round(diffHrs / 24);
+    return `${diffDays}d ago`;
+  }
+
+  function formatMessageTimestamp(iso: string): string {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    return d.toLocaleString([], {
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    });
+  }
+
   function selectConversation(conv: Conversation) {
     setSelectedId(conv.id);
+    setEditingName(false);
+    setQuotedMessage(null);
+    setSnoozeMenuOpen(false);
+    setScheduleMenuOpen(false);
     dataService.markConversationRead(tenant.id, conv.id);
   }
 
-  function handleSendOwnerMessage(e?: React.FormEvent) {
+  async function handleSendOwnerMessage(
+    e?: React.FormEvent,
+    scheduledIso?: string
+  ) {
     if (e) e.preventDefault();
     if (!activeConv || !composerText.trim()) return;
     const interpolated = interpolateCustomValues(
       composerText.trim(),
       tenant.customValues
     );
-    dataService.sendMessage(tenant.id, activeConv.id, 'owner', interpolated);
+
+    if (composerChannel === 'Internal Note') {
+      dataService.sendInternalNote(
+        tenant.id,
+        activeConv.id,
+        interpolated,
+        selectedMentions
+      );
+      setComposerText('');
+      setSelectedMentions([]);
+      setShowSnippetPicker(false);
+      setShowMentionPicker(false);
+      setQuotedMessage(null);
+      pushToast({ title: 'Internal note added' });
+      return;
+    }
+
+    if (composerChannel === 'Email') {
+      if (!activeConv.contactEmail) {
+        pushToast({
+          tone: 'warning',
+          title: 'Contact Email Required',
+          description: 'Add an email in the right Customer Intel panel first.',
+        });
+        return;
+      }
+      setSendingEmail(true);
+      const subject =
+        emailSubject.trim() ||
+        `${activeConv.requestedService} — ${tenant.name}`;
+      const fromEmail =
+        integration.gmail.connectedEmail || tenant.email || '';
+      const signature = integration.gmail.signature || '';
+      const fullBody = signature
+        ? `${interpolated}\n\n${signature}`
+        : interpolated;
+
+      try {
+        const res = await fetch('/api/integrations/gmail/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            tenantId: tenant.id,
+            to: activeConv.contactEmail,
+            fromEmail,
+            fromName: integration.gmail.fromName || tenant.name,
+            subject,
+            bodyText: fullBody,
+          }),
+        });
+        const json = (await res.json().catch(() => ({}))) as {
+          ok?: boolean;
+          error?: string;
+          fromEmail?: string;
+          deliveryStatus?: string;
+        };
+        if (!res.ok || !json.ok) {
+          pushToast({
+            tone: 'warning',
+            title: 'Gmail Not Connected',
+            description:
+              json.error ||
+              'Connect Gmail via Google OAuth in Settings to send emails.',
+          });
+          return;
+        }
+        dataService.sendEmailMessage(tenant.id, activeConv.id, {
+          subject,
+          body: fullBody,
+          fromEmail: json.fromEmail || fromEmail,
+          deliveryStatus: json.deliveryStatus || 'Sent via Gmail',
+        });
+        setComposerText('');
+        setEmailSubject('');
+        setShowSnippetPicker(false);
+        setQuotedMessage(null);
+        pushToast({
+          title: 'Email Sent via Gmail',
+          description: `To ${activeConv.contactName} · "${subject}"`,
+        });
+      } finally {
+        setSendingEmail(false);
+      }
+      return;
+    }
+
+    dataService.sendMessage(
+      tenant.id,
+      activeConv.id,
+      'owner',
+      interpolated,
+      undefined,
+      composerImage || undefined,
+      {
+        scheduledFor: scheduledIso,
+        deliveryState: scheduledIso ? 'queued' : 'sent',
+        quotedMessageId: quotedMessage?.id,
+      }
+    );
+    if (scheduledIso) {
+      pushToast({
+        title: `Message scheduled`,
+        description: `Queued for ${formatMessageTimestamp(scheduledIso)}.`,
+      });
+    }
     setComposerText('');
+    setComposerImage(null);
+    setVoiceSuggestion(null);
+    setQuotedMessage(null);
+    setScheduleMenuOpen(false);
+    setCustomScheduleTime('');
     setShowSnippetPicker(false);
+  }
+
+  function handleVoiceTruckMode() {
+    if (!activeConv) return;
+    if (listeningVoice) {
+      setListeningVoice(false);
+      return;
+    }
+    type SpeechRecognitionLike = {
+      lang: string;
+      interimResults: boolean;
+      maxAlternatives: number;
+      onresult: ((ev: { results: { [k: number]: { [k: number]: { transcript: string } } } }) => void) | null;
+      onerror: (() => void) | null;
+      onend: (() => void) | null;
+      start: () => void;
+    };
+    const win = window as unknown as {
+      SpeechRecognition?: new () => SpeechRecognitionLike;
+      webkitSpeechRecognition?: new () => SpeechRecognitionLike;
+    };
+    const RecognitionCtor = win.SpeechRecognition || win.webkitSpeechRecognition;
+
+    if (!RecognitionCtor) {
+      pushToast({
+        tone: 'warning',
+        title: 'Voice dictation unavailable in this browser',
+        description: 'Type an instruction like "Tell them I am 15 mins out" and tap AI Draft.',
+      });
+      return;
+    }
+
+    const recognition = new RecognitionCtor();
+    recognition.lang = 'en-US';
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+    setListeningVoice(true);
+
+    recognition.onresult = async (ev) => {
+      const transcript = ev.results?.[0]?.[0]?.transcript || '';
+      setListeningVoice(false);
+      if (!transcript.trim()) return;
+      setAiDrafting(true);
+      try {
+        const res = await geminiService.parseVoiceAction({
+          transcript,
+          tenant,
+          contactName: activeConv.contactName,
+        });
+        setComposerChannel('SMS');
+        setComposerText(res.draft);
+        setVoiceSuggestion(
+          res.suggestedAction && res.suggestedAction.type !== 'none'
+            ? res.suggestedAction
+            : null
+        );
+        pushToast({
+          title: 'Truck Mode Draft Ready',
+          description: `Heard: "${transcript.slice(0, 60)}"`,
+        });
+      } finally {
+        setAiDrafting(false);
+      }
+    };
+    recognition.onerror = () => {
+      setListeningVoice(false);
+      pushToast({
+        tone: 'warning',
+        title: 'Microphone permission denied or no speech detected',
+      });
+    };
+    recognition.onend = () => setListeningVoice(false);
+    try {
+      recognition.start();
+    } catch {
+      setListeningVoice(false);
+    }
+  }
+
+  async function handleTranslateMessage(msg: Message) {
+    setTranslatingId(msg.id);
+    try {
+      const res = await geminiService.translateMessage({
+        text: msg.body,
+        targetLanguage: 'English',
+      });
+      dataService.updateMessageTranslation(
+        msg.id,
+        res.translatedText,
+        res.originalLanguage
+      );
+      pushToast({ title: 'Message translated' });
+    } finally {
+      setTranslatingId(null);
+    }
+  }
+
+  async function handlePhotoQuoteFromMessage(msg: Message) {
+    if (!msg.imageUrl) return;
+    setPhotoQuotingMsgId(msg.id);
+    try {
+      const quote = await geminiService.generatePhotoQuote({
+        imageBase64: msg.imageUrl,
+        notes: msg.body,
+        tenant,
+      });
+      setPhotoQuoteBanner(quote);
+      setComposerChannel('SMS');
+      setComposerText(quote.draftSms);
+      pushToast({
+        title: `Photo-to-Quote Ready ($${quote.lowEstimate}–$${quote.highEstimate})`,
+        description: 'Ballpark SMS loaded into composer.',
+      });
+    } finally {
+      setPhotoQuotingMsgId(null);
+    }
   }
 
   async function handleAiDraft() {
     if (!activeConv) return;
     setAiDrafting(true);
+    if (composerChannel === 'Email') {
+      const emailDraft = await geminiService.draftEmailReply({
+        tenant,
+        conversation: activeConv,
+        recentMessages: messages.map((m) => ({
+          sender: m.sender,
+          body: m.body,
+        })),
+      });
+      setEmailSubject(emailDraft.subject);
+      setComposerText(emailDraft.body);
+      setAiDrafting(false);
+      return;
+    }
+
     const draft = await geminiService.draftChatReply({
       tenant,
       conversation: activeConv,
@@ -178,50 +1186,160 @@ export function ThreePaneInbox({
     setAiDrafting(false);
   }
 
-  function handleSimulateMissedCallInChat() {
-    const created = dataService.simulateMissedCall(tenant.id, {
-      inquiryText: isHQ
-        ? 'Saw your missed call text — how fast can this go live for my shop?'
-        : `Hi! Looking for ${tenant.services[0]?.name || 'an estimate'} this week — what openings do you have?`,
-    });
-    setSelectedId(created.id);
-    pushToast({
-      title: 'Missed Call Simulated & Rescued',
-      description: `Auto-texted ${created.contactName} in 3.7s.`,
-    });
+  async function handleSyncGoogleVoiceInInbox() {
+    if (syncingVoice) return;
+    setSyncingVoice(true);
+    try {
+      const res = await fetch('/api/integrations/google-voice/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tenantId: tenant.id,
+          googleVoiceNumber: integration.telephony.googleVoiceNumber,
+        }),
+      });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        alerts?: {
+          fromPhone: string;
+          contactName: string;
+          kind: 'missed_call' | 'sms';
+          body: string;
+        }[];
+      };
+      if (!res.ok || !json.ok) {
+        pushToast({
+          tone: 'warning',
+          title: 'Google Voice Sync Requires OAuth',
+          description:
+            json.error || 'Connect Gmail via Google OAuth in Settings first.',
+        });
+        return;
+      }
+      if (json.alerts && json.alerts.length > 0) {
+        const synced = dataService.syncGoogleVoiceAlerts(
+          tenant.id,
+          json.alerts
+        );
+        if (synced[0]) setSelectedId(synced[0].id);
+        pushToast({
+          title: `Google Voice Synced (${synced.length} alert)`,
+          description: 'Missed call parsed & logged into Inbox.',
+        });
+      } else {
+        pushToast({
+          tone: 'info',
+          title: 'No New Google Voice Alerts',
+          description: 'Checked voice-noreply@google.com alerts in Gmail.',
+        });
+      }
+      setLastVoiceSyncAt(new Date().toISOString());
+    } finally {
+      setSyncingVoice(false);
+    }
   }
 
-  function handleSimulateInboundReply() {
-    if (!activeConv) return;
-    const sampleReply = isHQ
-      ? 'Can you send me that Magic Link again so I can show my partner?'
-      : 'Sounds great — can we lock in tomorrow morning?';
-    dataService.sendMessage(tenant.id, activeConv.id, 'inbound', sampleReply);
-    dataService.addNotification(tenant.id, {
-      category: 'reply',
-      title: `New Reply from ${activeConv.contactName}`,
-      body: sampleReply,
-      targetView: 'inbox',
-      targetId: activeConv.id,
-    });
-    if (activeConv.aiAutopilot) {
-      window.setTimeout(() => {
-        dataService.sendMessage(
-          tenant.id,
-          activeConv.id,
-          'ai',
-          isHQ
-            ? `Sending your custom Magic Link right now — and here is our 15-min walkthrough calendar: ${tenant.customValues.booking_url}`
-            : `We have an opening tomorrow morning! Tap here to lock your slot in 10 seconds: ${tenant.customValues.booking_url}`
-        );
-      }, 650);
+  async function handleSyncRoutedEmailsInInbox() {
+    if (syncingEmail) return;
+    const activeAddresses = dataService
+      .getInboundEmailRoutes(tenant.id)
+      .filter((r) => r.enabled)
+      .map((r) => r.address);
+    if (activeAddresses.length === 0) {
+      pushToast({
+        tone: 'warning',
+        title: 'No active email routes',
+        description:
+          'Configure Support or Sales addresses under Settings → Email Routing.',
+      });
+      return;
     }
-    pushToast({ title: `Simulated reply from ${activeConv.contactName}` });
+
+    setSyncingEmail(true);
+    try {
+      const res = await fetch('/api/integrations/gmail/sync-inbox', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tenantId: tenant.id,
+          addresses: activeAddresses,
+          maxResults: 20,
+        }),
+      });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        emails?: {
+          externalMessageId: string;
+          toAddress: string;
+          fromEmail: string;
+          fromName?: string;
+          subject: string;
+          body: string;
+          timestamp: string;
+        }[];
+      };
+      if (!res.ok || !json.ok) {
+        pushToast({
+          tone: 'warning',
+          title: 'Email Sync Requires Gmail OAuth',
+          description:
+            json.error || 'Connect Gmail in Settings → Google Workspace first.',
+        });
+        return;
+      }
+      let imported = 0;
+      let latestConvId: string | null = null;
+      for (const email of json.emails || []) {
+        const result = dataService.ingestInboundEmail(tenant.id, email);
+        if (result.ok && !result.duplicate && !result.unmatched) {
+          imported += 1;
+          if (!latestConvId && result.conversation) {
+            latestConvId = result.conversation.id;
+          }
+        }
+      }
+      if (latestConvId) setSelectedId(latestConvId);
+      if (imported > 0) {
+        pushToast({
+          title: `Synced ${imported} routed email${imported === 1 ? '' : 's'}`,
+          description: `Matched ${activeAddresses.join(', ')}.`,
+        });
+      } else {
+        pushToast({
+          tone: 'info',
+          title: 'No new routed emails',
+          description: `Checked: ${activeAddresses.join(', ')}.`,
+        });
+      }
+      setLastEmailSyncAt(new Date().toISOString());
+    } catch {
+      pushToast({
+        tone: 'error',
+        title: 'Email Sync Failed',
+        description: 'Could not reach /api/integrations/gmail/sync-inbox.',
+      });
+    } finally {
+      setSyncingEmail(false);
+    }
+  }
+
+  function openQuickBookToggle() {
+    if (!quickBookOpen && !quickBookDate) {
+      const d = new Date();
+      d.setDate(d.getDate() + 1);
+      setQuickBookDate(d.toISOString().split('T')[0]);
+    }
+    setQuickBookOpen((v) => !v);
   }
 
   function handleBookSlotQuick() {
-    if (!activeConv) return;
-    const slots = dataService.getAvailableSlotsForDate(tenant.id, quickBookDate);
+    if (!activeConv || !quickBookDate) return;
+    const slots = dataService.getAvailableSlotsForDate(
+      tenant.id,
+      quickBookDate
+    );
     if (slots.length === 0) {
       pushToast({
         tone: 'warning',
@@ -233,9 +1351,11 @@ export function ThreePaneInbox({
     const chosen = slots[0];
     const res = dataService.bookAppointment(tenant.id, {
       serviceId: tenant.services[0]?.id || 'svc-1',
-      serviceName: activeConv.requestedService || tenant.services[0]?.name || 'Service',
+      serviceName:
+        activeConv.requestedService || tenant.services[0]?.name || 'Service',
       customerName: activeConv.contactName,
       customerPhone: activeConv.contactPhone,
+      customerEmail: activeConv.contactEmail,
       startsAt: chosen.startsAt,
       endsAt: chosen.endsAt,
       price: activeConv.estimatedValue || 290,
@@ -274,28 +1394,23 @@ export function ThreePaneInbox({
         },
       ],
       customMissedCallScript: `Hey! Sorry we missed your call at ${audit.businessName} (${audit.city}) — our crew is on a job. What can we quote for you today?`,
-      sampleJobRequests: [
-        {
-          contactName: 'Local Homeowner',
-          contactPhone: '+1 (403) 555-0811',
-          service: 'Signature Package',
-          estimatedValue: 295,
-          inboundMessage: 'Hi! Looking for availability this Thursday morning.',
-        },
-      ],
+      sampleJobRequests: [],
     };
-    const link = `${window.location.origin}/?config=${encodeMagicConfig(cfg)}`;
+    const link = buildAppUrl(`/?config=${encodeMagicConfig(cfg)}`);
     navigator.clipboard?.writeText(link);
     setCopiedId('magic');
     pushToast({
       title: `Magic Link copied for ${audit.businessName}`,
-      description: 'Paste in SMS or Loom to boot their pre-branded OS.',
+      description: 'Paste in SMS or email to boot their pre-branded OS.',
     });
     window.setTimeout(() => setCopiedId(null), 1800);
   }
 
   const openSlotsPreview = useMemo(
-    () => dataService.getAvailableSlotsForDate(tenant.id, quickBookDate).slice(0, 4),
+    () =>
+      quickBookDate
+        ? dataService.getAvailableSlotsForDate(tenant.id, quickBookDate).slice(0, 4)
+        : [],
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [db, tenant.id, quickBookDate]
   );
@@ -325,7 +1440,7 @@ export function ThreePaneInbox({
             className="px-3.5 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 text-xs font-medium text-slate-100 inline-flex items-center gap-1.5 cursor-pointer"
           >
             <List className="w-4 h-4" />
-            3-Pane Chat View
+            Unified Inbox View
           </button>
         </div>
 
@@ -377,39 +1492,441 @@ export function ThreePaneInbox({
   }
 
   return (
-    <div className="rounded-2xl bg-[#11131D]/90 backdrop-blur-xl border border-white/10 overflow-hidden flex flex-col lg:flex-row min-h-[520px] lg:h-[calc(100vh-8.75rem)]">
-      {/* PANE 1 (Left ~300px): Work-State Queue */}
-      <aside className="w-full lg:w-[300px] border-b lg:border-b-0 lg:border-r border-white/10 flex flex-col shrink-0 bg-[#0B0D14]/60">
-        <div className="p-3.5 border-b border-white/10 space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="font-display text-sm font-semibold text-slate-100">
-              {isHQ ? 'Outreach Inbox' : 'Job Requests & Chat'}
-            </h2>
-            {isHQ && (
-              <button
-                type="button"
-                onClick={() => setHqKanbanMode(true)}
-                className="px-2 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-[11px] text-slate-300 inline-flex items-center gap-1 cursor-pointer"
-              >
-                <Kanban className="w-3 h-3" />
-                Board
-              </button>
+    <div className="w-full flex-1 rounded-2xl bg-[#11131D]/90 backdrop-blur-xl border border-white/10 overflow-hidden flex flex-col lg:flex-row min-h-[580px] lg:h-[calc(100vh-5.25rem)]">
+      {/* PANE 1 (Far Left ~200px): Filter Navigation Rail */}
+      <aside className="hidden xl:flex w-[200px] shrink-0 border-r border-white/10 bg-[#090B11] flex-col">
+        {/* Top Channel Selector */}
+        <div className="p-3 border-b border-white/10">
+          <div className="relative">
+            <select
+              aria-label="Filter by channel"
+              value={channelFilter}
+              onChange={(e) =>
+                setChannelFilter(e.target.value as ChannelFilter)
+              }
+              className="w-full rounded-xl bg-[#11131D] border border-white/15 px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-slate-100 focus:outline-none focus:border-violet-400/50 cursor-pointer"
+            >
+              <option value="all">All Channels ({conversations.length})</option>
+              <option value="SMS">SMS ({metrics.smsCount})</option>
+              <option value="Web">Web Quote ({metrics.webCount})</option>
+              <option value="DM">Direct Message ({metrics.dmCount})</option>
+              <option value="Email">Email ({metrics.emailCount})</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-2.5 space-y-4">
+          {/* Group 1: Live Threads / Work States */}
+          <div className="space-y-1">
+            <button
+              type="button"
+              onClick={() =>
+                setOpenGroups((prev) => ({ ...prev, threads: !prev.threads }))
+              }
+              className="w-full px-2 py-1 flex items-center justify-between text-[10px] font-mono-num uppercase tracking-wider text-slate-400 hover:text-slate-200 cursor-pointer"
+            >
+              <span>{isHQ ? 'Outreach Chats' : 'Live Job Chats'}</span>
+              {openGroups.threads ? (
+                <ChevronDown className="w-3 h-3" />
+              ) : (
+                <ChevronRight className="w-3 h-3" />
+              )}
+            </button>
+
+            {openGroups.threads && (
+              <div className="space-y-0.5">
+                {isHQ
+                  ? (
+                      [
+                        {
+                          id: 'all',
+                          label: 'All Open',
+                          count: conversations.length,
+                        },
+                        {
+                          id: 'needs_reply',
+                          label: 'Needs Reply',
+                          count: conversations.filter(
+                            (c) => c.prospectAudit?.stage === 'needs_reply'
+                          ).length,
+                        },
+                        {
+                          id: 'magic_link_sent',
+                          label: 'Magic Link Sent',
+                          count: conversations.filter(
+                            (c) => c.prospectAudit?.stage === 'magic_link_sent'
+                          ).length,
+                        },
+                        {
+                          id: 'demo_booked',
+                          label: 'Demo Booked',
+                          count: conversations.filter(
+                            (c) => c.prospectAudit?.stage === 'demo_booked'
+                          ).length,
+                        },
+                        {
+                          id: 'closed_won',
+                          label: 'Closed Won',
+                          count: conversations.filter(
+                            (c) => c.prospectAudit?.stage === 'closed_won'
+                          ).length,
+                        },
+                      ] as const
+                    ).map((item) => {
+                      const active = hqTab === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setHqTab(item.id)}
+                          className={`w-full px-2.5 py-1.5 rounded-lg text-[11px] flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                            active
+                              ? 'bg-violet-600/25 border border-violet-400/40 text-white font-semibold'
+                              : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04] border border-transparent'
+                          }`}
+                        >
+                          <span className="inline-flex items-center gap-1.5 truncate">
+                            <Inbox className="w-3 h-3 shrink-0" />
+                            {item.label}
+                          </span>
+                          <span className="font-mono-num text-[10px] opacity-80">
+                            {item.count}
+                          </span>
+                        </button>
+                      );
+                    })
+                  : (
+                      [
+                        {
+                          id: 'all',
+                          label: 'All Chats',
+                          count: conversations.length,
+                        },
+                        {
+                          id: 'needs_owner',
+                          label: 'Needs Owner',
+                          count: conversations.filter(
+                            (c) => c.status === 'needs_owner'
+                          ).length,
+                        },
+                        {
+                          id: 'ai_handling',
+                          label: 'AI Handling',
+                          count: conversations.filter(
+                            (c) => c.status === 'ai_handling'
+                          ).length,
+                        },
+                        {
+                          id: 'estimate_sent',
+                          label: 'Sent Estimates',
+                          count: conversations.filter(
+                            (c) => c.status === 'estimate_sent'
+                          ).length,
+                        },
+                        {
+                          id: 'booked',
+                          label: 'Booked Jobs',
+                          count: conversations.filter(
+                            (c) => c.status === 'booked'
+                          ).length,
+                        },
+                      ] as const
+                    ).map((item) => {
+                      const active = clientTab === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setClientTab(item.id)}
+                          className={`w-full px-2.5 py-1.5 rounded-lg text-[11px] flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                            active
+                              ? 'bg-violet-600/25 border border-violet-400/40 text-white font-semibold'
+                              : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04] border border-transparent'
+                          }`}
+                        >
+                          <span className="inline-flex items-center gap-1.5 truncate">
+                            <Inbox className="w-3 h-3 shrink-0" />
+                            {item.label}
+                          </span>
+                          <span className="font-mono-num text-[10px] opacity-80">
+                            {item.count}
+                          </span>
+                        </button>
+                      );
+                    })}
+              </div>
             )}
           </div>
 
+          {/* Group 2: AI Auto-Pilot Routing */}
+          <div className="space-y-1 pt-2 border-t border-white/10">
+            <button
+              type="button"
+              onClick={() =>
+                setOpenGroups((prev) => ({ ...prev, ai: !prev.ai }))
+              }
+              className="w-full px-2 py-1 flex items-center justify-between text-[10px] font-mono-num uppercase tracking-wider text-slate-400 hover:text-slate-200 cursor-pointer"
+            >
+              <span>AI Assistant</span>
+              {openGroups.ai ? (
+                <ChevronDown className="w-3 h-3" />
+              ) : (
+                <ChevronRight className="w-3 h-3" />
+              )}
+            </button>
+
+            {openGroups.ai && (
+              <div className="space-y-0.5">
+                {(
+                  [
+                    {
+                      id: 'all',
+                      label: 'All Routing',
+                      count: conversations.length,
+                    },
+                    {
+                      id: 'automated',
+                      label: 'Automated (AI)',
+                      count: metrics.automated,
+                    },
+                    {
+                      id: 'manual',
+                      label: 'Handed Off',
+                      count: metrics.manual,
+                    },
+                  ] as const
+                ).map((mode) => {
+                  const active = aiModeFilter === mode.id;
+                  return (
+                    <button
+                      key={mode.id}
+                      type="button"
+                      onClick={() => setAiModeFilter(mode.id)}
+                      className={`w-full px-2.5 py-1.5 rounded-lg text-[11px] flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                        active
+                          ? 'bg-emerald-500/15 border border-emerald-500/35 text-emerald-200 font-semibold'
+                          : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04] border border-transparent'
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-1.5 truncate">
+                        <Bot className="w-3 h-3 shrink-0" />
+                        {mode.label}
+                      </span>
+                      <span className="font-mono-num text-[10px] opacity-80">
+                        {mode.count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Group 3: Contact Tags */}
+          <div className="space-y-1 pt-2 border-t border-white/10">
+            <button
+              type="button"
+              onClick={() =>
+                setOpenGroups((prev) => ({ ...prev, tags: !prev.tags }))
+              }
+              className="w-full px-2 py-1 flex items-center justify-between text-[10px] font-mono-num uppercase tracking-wider text-slate-400 hover:text-slate-200 cursor-pointer"
+            >
+              <span>Contact Tags</span>
+              {openGroups.tags ? (
+                <ChevronDown className="w-3 h-3" />
+              ) : (
+                <ChevronRight className="w-3 h-3" />
+              )}
+            </button>
+
+            {openGroups.tags && (
+              <div className="space-y-0.5">
+                <button
+                  type="button"
+                  onClick={() => setTagFilter('all')}
+                  className={`w-full px-2.5 py-1.5 rounded-lg text-[11px] flex items-center justify-between gap-2 cursor-pointer ${
+                    tagFilter === 'all'
+                      ? 'bg-white/[0.08] text-white font-semibold'
+                      : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04]'
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    <Hash className="w-3 h-3" />
+                    All Tags
+                  </span>
+                </button>
+                {contactTags.length === 0 ? (
+                  <p className="px-2.5 py-1 text-[10px] text-slate-500">
+                    No contact tags yet
+                  </p>
+                ) : (
+                  contactTags.slice(0, 8).map((tag) => (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() =>
+                        setTagFilter(tagFilter === tag ? 'all' : tag)
+                      }
+                      className={`w-full px-2.5 py-1.5 rounded-lg text-[11px] flex items-center justify-between gap-2 cursor-pointer ${
+                        tagFilter === tag
+                          ? 'bg-violet-600/25 text-violet-100 font-semibold'
+                          : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04]'
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-1.5 truncate">
+                        <Hash className="w-3 h-3 shrink-0" />
+                        {tag}
+                      </span>
+                    </button>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Footer Jump to Contacts */}
+        <div className="p-2.5 border-t border-white/10">
+          <button
+            type="button"
+            onClick={() => onNavigate('contacts')}
+            className="w-full py-2 px-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-[11px] font-medium text-slate-200 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <Users className="w-3.5 h-3.5 text-violet-300" />
+            Manage Contacts ({contacts.length})
+          </button>
+        </div>
+      </aside>
+
+      {/* PANE 2 (Left-Center ~275px): Unified Inbox Queue */}
+      <aside className="w-full lg:w-[275px] border-b lg:border-b-0 lg:border-r border-white/10 flex flex-col shrink-0 bg-[#0B0D14]/75">
+        <div className="p-3.5 border-b border-white/10 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-sm font-bold text-slate-100">
+                {isHQ ? 'Unified Inbox' : 'Unified Inbox'}
+              </h2>
+              <p className="text-[10px] text-slate-400">
+                {channelFilter === 'all' ? 'Global Stream' : `${channelFilter} Stream`}
+                {tagFilter !== 'all' ? ` · #${tagFilter}` : ''}
+              </p>
+            </div>
+            <div className="flex items-center gap-1.5">
+              {isHQ && (
+                <button
+                  type="button"
+                  onClick={() => setHqKanbanMode(true)}
+                  className="px-2 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-[11px] text-slate-300 inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Kanban className="w-3 h-3" />
+                  Board
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => routeCtx?.openNewRequestDrawer()}
+                title={isHQ ? 'Add Contact Thread' : 'Add New Job Request'}
+                className="p-1.5 rounded-lg bg-violet-600/25 hover:bg-violet-600/40 border border-violet-400/40 text-violet-100 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search name or service..."
-              className="w-full bg-white/[0.04] border border-white/10 rounded-xl pl-8 pr-3 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-violet-400/50"
+              placeholder="Search conversations..."
+              className="pd-input w-full !pl-8 !pr-3 !py-1.5 !text-xs"
             />
           </div>
 
-          {/* Work-state filter tabs */}
-          <div className="flex flex-wrap gap-1">
+          {/* Triage View Toggle: Active / Snoozed / Resolved / All */}
+          <div className="grid grid-cols-4 gap-1 p-0.5 rounded-xl bg-[#07080D] border border-white/[0.07]">
+            {(
+              [
+                { id: 'active', label: 'Active' },
+                { id: 'snoozed', label: `Snoozed${metrics.snoozedCount ? ` (${metrics.snoozedCount})` : ''}` },
+                { id: 'resolved', label: `Done${metrics.resolvedCount ? ` (${metrics.resolvedCount})` : ''}` },
+                { id: 'all', label: 'All' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setTriageFilter(opt.id)}
+                className={`py-1 px-1 rounded-lg text-[10px] font-medium truncate cursor-pointer transition-colors ${
+                  triageFilter === opt.id
+                    ? 'bg-violet-500/25 text-white border border-violet-400/35'
+                    : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Bulk Action Bar */}
+          {bulkSelectedIds.length > 0 && (
+            <div className="rounded-xl bg-violet-500/15 border border-violet-400/35 p-2 space-y-2">
+              <div className="flex items-center justify-between text-[10.5px]">
+                <span className="font-semibold text-violet-100">
+                  {bulkSelectedIds.length} selected
+                </span>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={handleBulkResolve}
+                    className="px-2 py-0.5 rounded bg-emerald-500 text-slate-950 font-bold text-[10px] cursor-pointer"
+                  >
+                    Resolve
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBulkSelectedIds([])}
+                    className="px-1.5 py-0.5 rounded bg-white/10 text-zinc-200 text-[10px] cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                </div>
+              </div>
+              <div className="flex gap-1.5">
+                <select
+                  aria-label="Bulk assign"
+                  value={bulkAssignValue}
+                  onChange={(e) => handleBulkAssign(e.target.value)}
+                  className="pd-input !py-1 !px-2 !text-[10.5px] flex-1"
+                >
+                  <option value="">Assign...</option>
+                  <option value="__unassigned__">Unassigned</option>
+                  <option value="Pocket Desk AI">Pocket Desk AI</option>
+                  <option value={isHQ ? 'Founder' : 'Owner'}>
+                    {isHQ ? 'Founder' : 'Owner'}
+                  </option>
+                  {teamMembers.map((m) => (
+                    <option key={m.id} value={m.name}>
+                      {m.name}
+                    </option>
+                  ))}
+                </select>
+                <form onSubmit={handleBulkTag} className="flex gap-1 flex-1">
+                  <input
+                    type="text"
+                    value={bulkTagInput}
+                    onChange={(e) => setBulkTagInput(e.target.value)}
+                    placeholder="#tag"
+                    className="pd-input !py-1 !px-2 !text-[10.5px] w-full"
+                  />
+                </form>
+              </div>
+            </div>
+          )}
+
+          {/* Mobile / Tablet Compact Filter Pills (visible when xl left rail is hidden) */}
+          <div className="flex xl:hidden flex-wrap gap-1">
             {isHQ
               ? (
                   [
@@ -423,10 +1940,10 @@ export function ThreePaneInbox({
                     key={tab.id}
                     type="button"
                     onClick={() => setHqTab(tab.id)}
-                    className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
+                    className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-medium border cursor-pointer ${
                       hqTab === tab.id
                         ? 'bg-violet-600/30 border-violet-400/50 text-white'
-                        : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-slate-200'
+                        : 'bg-white/[0.03] border-white/10 text-slate-400'
                     }`}
                   >
                     {tab.label}
@@ -445,10 +1962,10 @@ export function ThreePaneInbox({
                     key={tab.id}
                     type="button"
                     onClick={() => setClientTab(tab.id)}
-                    className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
+                    className={`shrink-0 px-2 py-0.5 rounded-full text-[10px] font-medium border cursor-pointer ${
                       clientTab === tab.id
                         ? 'bg-violet-600/30 border-violet-400/50 text-white'
-                        : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-slate-200'
+                        : 'bg-white/[0.03] border-white/10 text-slate-400'
                     }`}
                   >
                     {tab.label}
@@ -458,135 +1975,276 @@ export function ThreePaneInbox({
         </div>
 
         {/* Queue Rows */}
-        <div className="flex-1 overflow-y-auto divide-y divide-white/5 max-h-[260px] lg:max-h-none">
+        <div className="flex-1 overflow-y-auto divide-y divide-white/[0.05] max-h-[260px] lg:max-h-none">
           {filteredConvs.length === 0 ? (
-            <div className="p-6 text-center space-y-2">
-              <p className="text-xs text-slate-400">No conversations match.</p>
-              <button
-                type="button"
-                onClick={handleSimulateMissedCallInChat}
-                className="px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-xs text-white font-medium cursor-pointer"
-              >
-                Simulate Missed Call
-              </button>
+            <div className="p-6 text-center space-y-2.5">
+              <p className="text-xs text-zinc-400">
+                {conversations.length === 0
+                  ? isHQ
+                    ? 'No outreach threads yet.'
+                    : 'No job requests yet.'
+                  : `No threads in ${triageFilter}.`}
+              </p>
+              <div className="flex flex-wrap justify-center gap-1.5">
+                {triageFilter !== 'all' && conversations.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setTriageFilter('all')}
+                    className="pd-btn-secondary px-2.5 py-1.5 rounded-lg text-[11px] cursor-pointer"
+                  >
+                    Show All
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => routeCtx?.openNewRequestDrawer()}
+                  className="pd-btn-primary px-3 py-1.5 rounded-lg text-xs inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  {isHQ ? 'New Contact' : 'New Job Request'}
+                </button>
+              </div>
             </div>
           ) : (
             filteredConvs.map((c) => {
               const selected = activeConv?.id === c.id;
+              const checked = bulkSelectedIds.includes(c.id);
+              const ageMins =
+                nowMs > 0
+                  ? Math.max(
+                      0,
+                      Math.round((nowMs - new Date(c.lastMessageAt).getTime()) / 60000)
+                    )
+                  : 0;
+              const slaTone =
+                c.status === 'needs_owner' && !c.resolved
+                  ? ageMins >= 60
+                    ? 'red'
+                    : ageMins >= 15
+                    ? 'amber'
+                    : 'none'
+                  : 'none';
+              const isVoiceThread = c.lastMessagePreview
+                .toLowerCase()
+                .includes('call');
+
               return (
-                <button
+                <div
                   key={c.id}
-                  type="button"
                   onClick={() => selectConversation(c)}
-                  className={`w-full text-left p-3.5 transition-colors cursor-pointer flex items-start gap-3 ${
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      selectConversation(c);
+                    }
+                  }}
+                  className={`group w-full text-left p-3 transition-colors cursor-pointer space-y-1.5 relative ${
                     selected
-                      ? 'bg-violet-600/15 border-l-2 border-l-violet-400'
-                      : 'hover:bg-white/[0.03]'
+                      ? 'bg-gradient-to-r from-violet-500/15 to-violet-500/5 border-l-2 border-l-violet-400'
+                      : 'hover:bg-white/[0.03] border-l-2 border-l-transparent'
                   }`}
                 >
-                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-violet-500/30 to-indigo-500/30 border border-white/15 flex items-center justify-center text-xs font-bold text-slate-100 shrink-0">
-                    {c.contactName.slice(0, 2).toUpperCase()}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-xs font-semibold text-slate-100 truncate">
-                        {c.contactName}
-                      </p>
-                      <span className="font-mono-num text-[10px] text-slate-500 shrink-0">
-                        {new Date(c.lastMessageAt).toLocaleTimeString([], {
-                          hour: 'numeric',
-                          minute: '2-digit',
-                        })}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-400 truncate mt-0.5">
-                      {c.lastMessagePreview}
-                    </p>
-                    <div className="flex items-center gap-1.5 mt-1.5">
-                      <span className="text-[10px] font-mono-num px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-slate-300">
-                        {c.channel}
-                      </span>
-                      <span
-                        className={`text-[10px] px-1.5 py-0.5 rounded-full border ${
-                          c.status === 'booked'
-                            ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
-                            : c.status === 'needs_owner'
-                            ? 'bg-amber-500/15 border-amber-500/30 text-amber-300'
-                            : c.status === 'estimate_sent'
-                            ? 'bg-violet-500/15 border-violet-500/30 text-violet-300'
-                            : 'bg-white/5 border-white/10 text-slate-300'
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <button
+                        type="button"
+                        aria-label={`Select ${c.contactName}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleToggleBulkId(c.id);
+                        }}
+                        className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-opacity cursor-pointer ${
+                          checked
+                            ? 'bg-violet-600 border-violet-400 text-white opacity-100'
+                            : 'border-white/20 bg-white/[0.03] text-transparent opacity-0 group-hover:opacity-100 focus:opacity-100'
                         }`}
                       >
-                        {c.status === 'booked'
-                          ? 'Booked Job'
-                          : c.status === 'needs_owner'
-                          ? isHQ
-                            ? 'Needs Reply'
-                            : 'Needs Owner'
-                          : c.status === 'estimate_sent'
-                          ? isHQ
-                            ? 'Magic Link Sent'
-                            : 'Sent Estimate'
-                          : 'AI Handling'}
+                        <Check className="w-2.5 h-2.5" />
+                      </button>
+
+                      {slaTone !== 'none' && (
+                        <span
+                          title={
+                            slaTone === 'red'
+                              ? 'SLA overdue (>1h waiting)'
+                              : 'Waiting >15m'
+                          }
+                          className={`w-2 h-2 rounded-full shrink-0 ${
+                            slaTone === 'red' ? 'bg-red-500' : 'bg-amber-400'
+                          }`}
+                        />
+                      )}
+
+                      <span className="text-xs font-semibold text-slate-100 truncate">
+                        {c.contactName}
                       </span>
-                      {c.unreadCount > 0 && (
-                        <span className="ml-auto w-2 h-2 rounded-full bg-violet-400" />
+                      {c.aiAutopilot && (
+                        <span
+                          title="AI Auto-Pilot Active"
+                          className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0"
+                        />
                       )}
                     </div>
+                    <span className="font-mono-num text-[10px] text-zinc-500 shrink-0 tabular-nums">
+                      {formatCompactAge(c.lastMessageAt)}
+                    </span>
                   </div>
-                </button>
+
+                  <p className="text-[11px] text-zinc-400 truncate pl-5">
+                    {c.lastMessagePreview}
+                  </p>
+
+                  <div className="flex flex-wrap items-center gap-1 pt-0.5 pl-5">
+                    <span
+                      className={`text-[9px] font-mono-num uppercase px-1.5 py-0.5 rounded border ${
+                        c.channel === 'Email'
+                          ? 'bg-indigo-500/15 border-indigo-400/30 text-indigo-200'
+                          : isVoiceThread
+                          ? 'bg-cyan-500/15 border-cyan-400/30 text-cyan-200'
+                          : 'bg-violet-500/15 border-violet-500/30 text-violet-200'
+                      }`}
+                    >
+                      {isVoiceThread ? 'Voice' : c.channel}
+                    </span>
+                    <span
+                      className={`text-[9px] font-mono-num uppercase px-1.5 py-0.5 rounded border ${
+                        c.status === 'booked'
+                          ? 'bg-emerald-500/20 border-emerald-500/35 text-emerald-200'
+                          : c.status === 'needs_owner'
+                          ? 'bg-amber-500/20 border-amber-500/35 text-amber-200'
+                          : c.status === 'estimate_sent'
+                          ? 'bg-violet-500/20 border-violet-400/35 text-violet-200'
+                          : 'bg-white/5 border-white/15 text-zinc-300'
+                      }`}
+                    >
+                      {c.status === 'booked'
+                        ? 'Booked'
+                        : c.status === 'needs_owner'
+                        ? isHQ
+                          ? 'Needs Reply'
+                          : 'Needs Owner'
+                        : c.status === 'estimate_sent'
+                        ? isHQ
+                          ? 'Magic Link'
+                          : 'Sent Quote'
+                        : 'AI Handling'}
+                    </span>
+                    {c.resolved && (
+                      <span className="text-[9px] font-mono-num uppercase px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/30 text-emerald-300">
+                        Resolved
+                      </span>
+                    )}
+                    {c.snoozedUntil && !c.resolved && (
+                      <span className="text-[9px] font-mono-num uppercase px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-400/30 text-amber-200">
+                        Snoozed
+                      </span>
+                    )}
+                    {c.unreadCount > 0 && (
+                      <span className="ml-auto w-2 h-2 rounded-full bg-violet-400 shadow-[0_0_8px_rgba(167,139,250,0.9)]" />
+                    )}
+                  </div>
+                </div>
               );
             })
           )}
         </div>
+
+        {/* Queue Footer */}
+        <div className="px-3.5 py-2.5 border-t border-white/10 bg-[#090B11] flex items-center justify-between text-[10px] font-mono-num uppercase text-slate-400">
+          <span>
+            {filteredConvs.length} OF {conversations.length} SHOWN
+          </span>
+          <span>{conversations.length} THREADS TOTAL</span>
+        </div>
       </aside>
 
-      {/* PANE 2 (Center): Live Conversation & Smart Composer */}
-      <section className="flex-1 flex flex-col min-w-0 bg-[#07080D]/55">
+      {/* PANE 3 (Center): Live Conversation Stream & Composer */}
+      <section className="flex-1 flex flex-col min-w-0 bg-[#07080D]/70">
         {activeConv ? (
           <>
-            {/* Sticky Conversation Header */}
-            <div className="px-4 py-3 border-b border-white/10 bg-[#11131D]/70 flex flex-wrap items-center justify-between gap-2">
+            {/* Top Session Header (Inline Rename + Snooze + Resolve + Consolidated Sync) */}
+            <div className="px-4 py-3 border-b border-white/[0.08] bg-[#0B0E17]/95 backdrop-blur-xl flex flex-wrap items-center justify-between gap-2 relative z-20">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <h3 className="font-display text-sm font-bold text-slate-50 truncate">
-                    {activeConv.contactName}
-                  </h3>
-                  <span className="font-mono-num text-[11px] text-slate-400">
-                    {activeConv.contactPhone}
-                  </span>
+                  {editingName ? (
+                    <form
+                      onSubmit={handleSaveContactName}
+                      className="flex items-center gap-1.5"
+                    >
+                      <input
+                        type="text"
+                        autoFocus
+                        value={nameDraftInput}
+                        onChange={(e) => setNameDraftInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Escape') setEditingName(false);
+                        }}
+                        placeholder="Enter contact name..."
+                        className="pd-input !py-1 !px-2 !text-xs w-44"
+                      />
+                      <button
+                        type="submit"
+                        className="pd-btn-primary px-2 py-1 rounded-lg text-[10.5px] cursor-pointer"
+                      >
+                        Save
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingName(false)}
+                        className="p-1 text-zinc-400 hover:text-white cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </form>
+                  ) : (
+                    <>
+                      <h3 className="font-display text-sm font-bold tracking-tight text-slate-50 truncate">
+                        {activeConv.contactName}
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNameDraftInput(
+                            isRawPhoneName(activeConv.contactName)
+                              ? ''
+                              : activeConv.contactName
+                          );
+                          setEditingName(true);
+                        }}
+                        title="Edit contact name"
+                        className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] cursor-pointer transition-colors ${
+                          isRawPhoneName(activeConv.contactName)
+                            ? 'bg-violet-500/20 border border-violet-400/35 text-violet-200 hover:bg-violet-500/30'
+                            : 'text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.06]'
+                        }`}
+                      >
+                        <Pencil className="w-2.5 h-2.5" />
+                        {isRawPhoneName(activeConv.contactName) && 'Add Name'}
+                      </button>
+                    </>
+                  )}
+                  {activeConv.contactPhone && (
+                    <span className="font-mono-num text-[11px] text-zinc-400 hidden sm:inline tabular-nums">
+                      {activeConv.contactPhone}
+                    </span>
+                  )}
                 </div>
-                <p className="text-[11px] text-slate-400">
-                  {activeConv.requestedService} · Est.{' '}
-                  <span className="font-mono-num text-emerald-400">
-                    ${activeConv.estimatedValue}
+                <p className="text-[11px] text-zinc-400 font-mono-num truncate tabular-nums">
+                  {activeConv.channel} · {activeConv.id.slice(-8)} ·{' '}
+                  <span className="text-emerald-400">
+                    ${activeConv.estimatedValue.toLocaleString()}
                   </span>
+                  {activeConv.snoozedUntil && (
+                    <span className="ml-2 text-amber-300">
+                      · Snoozed until {formatMessageTimestamp(activeConv.snoozedUntil)}
+                    </span>
+                  )}
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-1.5">
-                {/* Status selector */}
-                <select
-                  value={activeConv.status}
-                  onChange={(e) =>
-                    dataService.updateConversation(tenant.id, activeConv.id, {
-                      status: e.target.value as ClientConversationStatus,
-                    })
-                  }
-                  aria-label="Conversation status"
-                  className="bg-[#07080D] border border-white/10 rounded-lg px-2 py-1 text-[11px] text-slate-200 focus:outline-none"
-                >
-                  <option value="needs_owner">
-                    {isHQ ? 'Needs Reply' : 'Needs Owner'}
-                  </option>
-                  <option value="ai_handling">AI Handling</option>
-                  <option value="estimate_sent">
-                    {isHQ ? 'Magic Link Sent' : 'Sent Estimate'}
-                  </option>
-                  <option value="booked">Booked Job</option>
-                </select>
-
-                {/* AI Auto-Pilot Toggle */}
                 <button
                   type="button"
                   onClick={() => {
@@ -599,48 +2257,221 @@ export function ThreePaneInbox({
                         : 'AI Auto-Pilot paused',
                     });
                   }}
-                  className={`px-2.5 py-1 rounded-lg border text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                  className={`px-2.5 py-1 rounded-lg border text-[11px] font-mono-num font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                     activeConv.aiAutopilot
-                      ? 'bg-violet-600/25 border-violet-400/40 text-violet-200'
-                      : 'bg-white/[0.04] border-white/10 text-slate-400'
+                      ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                      : 'bg-white/[0.04] border-white/[0.08] text-zinc-400'
                   }`}
                 >
-                  <Sparkles className="w-3 h-3" />
-                  AI Auto-Pilot {activeConv.aiAutopilot ? 'ON' : 'OFF'}
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      activeConv.aiAutopilot
+                        ? 'bg-emerald-400 animate-pulse'
+                        : 'bg-zinc-500'
+                    }`}
+                  />
+                  {activeConv.aiAutopilot ? 'AI LIVE' : 'MANUAL'}
                 </button>
 
                 <button
                   type="button"
-                  onClick={handleSimulateMissedCallInChat}
-                  className="px-2.5 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-500/35 text-[11px] font-medium text-red-200 inline-flex items-center gap-1 cursor-pointer"
+                  onClick={() =>
+                    routeCtx?.openDialer({
+                      phone: activeConv.contactPhone,
+                      contactName: activeConv.contactName,
+                      conversationId: activeConv.id,
+                    })
+                  }
+                  className="pd-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer"
                 >
-                  <PhoneMissed className="w-3 h-3" />
-                  Sim Missed Call
+                  <Phone className="w-3 h-3 text-emerald-400" />
+                  Call
                 </button>
 
+                {/* Consolidated Sync ▾ Dropdown */}
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSyncMenuOpen((v) => !v);
+                      setSnoozeMenuOpen(false);
+                    }}
+                    className="pd-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <RefreshCw
+                      className={`w-3 h-3 text-indigo-300 ${
+                        syncingVoice || syncingEmail ? 'animate-spin' : ''
+                      }`}
+                    />
+                    Sync
+                    <ChevronDown className="w-3 h-3 text-zinc-400" />
+                  </button>
+                  {syncMenuOpen && (
+                    <div className="absolute right-0 top-full mt-1.5 w-60 rounded-2xl bg-[#131624] border border-white/[0.12] p-2 shadow-2xl z-30 space-y-1">
+                      <button
+                        type="button"
+                        disabled={syncingVoice}
+                        onClick={() => {
+                          setSyncMenuOpen(false);
+                          void handleSyncGoogleVoiceInInbox();
+                        }}
+                        className="w-full text-left px-3 py-2 rounded-xl hover:bg-white/[0.06] flex items-center justify-between gap-2 text-xs text-zinc-100 cursor-pointer disabled:opacity-50"
+                      >
+                        <div>
+                          <p className="font-medium inline-flex items-center gap-1.5">
+                            <Phone className="w-3 h-3 text-emerald-400" />
+                            Sync Voice Alerts
+                          </p>
+                          <p className="text-[10px] text-zinc-500 font-mono-num">
+                            {lastVoiceSyncAt
+                              ? `Last: ${formatCompactAge(lastVoiceSyncAt)}`
+                              : 'Not synced this session'}
+                          </p>
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={syncingEmail}
+                        onClick={() => {
+                          setSyncMenuOpen(false);
+                          void handleSyncRoutedEmailsInInbox();
+                        }}
+                        className="w-full text-left px-3 py-2 rounded-xl hover:bg-white/[0.06] flex items-center justify-between gap-2 text-xs text-zinc-100 cursor-pointer disabled:opacity-50"
+                      >
+                        <div>
+                          <p className="font-medium inline-flex items-center gap-1.5">
+                            <Mail className="w-3 h-3 text-indigo-300" />
+                            Sync Routed Emails
+                          </p>
+                          <p className="text-[10px] text-zinc-500 font-mono-num">
+                            {lastEmailSyncAt
+                              ? `Last: ${formatCompactAge(lastEmailSyncAt)}`
+                              : 'Not synced this session'}
+                          </p>
+                        </div>
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Snooze Dropdown (Shortcut: H) */}
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSnoozeMenuOpen((v) => !v);
+                      setSyncMenuOpen(false);
+                    }}
+                    title="Snooze thread (H)"
+                    className={`px-2 py-1 rounded-lg border text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer ${
+                      activeConv.snoozedUntil
+                        ? 'bg-amber-500/20 border-amber-400/40 text-amber-200'
+                        : 'pd-btn-secondary'
+                    }`}
+                  >
+                    <Clock className="w-3 h-3" />
+                    <span className="hidden sm:inline">Snooze</span>
+                  </button>
+                  {snoozeMenuOpen && (
+                    <div className="absolute right-0 top-full mt-1.5 w-48 rounded-2xl bg-[#131624] border border-white/[0.12] p-2 shadow-2xl z-30 space-y-1 text-xs">
+                      <p className="pd-eyebrow !text-[10px] px-2 pb-1 border-b border-white/[0.07]">
+                        Snooze Until (H)
+                      </p>
+                      {[
+                        { label: 'In 1 hour', hrs: 1 },
+                        { label: 'In 3 hours', hrs: 3 },
+                        { label: 'Tomorrow 9 AM', hrs: 24 },
+                        { label: 'Next Week', hrs: 168 },
+                      ].map((opt) => (
+                        <button
+                          key={opt.label}
+                          type="button"
+                          onClick={() =>
+                            handleSnooze(activeConv, opt.label, opt.hrs)
+                          }
+                          className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/[0.06] text-zinc-200 cursor-pointer"
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                      {activeConv.snoozedUntil && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            dataService.updateConversation(
+                              tenant.id,
+                              activeConv.id,
+                              { snoozedUntil: undefined }
+                            );
+                            setSnoozeMenuOpen(false);
+                            pushToast({ title: 'Snooze cleared' });
+                          }}
+                          className="w-full text-left px-2.5 py-1.5 rounded-lg border-t border-white/[0.07] text-amber-300 hover:bg-amber-500/10 cursor-pointer"
+                        >
+                          Clear Snooze
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Mark Resolved Button (Shortcut: E) */}
                 <button
                   type="button"
-                  onClick={handleSimulateInboundReply}
-                  className="px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-[11px] font-medium text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                  onClick={() => handleToggleResolve(activeConv)}
+                  title={activeConv.resolved ? 'Reopen thread (E)' : 'Mark resolved (E)'}
+                  className={`px-2 py-1 rounded-lg border text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer ${
+                    activeConv.resolved
+                      ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200'
+                      : 'pd-btn-secondary hover:!border-emerald-400/40'
+                  }`}
                 >
-                  <MessageSquare className="w-3 h-3" />
-                  Sim Reply
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span className="hidden md:inline">
+                    {activeConv.resolved ? 'Reopen' : 'Resolve'}
+                  </span>
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => setQuickBookOpen((v) => !v)}
-                  className="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-[11px] font-medium text-emerald-300 inline-flex items-center gap-1 cursor-pointer"
+                  onClick={openQuickBookToggle}
+                  className="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-[11px] font-semibold text-emerald-300 inline-flex items-center gap-1 cursor-pointer"
                 >
                   <CalendarPlus className="w-3 h-3" />
                   Book Slot
                 </button>
 
+                <select
+                  value={activeConv.status}
+                  onChange={(e) =>
+                    dataService.updateConversation(tenant.id, activeConv.id, {
+                      status: e.target.value as ClientConversationStatus,
+                    })
+                  }
+                  aria-label="Conversation status"
+                  className={`rounded-lg px-2.5 py-1 text-[11px] font-mono-num font-semibold uppercase border focus:outline-none cursor-pointer ${
+                    activeConv.status === 'booked'
+                      ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-200'
+                      : activeConv.status === 'estimate_sent'
+                      ? 'bg-violet-500/20 border-violet-400/40 text-violet-200'
+                      : 'bg-amber-500/15 border-amber-500/35 text-amber-200'
+                  }`}
+                >
+                  <option value="needs_owner">
+                    {isHQ ? 'Needs Reply' : 'Needs Owner'}
+                  </option>
+                  <option value="ai_handling">AI Handling</option>
+                  <option value="estimate_sent">
+                    {isHQ ? 'Magic Link Sent' : 'Sent Estimate'}
+                  </option>
+                  <option value="booked">Booked Job</option>
+                </select>
+
                 <button
                   type="button"
                   onClick={() => setInspectorOpen((v) => !v)}
-                  aria-label="Toggle context inspector"
-                  className="p-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.1] border border-white/10 text-slate-300 cursor-pointer"
+                  aria-label="Toggle customer intel rail"
+                  className="pd-btn-secondary p-1.5 rounded-lg cursor-pointer"
                 >
                   {inspectorOpen ? (
                     <PanelRightClose className="w-3.5 h-3.5" />
@@ -650,6 +2481,19 @@ export function ThreePaneInbox({
                 </button>
               </div>
             </div>
+
+            {/* Sticky AI Thread Brief & Next Best Action Banner */}
+            {activeBrief && (
+              <AiThreadBriefBanner
+                conversation={activeConv}
+                brief={activeBrief}
+                loading={refreshingBrief}
+                nowMs={nowMs}
+                isHQ={isHQ}
+                onRefresh={() => void handleRefreshBrief()}
+                onRunNextBestAction={handleRunNextBestAction}
+              />
+            )}
 
             {/* Quick Book Bar */}
             {quickBookOpen && (
@@ -675,6 +2519,7 @@ export function ThreePaneInbox({
                           serviceName: activeConv.requestedService,
                           customerName: activeConv.contactName,
                           customerPhone: activeConv.contactPhone,
+                          customerEmail: activeConv.contactEmail,
                           startsAt: slot.startsAt,
                           endsAt: slot.endsAt,
                           price: activeConv.estimatedValue || 290,
@@ -684,7 +2529,9 @@ export function ThreePaneInbox({
                           setQuickBookOpen(false);
                           pushToast({
                             title: `Booked ${slot.label}`,
-                            description: 'Confirmed on calendar & chat.',
+                            description: res.appointment.meetLink
+                              ? 'Confirmed with Google Meet attached.'
+                              : 'Confirmed on calendar & chat.',
                           });
                         }
                       }}
@@ -704,101 +2551,182 @@ export function ThreePaneInbox({
               </div>
             )}
 
-            {/* Message Stream */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-3">
-              {messages.map((m) => {
-                if (m.sender === 'system') {
-                  const isMissed = m.systemType === 'missed_call';
-                  const isSuccess =
-                    m.systemType === 'appointment_confirmed' ||
-                    m.systemType === 'job_booked';
-                  return (
-                    <div
-                      key={m.id}
-                      className={`mx-auto max-w-md rounded-xl px-3.5 py-2 border text-xs flex items-center gap-2 ${
-                        isMissed
-                          ? 'bg-red-500/10 border-red-500/30 text-red-200'
-                          : isSuccess
-                          ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200'
-                          : 'bg-amber-500/10 border-amber-500/30 text-amber-200'
-                      }`}
-                    >
-                      {isMissed ? (
-                        <PhoneMissed className="w-3.5 h-3.5 shrink-0" />
-                      ) : isSuccess ? (
-                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                      ) : (
-                        <CreditCard className="w-3.5 h-3.5 shrink-0" />
-                      )}
-                      <span className="flex-1">{m.body}</span>
-                      <span className="font-mono-num text-[10px] opacity-70">
-                        {new Date(m.timestamp).toLocaleTimeString([], {
-                          hour: 'numeric',
-                          minute: '2-digit',
-                        })}
-                      </span>
-                    </div>
-                  );
-                }
-
-                const isInbound = m.sender === 'inbound';
-                const isAI = m.sender === 'ai';
-
-                return (
-                  <div
+            {/* Message Stream (Rich Interactive Timeline Cards + Co-Pilot Hover Bar) */}
+            <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+              {messages.map((m) =>
+                m.sender === 'system' ? (
+                  <RichSystemEventCard
                     key={m.id}
-                    className={`flex flex-col ${
-                      isInbound ? 'items-start' : 'items-end'
-                    }`}
-                  >
-                    <div
-                      className={`max-w-[82%] rounded-2xl px-4 py-2.5 text-xs sm:text-sm leading-relaxed border ${
-                        isInbound
-                          ? 'bg-white/[0.06] border-white/10 text-slate-100'
-                          : isAI
-                          ? 'bg-violet-600/20 border-violet-400/35 text-slate-50'
-                          : 'bg-emerald-600/20 border-emerald-400/35 text-slate-50'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-3 mb-1">
-                        <span
-                          className={`text-[10px] font-semibold uppercase tracking-wider inline-flex items-center gap-1 ${
-                            isInbound
-                              ? 'text-slate-400'
-                              : isAI
-                              ? 'text-violet-300'
-                              : 'text-emerald-300'
-                          }`}
-                        >
-                          {isAI && <Sparkles className="w-2.5 h-2.5" />}
-                          {isInbound
-                            ? activeConv.contactName
-                            : isAI
-                            ? 'Pocket Desk AI'
-                            : isHQ
-                            ? 'Founder'
-                            : 'Owner'}
-                        </span>
-                        <span className="font-mono-num text-[10px] text-slate-500">
-                          {new Date(m.timestamp).toLocaleTimeString([], {
-                            hour: 'numeric',
-                            minute: '2-digit',
-                          })}
-                        </span>
-                      </div>
-                      <p className="whitespace-pre-wrap">{m.body}</p>
-                    </div>
-                  </div>
-                );
-              })}
+                    message={m}
+                    conversation={activeConv}
+                    estimates={allEstimates}
+                    formatTimestamp={formatMessageTimestamp}
+                    onCopy={handleCopyText}
+                    onAddCallNote={(msg) => {
+                      setComposerChannel('Internal Note');
+                      setComposerText(`Call note (${msg.body.slice(0, 50)}): `);
+                      composerRef.current?.focus();
+                    }}
+                    onFollowUpSms={() => {
+                      const greet = isRawPhoneName(activeConv.contactName)
+                        ? 'there'
+                        : activeConv.contactName.split(' ')[0];
+                      setComposerChannel('SMS');
+                      setComposerText(
+                        `Hey ${greet}! Following up on our quick call — let me know if you have any questions about ${activeConv.requestedService} from ${tenant.name}!`
+                      );
+                      composerRef.current?.focus();
+                    }}
+                    onOpenJobPrep={() => onNavigate('booking_hub')}
+                    onResendPortal={(est: EstimateInvoice) => {
+                      const url = est.portalToken
+                        ? buildPortalUrl(est.portalToken)
+                        : linkedPortalUrl;
+                      setComposerChannel('SMS');
+                      setComposerText(
+                        `Hey ${
+                          isRawPhoneName(activeConv.contactName)
+                            ? 'there'
+                            : activeConv.contactName.split(' ')[0]
+                        }! Here is your estimate & approval link ($${est.amount.toLocaleString()}): ${url}`
+                      );
+                      pushToast({ title: 'Portal resend link loaded in composer' });
+                      composerRef.current?.focus();
+                    }}
+                  />
+                ) : (
+                  <RichMessageBubble
+                    key={m.id}
+                    message={m}
+                    quotedMessage={
+                      m.quotedMessageId ? messageById.get(m.quotedMessageId) : undefined
+                    }
+                    conversation={activeConv}
+                    isHQ={isHQ}
+                    translating={translatingId === m.id}
+                    photoQuoting={photoQuotingMsgId === m.id}
+                    formatTimestamp={formatMessageTimestamp}
+                    onReplyQuote={(msg) => {
+                      setQuotedMessage(msg);
+                      composerRef.current?.focus();
+                    }}
+                    onTranslate={(msg) => void handleTranslateMessage(msg)}
+                    onCreateTaskFromMsg={(msg) => {
+                      const created = dataService.addTask(tenant.id, {
+                        title: `Follow up: ${msg.body.slice(0, 55)}${
+                          msg.body.length > 55 ? '…' : ''
+                        }`,
+                        priority: 'high',
+                        dueTime: 'Today',
+                        contactName: activeConv.contactName,
+                        conversationId: activeConv.id,
+                      });
+                      pushToast({
+                        title: 'Task created from message',
+                        description: created.title,
+                        action: {
+                          label: 'View Tasks',
+                          onClick: () => onNavigate('command_center'),
+                        },
+                      });
+                    }}
+                    onCopy={handleCopyText}
+                    onPhotoQuote={(msg) => void handlePhotoQuoteFromMessage(msg)}
+                  />
+                )
+              )}
             </div>
 
-            {/* Smart Composer */}
-            <div className="p-3.5 border-t border-white/10 bg-[#11131D]/80 relative">
+            {/* Booked Status Banner (Reference Bottom Bar Feel + Reopen Control) */}
+            {activeConv.status === 'booked' && (
+              <div className="px-4 py-2 bg-emerald-500/10 border-t border-emerald-500/25 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <span className="text-emerald-200 font-medium inline-flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                  Conversation Booked · Logged in Calendar &amp; Gained Revenue
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    dataService.updateConversation(tenant.id, activeConv.id, {
+                      status: 'needs_owner',
+                    })
+                  }
+                  className="text-emerald-300 hover:text-white inline-flex items-center gap-1 font-semibold cursor-pointer"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  Reopen to Active
+                </button>
+              </div>
+            )}
+
+            {/* Smart Composer Command Deck */}
+            <div className="p-3.5 border-t border-white/[0.08] bg-[#0B0E17]/95 relative space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="inline-flex p-0.5 rounded-xl bg-[#07080D] border border-white/[0.08]">
+                  {(['SMS', 'Email', 'Internal Note'] as const).map((ch) => (
+                    <button
+                      key={ch}
+                      type="button"
+                      onClick={() => {
+                        setComposerChannel(ch);
+                        setShowMentionPicker(false);
+                        setScheduleMenuOpen(false);
+                      }}
+                      className={`px-3 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                        composerChannel === ch
+                          ? ch === 'Email'
+                            ? 'bg-indigo-600 text-white'
+                            : ch === 'Internal Note'
+                            ? 'bg-amber-500 text-slate-950'
+                            : 'bg-violet-600 text-white shadow-[0_2px_10px_-2px_rgba(124,58,237,0.6)]'
+                          : 'text-zinc-400 hover:text-zinc-100'
+                      }`}
+                    >
+                      {ch === 'Email' ? (
+                        <Mail className="w-3 h-3" />
+                      ) : ch === 'Internal Note' ? (
+                        <Lock className="w-3 h-3" />
+                      ) : (
+                        <MessageSquare className="w-3 h-3" />
+                      )}
+                      {ch}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex items-center gap-2 text-[10.5px] text-zinc-400">
+                  {composerChannel === 'Email' ? (
+                    <span className="truncate">
+                      From:{' '}
+                      <span className="text-indigo-300 font-medium">
+                        {integration.gmail.connectedEmail ||
+                          tenant.email ||
+                          'Connect Gmail in Settings'}
+                      </span>
+                    </span>
+                  ) : (
+                    <span className="hidden sm:inline font-mono-num text-zinc-500">
+                      <kbd className="px-1.5 py-0.5 rounded bg-white/[0.05] border border-white/[0.08]">
+                        /
+                      </kbd>{' '}
+                      commands ·{' '}
+                      <kbd className="px-1.5 py-0.5 rounded bg-white/[0.05] border border-white/[0.08]">
+                        ⌘↵
+                      </kbd>{' '}
+                      send
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Raycast-style Slash Command Menu */}
               {showSnippetPicker && (
-                <div className="absolute bottom-full left-3.5 right-3.5 mb-2 rounded-2xl bg-[#171A27] border border-white/15 p-3 shadow-2xl z-20 space-y-1.5">
-                  <div className="flex items-center justify-between text-xs text-slate-400 mb-1">
-                    <span>Quick Text Snippets</span>
+                <div className="absolute bottom-full left-3.5 right-3.5 mb-2 rounded-2xl bg-[#131624]/98 backdrop-blur-2xl border border-white/[0.12] p-2.5 shadow-[0_20px_50px_-10px_rgba(0,0,0,0.85)] z-30 space-y-1.5 max-h-72 overflow-y-auto">
+                  <div className="flex items-center justify-between px-1.5 pb-1 border-b border-white/[0.07] text-[11px] text-zinc-400">
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-zinc-200">
+                      <Slash className="w-3 h-3 text-violet-300" />
+                      Slash Commands &amp; Snippets
+                    </span>
                     <button
                       type="button"
                       onClick={() => {
@@ -810,69 +2738,389 @@ export function ThreePaneInbox({
                       Manage Snippets →
                     </button>
                   </div>
-                  {snippets.map((s) => (
+                  {slashCommands.length === 0 ? (
+                    <p className="text-xs text-zinc-500 px-2 py-2">
+                      No matching commands or snippets.
+                    </p>
+                  ) : (
+                    slashCommands.map((item, idx) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onMouseEnter={() => setSlashIndex(idx)}
+                        onClick={item.run}
+                        className={`w-full text-left rounded-xl px-3 py-2 border flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                          idx === slashIndex
+                            ? 'bg-violet-500/20 border-violet-400/40 text-white'
+                            : 'bg-white/[0.02] hover:bg-white/[0.06] border-transparent text-zinc-200'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <span className="font-mono-num text-[11px] text-violet-300 mr-2 font-semibold">
+                            {item.cmd}
+                          </span>
+                          <span className="text-xs font-medium">{item.title}</span>
+                          <p className="text-[10.5px] text-zinc-400 truncate">
+                            {item.subtitle}
+                          </p>
+                        </div>
+                        {idx === slashIndex && (
+                          <span className="text-[10px] font-mono-num text-violet-200 shrink-0">
+                            ↵
+                          </span>
+                        )}
+                      </button>
+                    ))
+                  )}
+                </div>
+              )}
+
+              {/* Internal Note @Mentions Picker */}
+              {showMentionPicker && composerChannel === 'Internal Note' && (
+                <div className="absolute bottom-full left-3.5 right-3.5 mb-2 rounded-2xl bg-[#181611]/98 backdrop-blur-2xl border border-amber-400/30 p-2.5 shadow-2xl z-30 space-y-1 max-h-56 overflow-y-auto">
+                  <p className="px-1.5 pb-1 text-[10px] font-mono-num uppercase text-amber-300">
+                    Mention Team Member or AI Agent
+                  </p>
+                  {mentionCandidates.map((cand) => (
                     <button
-                      key={s.id}
+                      key={cand.id}
                       type="button"
                       onClick={() => {
-                        setComposerText(
-                          interpolateCustomValues(s.body, tenant.customValues)
+                        const updated = composerText.replace(
+                          /@[^@\s]*$/,
+                          `@${cand.name} `
                         );
-                        setShowSnippetPicker(false);
+                        setComposerText(updated);
+                        setSelectedMentions((prev) =>
+                          prev.includes(cand.name) ? prev : [...prev, cand.name]
+                        );
+                        setShowMentionPicker(false);
+                        setMentionQuery('');
+                        composerRef.current?.focus();
                       }}
-                      className="w-full text-left rounded-xl px-3 py-2 bg-white/[0.03] hover:bg-white/[0.08] border border-white/10 flex items-center justify-between gap-2 cursor-pointer"
+                      className="w-full text-left px-3 py-1.5 rounded-xl hover:bg-amber-500/15 flex items-center justify-between text-xs text-zinc-100 cursor-pointer"
                     >
-                      <div>
-                        <span className="font-mono-num text-[11px] text-violet-300 mr-2">
-                          {s.shortcut}
-                        </span>
-                        <span className="text-xs font-medium text-slate-100">
-                          {s.title}
-                        </span>
-                      </div>
+                      <span className="font-semibold">@{cand.name}</span>
+                      <span className="text-[10px] text-amber-300/80 font-mono-num">
+                        {cand.role}
+                      </span>
                     </button>
                   ))}
                 </div>
               )}
 
-              <form onSubmit={handleSendOwnerMessage} className="space-y-2.5">
+              {/* Quoted Reply Preview */}
+              {quotedMessage && (
+                <div className="flex items-center justify-between gap-2 rounded-xl bg-violet-500/10 border border-violet-400/25 px-3 py-1.5 text-[11px]">
+                  <span className="truncate text-violet-100">
+                    <strong className="text-violet-300 mr-1.5">Replying to:</strong>
+                    {quotedMessage.body}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setQuotedMessage(null)}
+                    className="text-zinc-400 hover:text-white cursor-pointer shrink-0"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+
+              <form
+                onSubmit={(e) => void handleSendOwnerMessage(e)}
+                className="space-y-2.5"
+              >
+                {composerChannel === 'Email' && (
+                  <input
+                    type="text"
+                    value={emailSubject}
+                    onChange={(e) => setEmailSubject(e.target.value)}
+                    placeholder={`Email Subject (e.g. ${activeConv.requestedService} — ${tenant.name})`}
+                    className="pd-input !py-2 !text-xs w-full border-indigo-400/30 focus:border-indigo-400"
+                  />
+                )}
+
                 <textarea
-                  rows={2}
+                  ref={composerRef}
+                  rows={composerChannel === 'Email' ? 3 : 2}
                   value={composerText}
                   onChange={(e) => {
                     const val = e.target.value;
                     setComposerText(val);
-                    if (val === '/') setShowSnippetPicker(true);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey) {
-                      e.preventDefault();
-                      handleSendOwnerMessage();
+                    if (val.startsWith('/')) {
+                      setShowSnippetPicker(true);
+                      setSlashIndex(0);
+                    } else if (showSnippetPicker && !val.startsWith('/')) {
+                      setShowSnippetPicker(false);
+                    }
+                    if (composerChannel === 'Internal Note') {
+                      const mMatch = val.match(/@([A-Za-z0-9._-]*)$/);
+                      if (mMatch) {
+                        setMentionQuery(mMatch[1] || '');
+                        setShowMentionPicker(true);
+                      } else {
+                        setShowMentionPicker(false);
+                      }
                     }
                   }}
-                  placeholder='Reply to customer... (type "/" for Text Snippets)'
-                  className="w-full bg-[#07080D]/80 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-violet-400/50 resize-none"
+                  onKeyDown={(e) => {
+                    if (showSnippetPicker && slashCommands.length > 0) {
+                      if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        setSlashIndex((i) => (i + 1) % slashCommands.length);
+                        return;
+                      }
+                      if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        setSlashIndex(
+                          (i) => (i - 1 + slashCommands.length) % slashCommands.length
+                        );
+                        return;
+                      }
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        slashCommands[slashIndex]?.run();
+                        return;
+                      }
+                      if (e.key === 'Escape') {
+                        e.preventDefault();
+                        setShowSnippetPicker(false);
+                        return;
+                      }
+                    }
+                    if (e.key === 'Escape' && showMentionPicker) {
+                      e.preventDefault();
+                      setShowMentionPicker(false);
+                      return;
+                    }
+                    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+                      e.preventDefault();
+                      void handleSendOwnerMessage();
+                      return;
+                    }
+                    if (
+                      e.key === 'Enter' &&
+                      !e.shiftKey &&
+                      composerChannel !== 'Email'
+                    ) {
+                      e.preventDefault();
+                      void handleSendOwnerMessage();
+                    }
+                  }}
+                  placeholder={
+                    composerChannel === 'Email'
+                      ? 'Write your email reply... (signature auto-appended on send)'
+                      : composerChannel === 'Internal Note'
+                      ? 'Add internal team note... (type "@" to mention team or AI agent)'
+                      : 'Reply to customer... (type "/" for commands & snippets)'
+                  }
+                  className={`pd-input w-full !py-2.5 !px-3.5 text-xs sm:text-sm resize-none ${
+                    composerChannel === 'Internal Note'
+                      ? '!border-amber-500/35 focus:!border-amber-400'
+                      : composerChannel === 'Email'
+                      ? '!border-indigo-400/30 focus:!border-indigo-400'
+                      : ''
+                  }`}
                 />
+
+                {/* AI Co-Pilot Tone & Rewrite Bar */}
+                {composerText.trim().length > 4 &&
+                  !composerText.startsWith('/') &&
+                  composerChannel !== 'Internal Note' && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[10px] font-mono-num uppercase text-violet-300/80 inline-flex items-center gap-1 mr-1">
+                        <Wand2 className="w-3 h-3" />
+                        Rewrite:
+                      </span>
+                      {(
+                        [
+                          { id: 'shorter', label: 'Shorter' },
+                          { id: 'friendlier', label: 'Friendlier' },
+                          { id: 'urgent', label: 'More Urgent' },
+                          { id: 'grammar', label: 'Fix Grammar' },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          disabled={Boolean(rewritingTone)}
+                          onClick={() => void handleRewriteDraft(opt.id)}
+                          className="px-2 py-0.5 rounded-full bg-violet-500/10 hover:bg-violet-500/25 border border-violet-400/25 text-[10.5px] font-medium text-violet-200 cursor-pointer disabled:opacity-50"
+                        >
+                          {rewritingTone === opt.id ? '...' : opt.label}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        disabled={Boolean(rewritingTone)}
+                        onClick={() => void handleTranslateComposer()}
+                        className="px-2 py-0.5 rounded-full bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.1] text-[10.5px] font-medium text-zinc-200 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                      >
+                        <Languages className="w-2.5 h-2.5" />
+                        {rewritingTone === 'translate' ? '...' : 'Translate'}
+                      </button>
+                    </div>
+                  )}
+
+                {photoQuoteBanner && (
+                  <div className="rounded-xl bg-violet-600/15 border border-violet-400/35 px-3 py-2 text-[11px] flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-violet-100">
+                      <strong>Photo Ballpark:</strong> ${photoQuoteBanner.lowEstimate}–${photoQuoteBanner.highEstimate} · {photoQuoteBanner.detectedScope}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setPhotoQuoteBanner(null)}
+                      className="text-zinc-400 hover:text-white cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+
+                {composerImage && (
+                  <div className="flex items-center gap-2 rounded-xl bg-white/[0.04] border border-white/10 px-3 py-1.5 text-[11px] text-zinc-300">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={composerImage}
+                      alt="Attached preview"
+                      className="w-8 h-8 rounded object-cover border border-white/15"
+                    />
+                    <span className="flex-1 truncate">Photo attached</span>
+                    <button
+                      type="button"
+                      onClick={() => setComposerImage(null)}
+                      className="text-zinc-400 hover:text-red-300 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+
+                {voiceSuggestion && voiceSuggestion.type !== 'none' && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 px-3 py-2 text-[11px]">
+                    <span className="text-emerald-200 inline-flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5" />
+                      Truck Mode Action Ready
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (voiceSuggestion.type === 'attach_estimate') {
+                            const amt = Math.max(10, Number(voiceSuggestion.value) || activeConv.estimatedValue || 250);
+                            dataService.createAndSendEstimate(tenant.id, {
+                              conversationId: activeConv.id,
+                              customerName: activeConv.contactName,
+                              serviceName: activeConv.requestedService || 'Service Estimate',
+                              amount: amt,
+                            });
+                            pushToast({ title: `Attached $${amt} estimate to thread` });
+                          } else if (voiceSuggestion.type === 'set_eta') {
+                            const mins = Math.max(5, Number(voiceSuggestion.value) || 15);
+                            const linkedApt = allAppointments.find(
+                              (a) => a.conversationId === activeConv.id
+                            );
+                            if (linkedApt) {
+                              dataService.setJobOnMyWay(tenant.id, linkedApt.id, mins);
+                              pushToast({ title: `Live ETA updated to ${mins} mins` });
+                            } else {
+                              pushToast({
+                                title: `ETA ${mins}m noted in SMS`,
+                                description: 'Send the draft below to alert the customer.',
+                              });
+                            }
+                          }
+                          setVoiceSuggestion(null);
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold cursor-pointer"
+                      >
+                        {voiceSuggestion.label || 'Apply Action'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setVoiceSuggestion(null)}
+                        className="text-zinc-400 hover:text-white cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <button
                       type="button"
-                      onClick={() => setShowSnippetPicker((v) => !v)}
-                      className="px-2.5 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-[11px] text-slate-300 inline-flex items-center gap-1 cursor-pointer"
+                      onClick={() => {
+                        setShowSnippetPicker((v) => !v);
+                        setSlashIndex(0);
+                      }}
+                      className="pd-btn-secondary px-2.5 py-1.5 rounded-lg text-[11px] inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Slash className="w-3 h-3" />
-                      Snippets
+                      Commands
                     </button>
-                    <button
-                      type="button"
-                      onClick={handleAiDraft}
-                      disabled={aiDrafting}
-                      className="px-2.5 py-1.5 rounded-lg bg-violet-600/25 hover:bg-violet-600/40 border border-violet-400/40 text-[11px] font-medium text-violet-200 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
-                    >
-                      <Sparkles className="w-3 h-3" />
-                      {aiDrafting ? 'Drafting...' : 'AI Draft'}
-                    </button>
+                    {composerChannel !== 'Internal Note' && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={handleVoiceTruckMode}
+                          className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer ${
+                            listeningVoice
+                              ? 'bg-red-500/20 border-red-400/50 text-red-200 animate-pulse'
+                              : 'pd-btn-secondary'
+                          }`}
+                          title="Hands-free Truck Mode voice dictation"
+                        >
+                          {listeningVoice ? (
+                            <MicOff className="w-3 h-3" />
+                          ) : (
+                            <Mic className="w-3 h-3 text-emerald-400" />
+                          )}
+                          {listeningVoice ? 'Listening...' : 'Truck Mode'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleAiDraft}
+                          disabled={aiDrafting}
+                          className="px-2.5 py-1.5 rounded-lg bg-violet-600/25 hover:bg-violet-600/40 border border-violet-400/40 text-[11px] font-medium text-violet-100 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                        >
+                          <Sparkles className="w-3 h-3" />
+                          {aiDrafting
+                            ? 'Drafting...'
+                            : composerChannel === 'Email'
+                            ? 'AI Email Draft'
+                            : 'AI Draft'}
+                        </button>
+                      </>
+                    )}
+                    {composerChannel === 'SMS' && (
+                      <label className="pd-btn-secondary px-2.5 py-1.5 rounded-lg text-[11px] inline-flex items-center gap-1 cursor-pointer">
+                        <ImagePlus className="w-3 h-3" />
+                        Photo
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const f = e.target.files?.[0];
+                            if (!f) return;
+                            try {
+                              const { dataUrl } = await compressImageFile(f, {
+                                maxWidth: 800,
+                                maxBytes: 120_000,
+                              });
+                              setComposerImage(dataUrl);
+                            } catch {
+                              pushToast({
+                                tone: 'error',
+                                title: 'Could not attach image',
+                              });
+                            }
+                          }}
+                        />
+                      </label>
+                    )}
                     <button
                       type="button"
                       onClick={() =>
@@ -882,22 +3130,22 @@ export function ThreePaneInbox({
                           }`
                         )
                       }
-                      className="px-2.5 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-[11px] text-slate-300 inline-flex items-center gap-1 cursor-pointer"
+                      className="pd-btn-secondary px-2.5 py-1.5 rounded-lg text-[11px] inline-flex items-center gap-1 cursor-pointer"
                     >
                       <CalendarPlus className="w-3 h-3" />
                       Insert Booking Link
                     </button>
                   </div>
 
-                  <div className="flex items-center gap-1.5">
-                    {composerText.trim() && (
+                  <div className="flex items-center gap-1.5 relative">
+                    {composerText.trim() && composerChannel === 'SMS' && (
                       <>
                         <a
                           href={`sms:${activeConv.contactPhone.replace(
                             /[^+\d]/g,
                             ''
                           )}?&body=${encodeURIComponent(composerText)}`}
-                          className="px-2.5 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-[11px] text-slate-200 inline-flex items-center gap-1"
+                          className="pd-btn-secondary px-2.5 py-1.5 rounded-lg text-[11px] inline-flex items-center gap-1"
                         >
                           <Smartphone className="w-3 h-3" />
                           Send via SMS
@@ -910,7 +3158,7 @@ export function ThreePaneInbox({
                             pushToast({ title: 'Message copied' });
                             window.setTimeout(() => setCopiedId(null), 1500);
                           }}
-                          className="px-2.5 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-[11px] text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                          className="pd-btn-secondary px-2.5 py-1.5 rounded-lg text-[11px] inline-flex items-center gap-1 cursor-pointer"
                         >
                           {copiedId === 'draft' ? (
                             <Check className="w-3 h-3 text-emerald-400" />
@@ -921,14 +3169,100 @@ export function ThreePaneInbox({
                         </button>
                       </>
                     )}
-                    <button
-                      type="submit"
-                      disabled={!composerText.trim()}
-                      className="px-3.5 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 disabled:opacity-40 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
-                    >
-                      Send
-                      <Send className="w-3.5 h-3.5" />
-                    </button>
+
+                    {/* Split Send + Schedule Send Dropdown */}
+                    <div className="inline-flex rounded-lg overflow-hidden">
+                      <button
+                        type="submit"
+                        disabled={!composerText.trim() || sendingEmail}
+                        className={`px-3.5 py-1.5 disabled:opacity-40 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                          composerChannel === 'Email'
+                            ? 'bg-indigo-600 hover:bg-indigo-500 text-white'
+                            : composerChannel === 'Internal Note'
+                            ? 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+                            : 'bg-gradient-to-b from-[#8B5CF6] to-[#6D28D9] text-white hover:brightness-110'
+                        }`}
+                      >
+                        {composerChannel === 'Email'
+                          ? sendingEmail
+                            ? 'Sending...'
+                            : 'Send via Gmail'
+                          : composerChannel === 'Internal Note'
+                          ? 'Save Note'
+                          : 'Send'}
+                        <Send className="w-3.5 h-3.5" />
+                      </button>
+                      {composerChannel === 'SMS' && (
+                        <button
+                          type="button"
+                          disabled={!composerText.trim()}
+                          onClick={() => setScheduleMenuOpen((v) => !v)}
+                          aria-label="Schedule send"
+                          title="Schedule send"
+                          className="px-1.5 py-1.5 bg-[#5B21B6] hover:bg-[#6D28D9] border-l border-violet-300/20 text-white disabled:opacity-40 cursor-pointer"
+                        >
+                          <ChevronDown className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+
+                    {scheduleMenuOpen && composerChannel === 'SMS' && (
+                      <div className="absolute bottom-full right-0 mb-2 w-60 rounded-2xl bg-[#131624] border border-white/[0.12] p-2.5 shadow-2xl z-30 space-y-1.5">
+                        <p className="pd-eyebrow !text-[10px] px-1.5 pb-1 border-b border-white/[0.07]">
+                          Schedule Send
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void handleSendOwnerMessage(
+                              undefined,
+                              new Date(Date.now() + 3600_000).toISOString()
+                            )
+                          }
+                          className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/[0.06] text-xs text-zinc-100 inline-flex items-center gap-2 cursor-pointer"
+                        >
+                          <Clock className="w-3.5 h-3.5 text-violet-300" />
+                          In 1 hour
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const d = new Date();
+                            d.setDate(d.getDate() + 1);
+                            d.setHours(8, 0, 0, 0);
+                            void handleSendOwnerMessage(undefined, d.toISOString());
+                          }}
+                          className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/[0.06] text-xs text-zinc-100 inline-flex items-center gap-2 cursor-pointer"
+                        >
+                          <Clock className="w-3.5 h-3.5 text-emerald-300" />
+                          Tomorrow 8:00 AM
+                        </button>
+                        <div className="pt-1.5 border-t border-white/[0.07] space-y-1.5 px-1">
+                          <input
+                            type="datetime-local"
+                            value={customScheduleTime}
+                            onChange={(e) => setCustomScheduleTime(e.target.value)}
+                            className="pd-input !py-1 !px-2 !text-[11px] w-full"
+                          />
+                          <button
+                            type="button"
+                            disabled={!customScheduleTime}
+                            onClick={() => {
+                              const parsed = new Date(customScheduleTime);
+                              if (!Number.isNaN(parsed.getTime())) {
+                                void handleSendOwnerMessage(
+                                  undefined,
+                                  parsed.toISOString()
+                                );
+                              }
+                            }}
+                            className="pd-btn-primary w-full py-1.5 rounded-lg text-[11px] disabled:opacity-40 cursor-pointer"
+                          >
+                            Schedule Message
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               </form>
@@ -936,244 +3270,82 @@ export function ThreePaneInbox({
           </>
         ) : (
           <div className="flex-1 flex items-center justify-center p-8 text-center">
-            <div>
-              <p className="text-sm text-slate-400">No conversation selected.</p>
-              <button
-                type="button"
-                onClick={handleSimulateMissedCallInChat}
-                className="mt-3 px-4 py-2 rounded-xl bg-violet-600 text-xs font-semibold text-white cursor-pointer"
-              >
-                Simulate Missed Call
-              </button>
+            <div className="space-y-3">
+              <p className="text-sm text-slate-400">
+                {conversations.length === 0
+                  ? isHQ
+                    ? 'No outreach threads yet. Log your first contact to begin.'
+                    : 'No job requests yet. Log a request or share your booking link.'
+                  : 'Select a conversation from the queue.'}
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => routeCtx?.openNewRequestDrawer()}
+                  className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  {isHQ ? 'New Contact' : 'New Job Request'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleSyncRoutedEmailsInInbox()}
+                  disabled={syncingEmail}
+                  className="px-4 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-xs font-semibold text-slate-100 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  <Mail
+                    className={`w-3.5 h-3.5 text-indigo-300 ${
+                      syncingEmail ? 'animate-pulse' : ''
+                    }`}
+                  />
+                  {syncingEmail ? 'Syncing Email...' : 'Sync Routed Emails'}
+                </button>
+              </div>
             </div>
           </div>
         )}
       </section>
 
-      {/* PANE 3 (Right ~320px, collapsible): Context & Action Inspector */}
+      {/* PANE 4 (Far Right ~320px, collapsible): Tabbed Customer Intelligence Panel */}
       {inspectorOpen && activeConv && (
-        <aside className="w-full lg:w-[320px] border-t lg:border-t-0 lg:border-l border-white/10 bg-[#0B0D14]/70 p-4 space-y-4 overflow-y-auto shrink-0">
-          {isHQ && activeConv.prospectAudit ? (
-            <>
-              <div>
-                <p className="text-[10px] font-mono-num uppercase tracking-wider text-violet-300">
-                  Founder Prospect Inspector
-                </p>
-                <h4 className="font-display text-base font-bold text-slate-100 mt-1">
-                  {activeConv.prospectAudit.businessName}
-                </h4>
-                <p className="text-xs text-slate-400">
-                  {activeConv.prospectAudit.city} ·{' '}
-                  <span className="capitalize">
-                    {activeConv.prospectAudit.vertical}
-                  </span>
-                </p>
-              </div>
-
-              {/* Prospect Stage Selector */}
-              <div>
-                <label className="block text-[11px] text-slate-400 mb-1">
-                  Outreach Stage
-                </label>
-                <select
-                  value={activeConv.prospectAudit.stage}
-                  onChange={(e) =>
-                    dataService.updateConversation(tenant.id, activeConv.id, {
-                      prospectAudit: {
-                        ...activeConv.prospectAudit!,
-                        stage: e.target.value as HQProspectStage,
-                      },
-                    })
-                  }
-                  className="w-full bg-[#07080D] border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-100"
-                >
-                  <option value="needs_reply">Needs Reply</option>
-                  <option value="magic_link_sent">Magic Link Sent</option>
-                  <option value="demo_booked">Demo Booked</option>
-                  <option value="closed_won">Active Sub-Account</option>
-                </select>
-              </div>
-
-              {/* Instant Prospect Audit Scorecard */}
-              <div className="rounded-xl bg-white/[0.03] border border-white/10 p-3.5 space-y-2.5">
-                <p className="text-[11px] font-semibold text-slate-200 flex items-center gap-1.5">
-                  <ShieldAlert className="w-3.5 h-3.5 text-amber-400" />
-                  Instant Prospect Audit
-                </p>
-                <div className="grid grid-cols-2 gap-2 font-mono-num text-xs">
-                  <div className="rounded-lg bg-[#07080D] p-2">
-                    <p className="text-[10px] text-slate-400">Google Reviews</p>
-                    <p className="text-slate-100 font-bold">
-                      {activeConv.prospectAudit.googleReviewsCount} ({activeConv.prospectAudit.googleRating}★)
-                    </p>
-                  </div>
-                  <div className="rounded-lg bg-[#07080D] p-2">
-                    <p className="text-[10px] text-slate-400">Est. Missed/Wk</p>
-                    <p className="text-red-400 font-bold">
-                      ~{activeConv.prospectAudit.estimatedMissedCallsPerWeek} calls
-                    </p>
-                  </div>
-                </div>
-                <p className="text-[11px] text-slate-400">
-                  • {activeConv.prospectAudit.responseGapSummary}
-                </p>
-                <p className="text-[11px] text-slate-400">
-                  • {activeConv.prospectAudit.reviewGapSummary}
-                </p>
-              </div>
-
-              {/* Zero-Setup Magic Link & Promote */}
-              <div className="space-y-2">
-                <button
-                  type="button"
-                  onClick={handleCopyMagicLinkForProspect}
-                  className="w-full py-2.5 px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-xs font-medium text-slate-100 inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  {copiedId === 'magic' ? (
-                    <Check className="w-3.5 h-3.5 text-emerald-400" />
-                  ) : (
-                    <Copy className="w-3.5 h-3.5" />
-                  )}
-                  Copy Zero-Setup Magic Link
-                </button>
-
-                {activeConv.prospectAudit.promotedTenantId ? (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      router.push(
-                        `/app/${activeConv.prospectAudit?.promotedTenantId}`
-                      )
-                    }
-                    className="w-full py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" />
-                    Open Promoted Sub-Account
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const created = dataService.promoteProspectToSubAccount(
-                        activeConv.id
-                      );
-                      if (created) {
-                        pushToast({
-                          title: `${created.name} promoted to Active Sub-Account!`,
-                          description: 'Full OS provisioned on $449/mo plan.',
-                          action: {
-                            label: 'Open Account',
-                            onClick: () => router.push(`/app/${created.slug}`),
-                          },
-                        });
-                      }
-                    }}
-                    className="w-full py-2.5 px-3 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <Building2 className="w-3.5 h-3.5" />
-                    Promote to Active Sub-Account
-                  </button>
-                )}
-              </div>
-            </>
-          ) : (
-            <>
-              <div>
-                <p className="text-[10px] font-mono-num uppercase tracking-wider text-emerald-300">
-                  Job Request Inspector
-                </p>
-                <h4 className="font-display text-base font-bold text-slate-100 mt-1">
-                  {activeConv.contactName}
-                </h4>
-                <p className="font-mono-num text-xs text-slate-400">
-                  {activeConv.contactPhone}
-                </p>
-              </div>
-
-              <div className="rounded-xl bg-white/[0.03] border border-white/10 p-3.5 space-y-2">
-                <p className="text-[11px] text-slate-400">Requested Service</p>
-                <p className="text-xs font-semibold text-slate-100">
-                  {activeConv.requestedService}
-                </p>
-                <div className="flex items-center justify-between pt-2 border-t border-white/10">
-                  <span className="text-[11px] text-slate-400">Est. Job Value</span>
-                  <span className="font-mono-num text-sm font-bold text-emerald-400">
-                    ${activeConv.estimatedValue}
-                  </span>
-                </div>
-              </div>
-
-              {/* Mark Booked + Log Revenue ($) */}
-              <div className="rounded-xl bg-emerald-500/[0.07] border border-emerald-500/25 p-3.5 space-y-2.5">
-                <p className="text-xs font-semibold text-emerald-200 flex items-center gap-1.5">
-                  <DollarSign className="w-3.5 h-3.5 text-emerald-400" />
-                  Mark Booked & Log Revenue
-                </p>
-                <div className="flex gap-2">
-                  <input
-                    type="number"
-                    min={1}
-                    value={revenueInput}
-                    onChange={(e) => setRevenueInput(e.target.value)}
-                    aria-label="Booked job revenue"
-                    className="w-24 bg-[#07080D] border border-white/15 rounded-xl px-2.5 py-1.5 font-mono-num text-xs text-slate-100"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const amt = Math.max(1, Number(revenueInput) || 290);
-                      dataService.markJobBookedAndLogRevenue(
-                        tenant.id,
-                        activeConv.id,
-                        amt
-                      );
-                      pushToast({
-                        title: `+$${amt.toLocaleString()} Logged to Gained Revenue`,
-                        description: 'AI Value Showcase & HQ rollup updated.',
-                      });
-                    }}
-                    className="flex-1 py-1.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold cursor-pointer"
-                  >
-                    Mark Booked
-                  </button>
-                </div>
-              </div>
-
-              {/* Quick Text-to-Pay Estimate if Feature Flag is ON */}
-              {quoteToCashEnabled && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const amt = Number(revenueInput) || activeConv.estimatedValue || 290;
-                    dataService.createAndSendEstimate(tenant.id, {
-                      conversationId: activeConv.id,
-                      customerName: activeConv.contactName,
-                      serviceName: activeConv.requestedService,
-                      amount: amt,
-                    });
-                    pushToast({
-                      title: `Sent $${amt} Text-to-Pay Estimate`,
-                      description: 'Payment card dropped into chat.',
-                    });
-                  }}
-                  className="w-full py-2 px-3 rounded-xl bg-violet-600/25 hover:bg-violet-600/40 border border-violet-400/40 text-xs font-medium text-violet-200 inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <CreditCard className="w-3.5 h-3.5" />
-                  Drop Text-to-Pay Card (${revenueInput || activeConv.estimatedValue})
-                </button>
-              )}
-
-              {/* Quick Jump to Calendar */}
-              <button
-                type="button"
-                onClick={() => onNavigate('calendar')}
-                className="w-full py-2 px-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs text-slate-300 cursor-pointer"
-              >
-                View Calendar & Availability →
-              </button>
-            </>
-          )}
-        </aside>
+        <RightIntelligenceRail
+          tenant={tenant}
+          conversation={activeConv}
+          contact={activeContact}
+          messages={messages}
+          tasks={allTasks}
+          appointments={allAppointments}
+          estimates={allEstimates}
+          teamMembers={teamMembers}
+          agents={agents}
+          workflows={workflows}
+          isHQ={isHQ}
+          quoteToCashEnabled={quoteToCashEnabled}
+          unreadTotal={metrics.unread}
+          revenueInput={revenueInput}
+          setRevenueInput={setRevenueInput}
+          copiedId={copiedId}
+          formatCompactAge={formatCompactAge}
+          onNavigate={onNavigate}
+          onCopyMagicLink={handleCopyMagicLinkForProspect}
+          onPromoteProspect={() => {
+            const created = dataService.promoteProspectToSubAccount(
+              activeConv.id
+            );
+            if (created) {
+              pushToast({
+                title: `${created.name} promoted to Active Sub-Account!`,
+                action: {
+                  label: 'Open Account',
+                  onClick: () => router.push(`/app/${created.slug}`),
+                },
+              });
+            }
+          }}
+          onOpenSubAccount={(slug) => router.push(`/app/${slug}`)}
+          onCopyText={handleCopyText}
+          pushToast={pushToast}
+        />
       )}
     </div>
   );

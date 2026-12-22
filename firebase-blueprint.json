@@ -1,0 +1,37 @@
+{
+  "entities": {
+    "WorkspaceState": {
+      "title": "Workspace State",
+      "description": "Serialized multi-tenant Pocket Desk workspace state owned by an authenticated founder/operator.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the workspace owner.",
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Owner display name.",
+          "maxLength": 120
+        },
+        "payload": {
+          "type": "string",
+          "description": "JSON-serialized PocketDeskDatabase state.",
+          "maxLength": 900000
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Server timestamp of the last workspace update."
+        }
+      },
+      "required": ["ownerId", "payload", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/workspaces/{workspaceId}": {
+      "schema": "WorkspaceState",
+      "description": "Owner-scoped Pocket Desk & Founder HQ workspace documents keyed by auth UID."
+    }
+  }
+}

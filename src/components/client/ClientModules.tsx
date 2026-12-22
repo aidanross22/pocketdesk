@@ -14,11 +14,28 @@ import {
   CheckCircle2,
   Send,
   Plus,
+  Mail,
+  Camera,
+  Copy,
+  Check,
+  ExternalLink,
+  Globe,
+  Share2,
+  ImagePlus,
+  ShieldAlert,
 } from 'lucide-react';
 import { usePocketDesk } from '@/components/providers/PocketDeskProvider';
 import { dataService } from '@/services/dataService';
 import { geminiService } from '@/services/geminiService';
-import { Tenant, WorkspaceView } from '@/types/pocketdesk';
+import { buildPortalUrl } from '@/lib/domains';
+import { compressImageFile } from '@/lib/imageCompress';
+import {
+  Appointment,
+  EstimateTier,
+  PhotoQuoteResult,
+  Tenant,
+  WorkspaceView,
+} from '@/types/pocketdesk';
 
 export function SimpleAutomationsView({ tenant }: { tenant: Tenant }) {
   const { pushToast } = usePocketDesk();
@@ -149,6 +166,13 @@ export function QuickQuoteWidgetView({
             </div>
           ))}
         </div>
+        <button
+          type="button"
+          onClick={() => onNavigate('landing_page')}
+          className="w-full py-2.5 px-3 rounded-xl bg-violet-600/20 hover:bg-violet-600/35 border border-violet-400/35 text-xs font-semibold text-violet-100 cursor-pointer"
+        >
+          No Website Yet? Open Full Service Website Builder →
+        </button>
       </div>
 
       <div className="lg:col-span-7 rounded-3xl bg-[#11131D]/95 border border-violet-500/30 p-6 shadow-[0_20px_60px_-20px_rgba(124,58,237,0.35)]">
@@ -279,6 +303,9 @@ export function JobsAndReviewsView({ tenant }: { tenant: Tenant }) {
   );
   const [draftingId, setDraftingId] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [etaByApt, setEtaByApt] = useState<Record<string, number>>({});
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [creatingPostId, setCreatingPostId] = useState<string | null>(null);
 
   async function handleDraftReply(reviewId: string) {
     const rev = reviews.find((r) => r.id === reviewId);
@@ -289,149 +316,480 @@ export function JobsAndReviewsView({ tenant }: { tenant: Tenant }) {
     setDraftingId(null);
   }
 
+  async function handlePhotoUpload(
+    apt: Appointment,
+    slot: 'before' | 'after',
+    file: File | undefined
+  ) {
+    if (!file) return;
+    try {
+      const { dataUrl } = await compressImageFile(file, { maxWidth: 800, maxBytes: 120_000 });
+      const prevBefore = apt.beforePhotos || [];
+      const prevAfter = apt.afterPhotos || [];
+      if (slot === 'before') {
+        dataService.updateJobPhotos(apt.id, { beforePhotos: [...prevBefore, dataUrl].slice(-4) });
+      } else {
+        dataService.updateJobPhotos(apt.id, { afterPhotos: [...prevAfter, dataUrl].slice(-4) });
+      }
+      pushToast({
+        title: `${slot === 'before' ? 'Before' : 'After'} photo saved`,
+        description: 'Synced to Customer Job Portal gallery.',
+      });
+    } catch {
+      pushToast({
+        tone: 'error',
+        title: 'Could not upload photo',
+        description: 'Please pick a valid JPG, PNG, or WebP image.',
+      });
+    }
+  }
+
+  async function handleTurnIntoSocialPost(opts: {
+    id: string;
+    topic: string;
+    mediaUrl?: string;
+    mediaLabel?: string;
+  }) {
+    setCreatingPostId(opts.id);
+    try {
+      const draft = await geminiService.generateSocialPost({
+        topic: opts.topic,
+        platforms: ['instagram', 'facebook'],
+        tone: 'Before & After Proof',
+        goal: 'Book more local jobs',
+        brandName: tenant.name,
+        city: tenant.city,
+        isHQ: false,
+      });
+      dataService.createSocialPost(tenant.id, {
+        title: draft.title,
+        caption: draft.caption,
+        hashtags: draft.hashtags,
+        platforms: ['instagram', 'facebook'],
+        status: 'draft',
+        ctaLabel: draft.ctaLabel,
+        ctaUrl: tenant.customValues.booking_url,
+        mediaUrl: opts.mediaUrl,
+        mediaType: opts.mediaUrl ? 'image' : 'text',
+        mediaLabel: opts.mediaLabel,
+        aiTopic: opts.topic,
+      });
+      pushToast({
+        title: 'Social Post Draft Created!',
+        description: 'Saved inside Marketing → Social Media Manager with caption & photo ready.',
+      });
+    } finally {
+      setCreatingPostId(null);
+    }
+  }
+
+  function handleSendOnMyWay(apt: Appointment) {
+    const eta = etaByApt[apt.id] ?? 15;
+    const token = apt.portalToken || dataService.ensureAppointmentPortalToken(apt.id);
+    const portalUrl = token ? buildPortalUrl(token) : undefined;
+    dataService.setJobOnMyWay(tenant.id, apt.id, eta, undefined, portalUrl);
+    pushToast({
+      title: `On My Way sent (ETA ${eta}m)`,
+      description: `${apt.customerName}'s live Job Portal banner is now pulsing Emerald.`,
+    });
+  }
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-      {/* Left: Booked/Completed Jobs + 1-Tap Review Blast */}
-      <div className="lg:col-span-6 rounded-2xl bg-[#11131D]/90 border border-white/10 p-5 space-y-4">
-        <div className="flex items-center justify-between">
+      {/* Left: Booked/Completed Jobs + On My Way + Photos + Review Shield */}
+      <div className="lg:col-span-7 rounded-2xl bg-[#11131D]/90 border border-white/10 p-5 space-y-4">
+        <div className="flex items-center justify-between gap-2">
           <div>
             <h2 className="font-display text-base font-bold text-slate-50">
-              Booked & Completed Jobs
+              Booked Jobs & Field Execution
             </h2>
             <p className="text-xs text-slate-400">
-              1-tap 5-Star Review ask sends your Google review link over SMS.
+              Tap On My Way, upload Before/After photos, or send your Private Feedback Shield link.
             </p>
           </div>
-          <span className="font-mono-num text-xs px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300">
-            {tenant.stats.fiveStarReviewsCount} Reviews
+          <span className="font-mono-num text-xs px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 shrink-0">
+            {tenant.stats.fiveStarReviewsCount} 5-Star Reviews
           </span>
         </div>
 
-        <div className="space-y-2.5">
-          {appointments.map((apt) => (
-            <div
-              key={apt.id}
-              className="rounded-xl bg-white/[0.03] border border-white/10 p-3.5 flex flex-wrap items-center justify-between gap-3"
-            >
-              <div>
-                <p className="text-xs font-semibold text-slate-100">
-                  {apt.customerName} · {apt.serviceName}
-                </p>
-                <p className="font-mono-num text-[11px] text-slate-400 mt-0.5">
-                  ${apt.price} ·{' '}
-                  {new Date(apt.startsAt).toLocaleDateString([], {
-                    month: 'short',
-                    day: 'numeric',
-                  })}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  dataService.incrementFiveStarReview(tenant.id);
-                  pushToast({
-                    title: `1-Tap Review Ask sent to ${apt.customerName}`,
-                    description: '5-Star Reviews count updated.',
-                  });
-                }}
-                className="px-3 py-1.5 rounded-xl bg-violet-600/80 hover:bg-violet-500 text-xs font-medium text-white inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                Request 5-Star Review
-              </button>
-            </div>
-          ))}
-        </div>
+        {appointments.length === 0 ? (
+          <div className="rounded-xl bg-white/[0.02] border border-dashed border-white/15 p-8 text-center space-y-2">
+            <Truck className="w-6 h-6 text-slate-500 mx-auto" />
+            <p className="text-sm font-semibold text-slate-200">
+              No booked jobs yet
+            </p>
+            <p className="text-xs text-slate-400">
+              Jobs booked on your calendar or /book/{tenant.slug} will appear here for On My Way alerts, photo capture, and 5-Star Review asks.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {appointments.map((apt) => {
+              const eta = etaByApt[apt.id] ?? 15;
+              const portalToken = apt.portalToken;
+              const hasProofPhoto =
+                (apt.afterPhotos?.length || 0) > 0 || (apt.beforePhotos?.length || 0) > 0;
+              const reviewPortalUrl = portalToken
+                ? `${buildPortalUrl(portalToken)}?tab=review`
+                : '';
+
+              return (
+                <div
+                  key={apt.id}
+                  className="rounded-2xl bg-white/[0.03] border border-white/10 p-4 space-y-3"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-xs font-semibold text-slate-100">
+                          {apt.customerName} · {apt.serviceName}
+                        </p>
+                        {apt.status === 'on_my_way' && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-[10px] font-mono-num text-emerald-300">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                            On My Way · {apt.etaMins || eta}m
+                          </span>
+                        )}
+                      </div>
+                      <p className="font-mono-num text-[11px] text-slate-400 mt-0.5">
+                        ${apt.price.toLocaleString()} ·{' '}
+                        {new Date(apt.startsAt).toLocaleDateString([], {
+                          month: 'short',
+                          day: 'numeric',
+                        })}{' '}
+                        · {apt.status.replace('_', ' ')}
+                      </p>
+                    </div>
+
+                    {portalToken && (
+                      <a
+                        href={buildPortalUrl(portalToken)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[11px] text-violet-300 hover:text-violet-200"
+                      >
+                        Portal
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    )}
+                  </div>
+
+                  {/* On My Way Control */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      value={eta}
+                      onChange={(e) =>
+                        setEtaByApt((prev) => ({
+                          ...prev,
+                          [apt.id]: Number(e.target.value),
+                        }))
+                      }
+                      aria-label={`ETA for ${apt.customerName}`}
+                      className="bg-[#07080D] border border-white/15 rounded-xl px-2 py-1.5 font-mono-num text-[11px] text-slate-200"
+                    >
+                      <option value={10}>10m</option>
+                      <option value={15}>15m</option>
+                      <option value={20}>20m</option>
+                      <option value={30}>30m</option>
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => handleSendOnMyWay(apt)}
+                      className="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/35 text-xs font-semibold text-emerald-200 inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Truck className="w-3.5 h-3.5" />
+                      On My Way
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const tok =
+                          apt.portalToken ||
+                          dataService.ensureAppointmentPortalToken(apt.id);
+                        if (tok) {
+                          const url = `${buildPortalUrl(tok)}?tab=review`;
+                          navigator.clipboard?.writeText(url);
+                          setCopiedKey(`rev-${apt.id}`);
+                          setTimeout(() => setCopiedKey(null), 1600);
+                        }
+                        pushToast({
+                          title: `Review Shield link ready for ${apt.customerName}`,
+                          description:
+                            '4–5★ routes to Google Reviews; 1–3★ alerts your inbox privately.',
+                        });
+                      }}
+                      className="px-3 py-1.5 rounded-xl bg-violet-600/80 hover:bg-violet-500 text-xs font-medium text-white inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      {copiedKey === `rev-${apt.id}` ? (
+                        <Check className="w-3.5 h-3.5" />
+                      ) : (
+                        <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                      )}
+                      {reviewPortalUrl ? 'Copy Review Shield Link' : 'Request 5-Star Review'}
+                    </button>
+
+                    {apt.reviewFeedback?.privateShield && (
+                      <span className="inline-flex items-center gap-1 text-[10px] px-2 py-1 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-300">
+                        <ShieldAlert className="w-3 h-3" />
+                        Private {apt.reviewFeedback.rating}★ Alert Sent
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Before / After Photo Capture */}
+                  <div className="pt-2.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-[11px] text-slate-200 cursor-pointer">
+                        <Camera className="w-3 h-3 text-slate-400" />
+                        Before ({apt.beforePhotos?.length || 0})
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) =>
+                            void handlePhotoUpload(apt, 'before', e.target.files?.[0])
+                          }
+                        />
+                      </label>
+                      <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-[11px] text-emerald-200 cursor-pointer">
+                        <Camera className="w-3 h-3 text-emerald-400" />
+                        After ({apt.afterPhotos?.length || 0})
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) =>
+                            void handlePhotoUpload(apt, 'after', e.target.files?.[0])
+                          }
+                        />
+                      </label>
+                    </div>
+
+                    {(hasProofPhoto || apt.status === 'completed') && (
+                      <button
+                        type="button"
+                        disabled={creatingPostId === apt.id}
+                        onClick={() =>
+                          void handleTurnIntoSocialPost({
+                            id: apt.id,
+                            topic: `Before & After ${apt.serviceName} transformation in ${tenant.city}`,
+                            mediaUrl: apt.afterPhotos?.[0] || apt.beforePhotos?.[0],
+                            mediaLabel: `${apt.serviceName} — ${apt.customerName}`,
+                          })
+                        }
+                        className="px-2.5 py-1.5 rounded-lg bg-violet-600/20 hover:bg-violet-600/35 border border-violet-400/35 text-[11px] font-medium text-violet-200 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                      >
+                        <Share2 className="w-3 h-3" />
+                        {creatingPostId === apt.id ? 'Creating...' : 'Turn into Social Post'}
+                      </button>
+                    )}
+                  </div>
+
+                  {hasProofPhoto && (
+                    <div className="flex flex-wrap gap-2">
+                      {(apt.beforePhotos || []).map((src, i) => (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          key={`b-${i}`}
+                          src={src}
+                          alt="Before"
+                          className="w-14 h-14 object-cover rounded-lg border border-white/15"
+                        />
+                      ))}
+                      {(apt.afterPhotos || []).map((src, i) => (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          key={`a-${i}`}
+                          src={src}
+                          alt="After"
+                          className="w-14 h-14 object-cover rounded-lg border border-emerald-400/40"
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
-      {/* Right: AI Review Reply Panel */}
-      <div className="lg:col-span-6 rounded-2xl bg-[#11131D]/90 border border-white/10 p-5 space-y-4">
+      {/* Right: AI Review Reply Panel + Publish to Website + Proof-to-Social */}
+      <div className="lg:col-span-5 rounded-2xl bg-[#11131D]/90 border border-white/10 p-5 space-y-4">
         <div>
           <h2 className="font-display text-base font-bold text-slate-50 flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-violet-400" />
-            Google Reviews & AI Review Reply
+            5-Star Reviews & AI Reply
           </h2>
           <p className="text-xs text-slate-400">
-            Auto-draft authentic owner replies to boost local Google Maps ranking.
+            Draft owner replies, push top reviews straight to /site/{tenant.slug}, or turn proof into social posts.
           </p>
         </div>
 
-        <div className="space-y-3">
-          {reviews.map((rev) => {
-            const draftText = drafts[rev.id] ?? rev.aiReplyDraft ?? '';
-            return (
-              <div
-                key={rev.id}
-                className="rounded-xl bg-white/[0.03] border border-white/10 p-4 space-y-2.5"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold text-slate-100">
-                      {rev.authorName}
-                    </span>
-                    <div className="flex text-amber-400">
-                      {[...Array(rev.rating)].map((_, i) => (
-                        <Star key={i} className="w-3 h-3 fill-amber-400" />
-                      ))}
+        {reviews.length === 0 ? (
+          <div className="rounded-xl bg-white/[0.02] border border-dashed border-white/15 p-8 text-center space-y-2">
+            <Star className="w-6 h-6 text-slate-500 mx-auto" />
+            <p className="text-sm font-semibold text-slate-200">
+              No reviews captured yet
+            </p>
+            <p className="text-xs text-slate-400">
+              Send a Review Shield link from any booked job — 4–5★ feedback appears here ready to reply and publish.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {reviews.map((rev) => {
+              const draftText = drafts[rev.id] ?? rev.aiReplyDraft ?? '';
+              return (
+                <div
+                  key={rev.id}
+                  className="rounded-xl bg-white/[0.03] border border-white/10 p-4 space-y-2.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-semibold text-slate-100">
+                        {rev.authorName}
+                      </span>
+                      <div className="flex text-amber-400">
+                        {[...Array(rev.rating)].map((_, i) => (
+                          <Star key={i} className="w-3 h-3 fill-amber-400" />
+                        ))}
+                      </div>
                     </div>
+                    <span className="text-[10px] text-slate-500">{rev.date}</span>
                   </div>
-                  <span className="text-[10px] text-slate-500">{rev.date}</span>
-                </div>
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  “{rev.comment}”
-                </p>
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    “{rev.comment}”
+                  </p>
 
-                {rev.replied && !drafts[rev.id] ? (
-                  <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/25 p-2.5 text-[11px] text-emerald-200">
-                    <strong>Published Reply:</strong> {rev.aiReplyDraft}
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    {draftText && (
-                      <textarea
-                        rows={2}
-                        value={draftText}
-                        onChange={(e) =>
-                          setDrafts((prev) => ({
-                            ...prev,
-                            [rev.id]: e.target.value,
-                          }))
-                        }
-                        className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100 resize-none"
+                  {/* Website Publish & Social Proof Row */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(rev.publishedToSite)}
+                        onChange={(e) => {
+                          dataService.toggleReviewPublishToSite(rev.id, e.target.checked);
+                          pushToast({
+                            title: e.target.checked
+                              ? `Published to /site/${tenant.slug}`
+                              : 'Removed from website showcase',
+                          });
+                        }}
+                        className="accent-emerald-500"
                       />
-                    )}
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleDraftReply(rev.id)}
-                        disabled={draftingId === rev.id}
-                        className="px-3 py-1.5 rounded-lg bg-violet-600/25 hover:bg-violet-600/40 border border-violet-400/40 text-xs font-medium text-violet-200 inline-flex items-center gap-1 cursor-pointer"
-                      >
-                        <Sparkles className="w-3 h-3" />
-                        {draftingId === rev.id ? 'Drafting...' : 'AI Draft Reply'}
-                      </button>
+                      <Globe className="w-3 h-3 text-emerald-400" />
+                      <span>Publish to Website</span>
+                    </label>
+                    <button
+                      type="button"
+                      disabled={creatingPostId === rev.id}
+                      onClick={() =>
+                        void handleTurnIntoSocialPost({
+                          id: rev.id,
+                          topic: `${rev.rating}-star customer review from ${rev.authorName}: "${rev.comment.slice(0, 80)}"`,
+                        })
+                      }
+                      className="text-[11px] text-violet-300 hover:text-violet-200 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                    >
+                      <Share2 className="w-3 h-3" />
+                      Turn into Social Post
+                    </button>
+                  </div>
+
+                  {rev.replied && !drafts[rev.id] ? (
+                    <div className="rounded-lg bg-emerald-500/10 border border-emerald-500/25 p-2.5 text-[11px] text-emerald-200">
+                      <strong>Published Reply:</strong> {rev.aiReplyDraft}
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
                       {draftText && (
+                        <textarea
+                          rows={2}
+                          value={draftText}
+                          onChange={(e) =>
+                            setDrafts((prev) => ({
+                              ...prev,
+                              [rev.id]: e.target.value,
+                            }))
+                          }
+                          className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100 resize-none"
+                        />
+                      )}
+                      <div className="flex flex-wrap gap-2">
                         <button
                           type="button"
-                          onClick={() => {
-                            dataService.saveReviewReply(rev.id, draftText);
-                            pushToast({ title: 'Google Review reply published' });
-                          }}
-                          className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold cursor-pointer"
+                          onClick={() => handleDraftReply(rev.id)}
+                          disabled={draftingId === rev.id}
+                          className="px-3 py-1.5 rounded-lg bg-violet-600/25 hover:bg-violet-600/40 border border-violet-400/40 text-xs font-medium text-violet-200 inline-flex items-center gap-1 cursor-pointer"
                         >
-                          Publish Reply
+                          <Sparkles className="w-3 h-3" />
+                          {draftingId === rev.id ? 'Drafting...' : 'AI Draft Reply'}
                         </button>
-                      )}
+                        {draftText && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              dataService.saveReviewReply(rev.id, draftText);
+                              pushToast({ title: 'Google Review reply published' });
+                            }}
+                            className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold cursor-pointer"
+                          >
+                            Publish Reply
+                          </button>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );
+}
+
+function buildDefaultTiers(basePrice: number, serviceName: string): EstimateTier[] {
+  const safeBase = Math.max(50, Math.round(basePrice || 240));
+  const better = Math.round(safeBase * 1.35);
+  const best = Math.round(safeBase * 1.8);
+  return [
+    {
+      id: 'tier-good',
+      name: 'Good',
+      description: `Core ${serviceName} essentials done right.`,
+      total: safeBase,
+      lineItems: [
+        { id: 'li-g1', description: serviceName, qty: 1, unitPrice: safeBase },
+      ],
+    },
+    {
+      id: 'tier-better',
+      name: 'Better',
+      badge: 'Most Popular',
+      recommended: true,
+      description: 'Added protection, deep finish & priority scheduling.',
+      total: better,
+      lineItems: [
+        { id: 'li-b1', description: serviceName, qty: 1, unitPrice: safeBase },
+        { id: 'li-b2', description: 'Extended Protection Upgrade', qty: 1, unitPrice: better - safeBase },
+      ],
+    },
+    {
+      id: 'tier-best',
+      name: 'Best',
+      badge: 'VIP',
+      description: 'Full restoration package + warranty & priority slot.',
+      total: best,
+      lineItems: [
+        { id: 'li-v1', description: serviceName, qty: 1, unitPrice: safeBase },
+        { id: 'li-v2', description: 'Full Protection & VIP Follow-Up', qty: 1, unitPrice: best - safeBase },
+      ],
+    },
+  ];
 }
 
 export function QuoteToCashView({
@@ -454,128 +812,437 @@ export function QuoteToCashView({
   );
 
   const [convId, setConvId] = useState(convs[0]?.id || '');
-  const [amount, setAmount] = useState('290');
+  const [customerNameManual, setCustomerNameManual] = useState('');
+  const [mode, setMode] = useState<'single' | 'tiered'>('single');
+  const [amount, setAmount] = useState(String(tenant.services[0]?.defaultPrice || 290));
   const [serviceName, setServiceName] = useState(
     tenant.services[0]?.name || 'Signature Package'
   );
+  const [tiers, setTiers] = useState<EstimateTier[]>(() =>
+    buildDefaultTiers(tenant.services[0]?.defaultPrice || 290, tenant.services[0]?.name || 'Signature Package')
+  );
+  const [photoQuoting, setPhotoQuoting] = useState(false);
+  const [photoQuote, setPhotoQuote] = useState<PhotoQuoteResult | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  async function handlePhotoQuoteUpload(file: File | undefined) {
+    if (!file) return;
+    setPhotoQuoting(true);
+    try {
+      const { dataUrl, mimeType } = await compressImageFile(file, { maxWidth: 900, maxBytes: 180_000 });
+      const quote = await geminiService.generatePhotoQuote({
+        imageBase64: dataUrl,
+        mimeType,
+        notes: serviceName,
+        tenant,
+      });
+      setPhotoQuote(quote);
+      pushToast({
+        title: `Photo Ballpark Ready ($${quote.lowEstimate}–$${quote.highEstimate})`,
+        description: quote.isFallback
+          ? 'Generated using service catalog pricing (add GEMINI_API_KEY for live vision).'
+          : 'Analyzed live with Gemini vision.',
+      });
+    } catch {
+      pushToast({
+        tone: 'error',
+        title: 'Photo analysis failed',
+        description: 'Please upload a JPG, PNG, or WebP photo.',
+      });
+    } finally {
+      setPhotoQuoting(false);
+    }
+  }
 
   function handleSendEstimate(e: React.FormEvent) {
     e.preventDefault();
     const targetConv = convs.find((c) => c.id === convId) ?? convs[0];
-    if (!targetConv) return;
-    dataService.createAndSendEstimate(tenant.id, {
-      conversationId: targetConv.id,
-      customerName: targetConv.contactName,
+    const resolvedName = targetConv?.contactName || customerNameManual.trim();
+    if (!resolvedName) {
+      pushToast({
+        tone: 'warning',
+        title: 'Add a customer name or select a chat thread',
+      });
+      return;
+    }
+
+    const activeAmount =
+      mode === 'tiered'
+        ? tiers.find((t) => t.recommended)?.total || tiers[0]?.total || 290
+        : Math.max(10, Number(amount) || 290);
+
+    const created = dataService.createAndSendEstimate(tenant.id, {
+      conversationId: targetConv?.id || '',
+      customerName: resolvedName,
       serviceName,
-      amount: Math.max(10, Number(amount) || 290),
+      amount: activeAmount,
+      tiers: mode === 'tiered' ? tiers : undefined,
+      photoQuoteSummary: photoQuote?.detectedScope,
     });
     pushToast({
-      title: `Sent $${amount} Text-to-Pay Estimate`,
-      description: `Dropped into ${targetConv.contactName}'s chat.`,
+      title:
+        mode === 'tiered'
+          ? `Sent 3-Tier Proposal to ${resolvedName}`
+          : `Sent $${activeAmount} Text-to-Pay Estimate`,
+      description: created.portalToken
+        ? 'Portal link ready to copy & text.'
+        : 'Added to Sent Estimates.',
     });
   }
 
   return (
     <div className="space-y-5">
-      <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-5 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h2 className="font-display text-lg font-bold text-slate-50 flex items-center gap-2">
-            <CreditCard className="w-5 h-5 text-emerald-400" />
-            Quote-to-Cash & Text-to-Pay
-          </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Send 1-tap mobile estimates and collect deposits right inside SMS threads.
-          </p>
-        </div>
+      <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-display text-lg font-bold text-slate-50 flex items-center gap-2">
+              <CreditCard className="w-5 h-5 text-emerald-400" />
+              Sent Estimates & Text-to-Pay
+            </h2>
+            <p className="text-xs text-slate-400 mt-0.5">
+              Build Single Quotes or Good / Better / Best proposals, run Photo-to-Quote AI, and send zero-login portal links.
+            </p>
+          </div>
 
-        <form onSubmit={handleSendEstimate} className="flex flex-wrap gap-2">
-          <select
-            value={convId}
-            onChange={(e) => setConvId(e.target.value)}
-            className="bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
-          >
-            {convs.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.contactName}
-              </option>
-            ))}
-          </select>
-          <input
-            type="text"
-            value={serviceName}
-            onChange={(e) => setServiceName(e.target.value)}
-            className="bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
-          />
-          <input
-            type="number"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            className="w-24 bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 font-mono-num text-xs text-slate-100"
-          />
-          <button
-            type="submit"
-            className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white cursor-pointer"
-          >
-            Send Text-to-Pay
-          </button>
-        </form>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {estimates.map((est) => (
-          <div
-            key={est.id}
-            className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-5 space-y-3"
-          >
-            <div className="flex items-center justify-between">
-              <span
-                className={`text-[10px] font-mono-num uppercase px-2.5 py-0.5 rounded-full border ${
-                  est.status === 'paid'
-                    ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
-                    : est.status === 'approved'
-                    ? 'bg-amber-500/15 border-amber-500/35 text-amber-300'
-                    : 'bg-violet-500/15 border-violet-500/35 text-violet-300'
-                }`}
-              >
-                {est.status}
-              </span>
-              <span className="font-mono-num text-lg font-bold text-emerald-400">
-                ${est.amount}
-              </span>
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-slate-100">
-                {est.customerName}
-              </p>
-              <p className="text-xs text-slate-400">{est.serviceName}</p>
-            </div>
-            <div className="flex gap-2 pt-2 border-t border-white/10">
-              {est.status !== 'paid' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    dataService.markEstimatePaid(tenant.id, est.id);
-                    pushToast({
-                      title: `+$${est.amount} Payment Received!`,
-                      description: 'Added to Gained Revenue.',
-                    });
-                  }}
-                  className="flex-1 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold cursor-pointer"
-                >
-                  Simulate Paid
-                </button>
-              )}
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Single vs 3-Tier Toggle */}
+            <div className="flex p-1 rounded-xl bg-[#07080D] border border-white/10 text-[11px] font-semibold">
               <button
                 type="button"
-                onClick={() => onNavigate('inbox', est.conversationId)}
-                className="px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-xs text-slate-200 cursor-pointer"
+                onClick={() => setMode('single')}
+                className={`px-3 py-1 rounded-lg cursor-pointer ${
+                  mode === 'single' ? 'bg-violet-600 text-white' : 'text-slate-400'
+                }`}
               >
-                View Chat
+                Single Quote
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setTiers(buildDefaultTiers(Number(amount) || 290, serviceName));
+                  setMode('tiered');
+                }}
+                className={`px-3 py-1 rounded-lg cursor-pointer ${
+                  mode === 'tiered' ? 'bg-violet-600 text-white' : 'text-slate-400'
+                }`}
+              >
+                3-Tier Proposal
+              </button>
+            </div>
+
+            <label className="px-3 py-2 rounded-xl bg-violet-600/20 hover:bg-violet-600/35 border border-violet-400/35 text-xs font-semibold text-violet-200 inline-flex items-center gap-1.5 cursor-pointer">
+              <ImagePlus className="w-3.5 h-3.5" />
+              {photoQuoting ? 'Analyzing Photo...' : 'Photo-to-Quote AI'}
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                disabled={photoQuoting}
+                onChange={(e) => void handlePhotoQuoteUpload(e.target.files?.[0])}
+              />
+            </label>
+          </div>
+        </div>
+
+        {/* Photo-to-Quote AI Result Panel */}
+        {photoQuote && (
+          <div className="rounded-2xl bg-violet-600/10 border border-violet-400/30 p-4 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-semibold text-violet-200 flex items-center gap-1.5">
+                <Sparkles className="w-4 h-4 text-violet-300" />
+                Photo Assessment: {photoQuote.detectedScope}
+              </p>
+              <span className="font-mono-num text-sm font-bold text-emerald-400">
+                ${photoQuote.lowEstimate} – ${photoQuote.highEstimate} (Suggested: {photoQuote.suggestedTier})
+              </span>
+            </div>
+            <p className="text-xs text-slate-300">
+              <strong>Draft SMS:</strong> {photoQuote.draftSms}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const mid = Math.round((photoQuote.lowEstimate + photoQuote.highEstimate) / 2);
+                  setAmount(String(mid));
+                  setTiers(buildDefaultTiers(photoQuote.lowEstimate, serviceName));
+                  setMode('tiered');
+                  pushToast({ title: 'Applied photo ballpark to 3-Tier Proposal' });
+                }}
+                className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold cursor-pointer"
+              >
+                Apply to 3-Tier Builder
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(photoQuote.draftSms);
+                  pushToast({ title: 'Draft SMS copied' });
+                }}
+                className="px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-xs text-slate-100 cursor-pointer"
+              >
+                Copy Draft SMS
+              </button>
+              <button
+                type="button"
+                onClick={() => setPhotoQuote(null)}
+                className="px-3 py-1.5 text-xs text-slate-400 hover:text-slate-200 cursor-pointer"
+              >
+                Dismiss
               </button>
             </div>
           </div>
-        ))}
+        )}
+
+        <form onSubmit={handleSendEstimate} className="space-y-3">
+          <div className="flex flex-wrap gap-2">
+            {convs.length > 0 ? (
+              <select
+                value={convId}
+                onChange={(e) => setConvId(e.target.value)}
+                className="bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+              >
+                {convs.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.contactName}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                type="text"
+                value={customerNameManual}
+                onChange={(e) => setCustomerNameManual(e.target.value)}
+                placeholder="Customer name"
+                className="bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+              />
+            )}
+            <input
+              type="text"
+              value={serviceName}
+              onChange={(e) => setServiceName(e.target.value)}
+              placeholder="Service name"
+              className="flex-1 min-w-[180px] bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+            />
+            {mode === 'single' && (
+              <input
+                type="number"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                className="w-28 bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 font-mono-num text-xs text-slate-100"
+              />
+            )}
+            <button
+              type="submit"
+              className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white cursor-pointer"
+            >
+              {mode === 'tiered' ? 'Send 3-Tier Proposal' : 'Send Text-to-Pay'}
+            </button>
+          </div>
+
+          {mode === 'tiered' && (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              {tiers.map((tier, idx) => (
+                <div
+                  key={tier.id}
+                  className={`rounded-xl border p-3.5 space-y-2 ${
+                    tier.recommended
+                      ? 'bg-violet-600/10 border-violet-400/40'
+                      : 'bg-[#07080D]/80 border-white/10'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-100">
+                      {tier.name}
+                    </span>
+                    <input
+                      type="number"
+                      min={10}
+                      value={tier.total}
+                      onChange={(e) => {
+                        const val = Math.max(10, Number(e.target.value) || 0);
+                        setTiers((prev) =>
+                          prev.map((t, i) =>
+                            i === idx
+                              ? {
+                                  ...t,
+                                  total: val,
+                                  lineItems: t.lineItems.map((li, liIdx) =>
+                                    liIdx === 0 ? { ...li, unitPrice: val } : li
+                                  ),
+                                }
+                              : t
+                          )
+                        );
+                      }}
+                      className="w-24 bg-[#11131D] border border-white/15 rounded-lg px-2 py-1 font-mono-num text-xs text-emerald-400 text-right"
+                    />
+                  </div>
+                  <input
+                    type="text"
+                    value={tier.description}
+                    onChange={(e) =>
+                      setTiers((prev) =>
+                        prev.map((t, i) =>
+                          i === idx ? { ...t, description: e.target.value } : t
+                        )
+                      )
+                    }
+                    className="w-full bg-[#11131D] border border-white/10 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-300"
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+        </form>
       </div>
+
+      {estimates.length === 0 ? (
+        <div className="rounded-2xl bg-[#11131D]/70 border border-dashed border-white/15 p-10 text-center space-y-2">
+          <FileText className="w-7 h-7 text-slate-500 mx-auto" />
+          <p className="text-sm font-semibold text-slate-200">
+            No Sent Estimates yet
+          </p>
+          <p className="text-xs text-slate-400">
+            Use the builder above (or upload a customer photo for Photo-to-Quote AI) to send your first interactive quote or deposit invoice.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {estimates.map((est) => {
+            const portalUrl = est.portalToken ? buildPortalUrl(est.portalToken) : '';
+            return (
+              <div
+                key={est.id}
+                className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-5 space-y-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      className={`text-[10px] font-mono-num uppercase px-2.5 py-0.5 rounded-full border ${
+                        est.status === 'paid'
+                          ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
+                          : est.status === 'approved'
+                          ? 'bg-violet-500/15 border-violet-500/35 text-violet-300'
+                          : 'bg-amber-500/15 border-amber-500/35 text-amber-300'
+                      }`}
+                    >
+                      {est.status}
+                    </span>
+                    {est.isDeposit && (
+                      <span className="text-[10px] font-mono-num px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-300">
+                        {est.depositPct || 20}% Deposit
+                      </span>
+                    )}
+                    {est.tiers && est.tiers.length > 0 && (
+                      <span className="text-[10px] font-mono-num px-2 py-0.5 rounded-full bg-violet-500/10 border border-violet-500/25 text-violet-200">
+                        3-Tier
+                      </span>
+                    )}
+                  </div>
+                  <span className="font-mono-num text-lg font-bold text-emerald-400">
+                    ${est.amount.toLocaleString()}
+                  </span>
+                </div>
+
+                <div>
+                  <p className="text-sm font-semibold text-slate-100">
+                    {est.customerName}
+                  </p>
+                  <p className="text-xs text-slate-400">{est.serviceName}</p>
+                  {est.approvedByName && (
+                    <p className="text-[11px] text-emerald-300 mt-1">
+                      Signed by {est.approvedByName}
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap gap-2 pt-2 border-t border-white/10">
+                  {est.status !== 'paid' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        dataService.markEstimatePaid(tenant.id, est.id);
+                        pushToast({
+                          title: `+$${est.amount} Payment Received!`,
+                          description: 'Added to Gained Revenue.',
+                        });
+                      }}
+                      className="flex-1 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold cursor-pointer"
+                    >
+                      Mark Paid
+                    </button>
+                  )}
+                  {portalUrl && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(portalUrl);
+                        setCopiedId(est.id);
+                        pushToast({ title: 'Customer Job Portal link copied' });
+                        setTimeout(() => setCopiedId(null), 1500);
+                      }}
+                      className="px-3 py-2 rounded-xl bg-violet-600/20 hover:bg-violet-600/35 border border-violet-400/35 text-xs text-violet-200 inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      {copiedId === est.id ? (
+                        <Check className="w-3.5 h-3.5 text-emerald-400" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
+                      Portal
+                    </button>
+                  )}
+                  {dataService.getWorkspaceIntegration(tenant.id).gmail.connected && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const gmail = dataService.getWorkspaceIntegration(tenant.id).gmail;
+                        const bodyText = `Hi ${est.customerName},\n\nHere is your estimate from ${tenant.name} for ${est.serviceName}: $${est.amount}.${portalUrl ? `\n\nReview & approve online: ${portalUrl}` : ''}\n\n${gmail.signature}`;
+                        await fetch('/api/integrations/gmail/send', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({
+                            tenantId: tenant.id,
+                            to: `${est.customerName.toLowerCase().replace(/\s+/g, '.')}@example.com`,
+                            fromEmail: gmail.connectedEmail || `${tenant.slug}@gmail.com`,
+                            fromName: gmail.fromName || tenant.name,
+                            subject: `Estimate: ${est.serviceName} ($${est.amount}) — ${tenant.name}`,
+                            bodyText,
+                          }),
+                        });
+                        if (est.conversationId) {
+                          dataService.sendEmailMessage(tenant.id, est.conversationId, {
+                            subject: `Estimate: ${est.serviceName} ($${est.amount})`,
+                            body: bodyText,
+                            fromEmail: gmail.connectedEmail || `${tenant.slug}@gmail.com`,
+                            deliveryStatus: 'Sent via Gmail',
+                          });
+                        }
+                        pushToast({
+                          title: `Estimate emailed via Gmail to ${est.customerName}`,
+                        });
+                      }}
+                      className="px-3 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Mail className="w-3.5 h-3.5" />
+                      Gmail
+                    </button>
+                  )}
+                  {est.conversationId && (
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('inbox', est.conversationId)}
+                      className="px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-xs text-slate-200 cursor-pointer"
+                    >
+                      View Chat
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
@@ -844,9 +1511,7 @@ export function CrewDispatchView({ tenant }: { tenant: Tenant }) {
 
 export function VoiceReceptionistView({ tenant }: { tenant: Tenant }) {
   const { pushToast } = usePocketDesk();
-  const [callerPrompt, setCallerPrompt] = useState(
-    'Hi, do you guys do mobile ceramic coating on a 2024 F-150 this Friday?'
-  );
+  const [callerPrompt, setCallerPrompt] = useState('');
   const [transcript, setTranscript] = useState<string | null>(null);
 
   return (
@@ -858,10 +1523,10 @@ export function VoiceReceptionistView({ tenant }: { tenant: Tenant }) {
           </span>
           <h2 className="font-display text-lg font-bold text-slate-50 mt-1 flex items-center gap-2">
             <PhoneCall className="w-5 h-5 text-violet-400" />
-            AI Voice Receptionist Simulator
+            AI Voice Receptionist Script Preview
           </h2>
           <p className="text-xs text-slate-400">
-            Test how natural voice answering qualifies a live caller before texting them a booking link.
+            Preview how natural voice answering qualifies a live caller before texting them a booking link.
           </p>
         </div>
       </div>
@@ -869,35 +1534,40 @@ export function VoiceReceptionistView({ tenant }: { tenant: Tenant }) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-3">
           <label className="block text-xs text-slate-300">
-            Simulated Caller Question
+            Caller Question Prompt
           </label>
           <textarea
             rows={3}
             value={callerPrompt}
             onChange={(e) => setCallerPrompt(e.target.value)}
+            placeholder={`Ask a question a caller might ask ${tenant.name}...`}
             className="w-full bg-[#07080D] border border-white/15 rounded-xl p-3 text-xs text-slate-100 resize-none"
           />
           <button
             type="button"
             onClick={() => {
               setTranscript(
-                `"Thanks for calling ${tenant.name}! Our crew is out on a job right now, so I can get you quoted right here. For ${tenant.services[0]?.name || 'our signature service'}, pricing runs ${tenant.services[0]?.priceRange || '$240–$340'}. I just texted a 10-second booking link to your phone—want me to hold Friday at 10 AM?"`
+                `"Thanks for calling ${tenant.name}! Our crew is out on a job right now, so I can get you quoted right here. ${
+                  tenant.services[0]
+                    ? `For ${tenant.services[0].name}, pricing runs ${tenant.services[0].priceRange}.`
+                    : ''
+                } I just texted a booking link to your phone — want me to check our next open window?"`
               );
-              pushToast({ title: 'AI Voice Receptionist call simulated' });
+              pushToast({ title: 'AI Voice response preview updated' });
             }}
             className="px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white cursor-pointer"
           >
-            Run Voice Call Simulation
+            Preview Voice Response
           </button>
         </div>
 
         <div className="rounded-xl bg-[#07080D]/90 border border-white/10 p-4">
           <p className="text-[11px] font-mono-num uppercase text-violet-300 mb-2">
-            Voice Response Transcript
+            Voice Response Preview
           </p>
           <p className="text-xs text-slate-300 leading-relaxed">
             {transcript ||
-              'Click "Run Voice Call Simulation" to preview natural voice handling.'}
+              'Enter a caller question and click "Preview Voice Response" to review your configured script.'}
           </p>
         </div>
       </div>
@@ -945,11 +1615,18 @@ export function MaintenanceClubsView({ tenant }: { tenant: Tenant }) {
           onSubmit={(e) => {
             e.preventDefault();
             if (!name.trim()) return;
+            const nextDate = new Date(
+              Date.now() + 30 * 24 * 60 * 60 * 1000
+            ).toLocaleDateString([], {
+              month: 'short',
+              day: 'numeric',
+              year: 'numeric',
+            });
             dataService.addMaintenanceClubMember(tenant.id, {
               customerName: name.trim(),
               planName: plan,
               monthlyPrice: Number(price) || 129,
-              nextVisitDate: 'Jan 12, 2027',
+              nextVisitDate: nextDate,
             });
             setName('');
             pushToast({ title: 'Added member to Maintenance Club' });

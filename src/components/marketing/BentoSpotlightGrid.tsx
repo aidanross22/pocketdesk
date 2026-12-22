@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { motion, useSpring } from 'motion/react';
+import React, { useEffect, useRef, useState } from 'react';
+import { motion, useInView, useReducedMotion, useSpring, useTransform } from 'motion/react';
 import {
   Star,
   Zap,
@@ -20,28 +20,39 @@ interface SpotlightCardProps {
 }
 
 function SpotlightCard({ className = '', children }: SpotlightCardProps) {
-  const [coords, setCoords] = useState({ x: 50, y: 50, active: false });
+  const canHoverRef = useRef(false);
+
+  useEffect(() => {
+    canHoverRef.current =
+      window.matchMedia?.('(hover: hover) and (pointer: fine)').matches ?? false;
+  }, []);
 
   return (
     <div
       onMouseMove={(e) => {
+        if (!canHoverRef.current) return;
         const rect = e.currentTarget.getBoundingClientRect();
-        setCoords({
-          x: e.clientX - rect.left,
-          y: e.clientY - rect.top,
-          active: true,
-        });
+        e.currentTarget.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
+        e.currentTarget.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
+        e.currentTarget.style.setProperty('--specular-active', '1');
       }}
-      onMouseLeave={() => setCoords((prev) => ({ ...prev, active: false }))}
-      className={`relative rounded-2xl bg-[#11131D]/85 backdrop-blur-xl border border-white/10 overflow-hidden transition-colors hover:border-white/20 ${className}`}
+      onMouseLeave={(e) => {
+        if (!canHoverRef.current) return;
+        e.currentTarget.style.setProperty('--specular-active', '0');
+      }}
+      className={`mkt-specular-card relative rounded-2xl bg-[#11131D]/85 backdrop-blur-xl border border-white/10 transition-colors hover:border-white/20 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] ${className}`}
     >
-      <div
-        className="pointer-events-none absolute -inset-px transition-opacity duration-300"
-        style={{
-          opacity: coords.active ? 1 : 0,
-          background: `radial-gradient(420px circle at ${coords.x}px ${coords.y}px, rgba(124, 58, 237, 0.16), transparent 60%)`,
-        }}
-      />
+      {/* Top-edge specular hairline + radial cursor surface glow (hidden on coarse touch pointers) */}
+      <div className="pointer-events-none absolute inset-0 rounded-[inherit] overflow-hidden">
+        <div className="mkt-specular-surface absolute inset-0" />
+        <div
+          className="absolute inset-x-6 top-0 h-px opacity-60"
+          style={{
+            background:
+              'linear-gradient(90deg, transparent, rgba(255,255,255,0.22), transparent)',
+          }}
+        />
+      </div>
       <div className="relative z-10 h-full">{children}</div>
     </div>
   );
@@ -95,36 +106,40 @@ const TRADES = [
 ];
 
 const QUOTE_STEPS = ['Send Estimate', 'Approved', 'Paid'] as const;
+const SIGNAL_STAGES = ['Missed Call', 'Text-Back', 'Estimate', 'Paid'] as const;
 
 export function BentoSpotlightGrid() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const isInView = useInView(sectionRef, { amount: 0.08 });
+  const prefersReduced = useReducedMotion();
+
   const [activeTrade, setActiveTrade] = useState(0);
   const [reviewCount, setReviewCount] = useState(48);
   const [showPop, setShowPop] = useState(false);
   const [quoteStep, setQuoteStep] = useState<0 | 1 | 2>(0);
   const [avgJobValue, setAvgJobValue] = useState(420);
 
-  // 8 rescued jobs per month * avgJobValue
+  // 8 rescued jobs per month * avgJobValue driven directly by motion spring + transform
   const targetMonthlyRevenue = avgJobValue * 8;
   const springRevenue = useSpring(targetMonthlyRevenue, {
-    stiffness: 120,
-    damping: 20,
+    stiffness: 115,
+    damping: 22,
+    mass: 0.75,
   });
-  const [displayRevenue, setDisplayRevenue] = useState(targetMonthlyRevenue);
+  const formattedRevenue = useTransform(springRevenue, (latest) =>
+    `$${Math.round(latest).toLocaleString('en-CA')}`
+  );
 
   useEffect(() => {
     springRevenue.set(targetMonthlyRevenue);
   }, [targetMonthlyRevenue, springRevenue]);
 
-  useEffect(() => {
-    return springRevenue.on('change', (v) => {
-      setDisplayRevenue(Math.round(v));
-    });
-  }, [springRevenue]);
-
   const trade = TRADES[activeTrade];
+  const pauseSignal = !isInView || Boolean(prefersReduced);
 
   return (
     <section
+      ref={sectionRef}
       id="built-for-trades"
       className="py-24 px-4 sm:px-6 max-w-6xl mx-auto"
     >
@@ -142,7 +157,7 @@ export function BentoSpotlightGrid() {
         <SpotlightCard className="md:col-span-4 p-6">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
             <div>
-              <p className="text-xs font-mono-num uppercase tracking-wider text-violet-300">
+              <p className="text-xs font-mono-num uppercase tracking-wider text-sky-300">
                 Trade-Native Presets
               </p>
               <h3 className="font-display text-xl font-semibold text-slate-50 mt-1">
@@ -165,7 +180,7 @@ export function BentoSpotlightGrid() {
                     {active && (
                       <motion.span
                         layoutId="bento-trade-pill"
-                        className="absolute inset-0 rounded-full bg-violet-600/80 border border-violet-400/40"
+                        className="absolute inset-0 rounded-full bg-gradient-to-b from-blue-500 to-blue-600 border border-sky-400/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_4px_14px_-4px_rgba(37,99,235,0.6)]"
                         transition={{ type: 'spring', stiffness: 380, damping: 30 }}
                       />
                     )}
@@ -178,7 +193,7 @@ export function BentoSpotlightGrid() {
           </div>
 
           <div className="rounded-xl bg-[#07080D]/80 border border-white/10 p-4">
-            <div className="flex items-center justify-between text-xs text-slate-400 mb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 mb-3">
               <span className="text-emerald-400 font-medium">
                 {trade.requestLabel}
               </span>
@@ -235,7 +250,7 @@ export function BentoSpotlightGrid() {
                 setShowPop(true);
                 window.setTimeout(() => setShowPop(false), 1100);
               }}
-              className="px-3 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-medium transition-colors cursor-pointer"
+              className="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium transition-colors cursor-pointer"
             >
               Send Review Ask
             </button>
@@ -255,7 +270,7 @@ export function BentoSpotlightGrid() {
         {/* Card 3 (2 cols): Zero Homework Setup */}
         <SpotlightCard className="md:col-span-2 p-6 flex flex-col justify-between">
           <div>
-            <p className="text-xs font-mono-num uppercase tracking-wider text-violet-300">
+            <p className="text-xs font-mono-num uppercase tracking-wider text-sky-300">
               Zero Homework
             </p>
             <h3 className="font-display text-xl font-semibold text-slate-50 mt-1">
@@ -283,7 +298,7 @@ export function BentoSpotlightGrid() {
           </div>
         </SpotlightCard>
 
-        {/* Card 4 (Wide - 4 cols): 15-Second Quote-to-Cash */}
+        {/* Card 4 (Wide - 4 cols): 15-Second Quote-to-Cash with Animated Signal Flow */}
         <SpotlightCard className="md:col-span-4 p-6 flex flex-col justify-between">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
@@ -302,8 +317,100 @@ export function BentoSpotlightGrid() {
             </span>
           </div>
 
-          <div className="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 rounded-xl bg-[#07080D]/80 border border-white/10 p-4">
-            <div className="flex items-center gap-2">
+          {/* Animated Horizontal Signal Flow Track */}
+          <div className="mt-5 px-0.5 sm:px-1">
+            {/* Mobile (< sm): 4-column node rail with continuous glowing pulse behind dots */}
+            <div className="sm:hidden relative">
+              <div
+                aria-hidden="true"
+                className="absolute left-[12.5%] right-[12.5%] top-[5px] h-[2px] rounded-full bg-white/[0.08] overflow-hidden"
+              >
+                <span
+                  className={`mkt-signal-pulse absolute inset-y-0 left-0 w-1/3 rounded-full ${
+                    pauseSignal ? 'mkt-paused' : ''
+                  }`}
+                  style={{
+                    background:
+                      'linear-gradient(90deg, transparent, #38BDF8, #10B981, transparent)',
+                  }}
+                />
+              </div>
+              <div className="relative z-10 grid grid-cols-4 gap-1">
+                {SIGNAL_STAGES.map((stage, idx) => {
+                  const isLast = idx === SIGNAL_STAGES.length - 1;
+                  const dotColor = isLast
+                    ? 'bg-emerald-400 shadow-[0_0_10px_rgba(16,185,129,0.75)]'
+                    : idx === 0
+                    ? 'bg-red-400/95'
+                    : 'bg-sky-400/95';
+                  return (
+                    <div
+                      key={stage}
+                      className="flex flex-col items-center gap-1.5 text-center"
+                    >
+                      <span
+                        className={`w-3 h-3 rounded-full border-2 border-[#11131D] ${dotColor}`}
+                      />
+                      <span
+                        className={`text-[10px] font-mono-num leading-tight ${
+                          isLast
+                            ? 'text-emerald-300 font-semibold'
+                            : 'text-slate-300'
+                        }`}
+                      >
+                        {stage}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Desktop / Tablet (sm+): inline dot + label + animated connector tracks */}
+            <div className="hidden sm:flex items-center justify-between gap-1">
+              {SIGNAL_STAGES.map((stage, idx) => {
+                const isLast = idx === SIGNAL_STAGES.length - 1;
+                const dotColor = isLast
+                  ? 'bg-emerald-400 shadow-[0_0_10px_rgba(16,185,129,0.75)]'
+                  : idx === 0
+                  ? 'bg-red-400/90'
+                  : 'bg-sky-400/90';
+                return (
+                  <React.Fragment key={stage}>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className={`w-1.5 h-1.5 rounded-full ${dotColor}`} />
+                      <span
+                        className={`text-[11px] font-mono-num whitespace-nowrap ${
+                          isLast ? 'text-emerald-300 font-semibold' : 'text-slate-300'
+                        }`}
+                      >
+                        {stage}
+                      </span>
+                    </div>
+                    {!isLast && (
+                      <div className="relative h-[2px] flex-1 mx-2 rounded-full bg-white/[0.08] overflow-hidden min-w-[18px]">
+                        <span
+                          className={`mkt-signal-pulse absolute inset-y-0 left-0 w-1/2 rounded-full ${
+                            pauseSignal ? 'mkt-paused' : ''
+                          }`}
+                          style={{
+                            animationDelay: `${idx * 0.45}s`,
+                            background:
+                              idx === SIGNAL_STAGES.length - 2
+                                ? 'linear-gradient(90deg, transparent, #38BDF8, #10B981, transparent)'
+                                : 'linear-gradient(90deg, transparent, #38BDF8, #93C5FD, transparent)',
+                          }}
+                        />
+                      </div>
+                    )}
+                  </React.Fragment>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="mt-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 rounded-xl bg-[#07080D]/80 border border-white/10 p-4">
+            <div className="flex flex-wrap items-center gap-2">
               {QUOTE_STEPS.map((label, idx) => {
                 const active = quoteStep === idx;
                 return (
@@ -323,7 +430,7 @@ export function BentoSpotlightGrid() {
                             ? 'bg-emerald-500/25 border-emerald-400/50'
                             : idx === 1
                             ? 'bg-amber-500/25 border-amber-400/50'
-                            : 'bg-violet-600/70 border-violet-400/50'
+                            : 'bg-blue-600/80 border-sky-400/50'
                         }`}
                         transition={{ type: 'spring', stiffness: 380, damping: 28 }}
                       />
@@ -343,14 +450,14 @@ export function BentoSpotlightGrid() {
               {quoteStep === 1 && 'Customer signed · Waiting on $150 deposit'}
               {quoteStep === 2 && (
                 <span className="text-emerald-400 font-semibold">
-                  +$890 Booked & Deposit Cleared
+                  +$890 Booked &amp; Deposit Cleared
                 </span>
               )}
             </div>
           </div>
         </SpotlightCard>
 
-        {/* Card 5 (Full Width - 6 cols): Live Revenue Recovered Odometer */}
+        {/* Card 5 (Full Width - 6 cols): Spring-Physics Revenue Recovered Odometer */}
         <SpotlightCard className="md:col-span-6 p-6 sm:p-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
             <div className="lg:col-span-7">
@@ -364,7 +471,7 @@ export function BentoSpotlightGrid() {
               <div className="mt-5">
                 <div className="flex items-center justify-between text-xs text-slate-300 mb-2">
                   <span>Your average job value</span>
-                  <span className="font-mono-num text-base font-semibold text-violet-300">
+                  <span className="font-mono-num text-base font-semibold text-sky-300 tabular-nums">
                     ${avgJobValue}
                   </span>
                 </div>
@@ -376,13 +483,20 @@ export function BentoSpotlightGrid() {
                   value={avgJobValue}
                   onChange={(e) => setAvgJobValue(Number(e.target.value))}
                   aria-label="Average job value"
-                  className="w-full accent-violet-500 cursor-pointer"
+                  className="w-full accent-sky-400 cursor-pointer"
                 />
                 <div className="flex justify-between font-mono-num text-[11px] text-slate-500 mt-1">
                   <span>$150</span>
                   <span>$800</span>
                   <span>$1,500</span>
                 </div>
+                <p className="mt-3 text-xs text-slate-300 bg-white/[0.03] border border-white/[0.08] rounded-xl px-3.5 py-2.5 leading-relaxed">
+                  Example: Just 2 rescued $250 jobs a month ={' '}
+                  <span className="font-mono-num font-semibold text-emerald-400">$500</span>{' '}
+                  in recovered revenue — more than double the{' '}
+                  <span className="font-mono-num font-semibold text-slate-100">$199/mo</span>{' '}
+                  plan.
+                </p>
               </div>
             </div>
 
@@ -390,9 +504,9 @@ export function BentoSpotlightGrid() {
               <p className="text-xs font-mono-num uppercase tracking-wider text-slate-400">
                 Estimated Monthly Gained Revenue
               </p>
-              <p className="font-mono-num text-4xl sm:text-5xl font-bold text-emerald-400 mt-2">
-                ${displayRevenue.toLocaleString()}
-              </p>
+              <motion.p className="font-mono-num tabular-nums text-4xl sm:text-5xl font-bold text-emerald-400 mt-2">
+                {formattedRevenue}
+              </motion.p>
               <p className="text-xs text-slate-400 mt-2">
                 Just <span className="text-slate-200 font-medium">1 rescued job</span> pays for Pocket Desk for the month.
               </p>

@@ -1,29 +1,19 @@
-import React, { Suspense } from 'react';
-import { WorkspaceShell } from '@/components/workspace/WorkspaceShell';
+'use client';
 
-async function ResolvedClientApp({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
-  const { slug } = await params;
-  return <WorkspaceShell tenantSlug={slug} />;
-}
+import React from 'react';
+import { CommandCenter } from '@/components/workspace/CommandCenter';
+import { useWorkspaceRoute } from '@/components/workspace/WorkspaceRouteContext';
 
-export default function ClientAppPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
+export default function ClientAppHomePage() {
+  const { tenant, navigateView, openNewRequestDrawer, openDrawer } =
+    useWorkspaceRoute();
+
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen bg-[#07080D] flex items-center justify-center">
-          <div className="w-8 h-8 rounded-full border-2 border-violet-500 border-t-transparent animate-spin" />
-        </div>
-      }
-    >
-      <ResolvedClientApp params={params} />
-    </Suspense>
+    <CommandCenter
+      tenant={tenant}
+      onNavigate={navigateView}
+      onNewRequest={openNewRequestDrawer}
+      onOpenNewSubAccountDrawer={() => openDrawer('new_account')}
+    />
   );
 }
