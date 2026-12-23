@@ -1,0 +1,240 @@
+/* Scoped strictly to public marketing landing page (.marketing-shell).
+   Zero leakage into /hq, /app, /portal, /setup, or /book routes. */
+
+@property --mkt-conic-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.marketing-shell {
+  --mkt-obsidian: #06070a;
+  --mkt-elevated: rgba(14, 17, 23, 0.72);
+  --mkt-hairline: rgba(255, 255, 255, 0.08);
+  --mkt-border-hover: rgba(56, 189, 248, 0.35);
+  --mkt-accent-grad: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%);
+  --mkt-emerald: #10b981;
+  --mkt-light-canvas: #f8fafc;
+  --mkt-light-ink: #0f172a;
+
+  background-color: var(--mkt-obsidian);
+  color: #f8fafc;
+  overflow-x: clip;
+  position: relative;
+}
+
+.marketing-shell .mkt-display {
+  font-family: var(--font-display, "Plus Jakarta Sans", sans-serif);
+  letter-spacing: -0.03em;
+}
+
+.marketing-shell .mkt-mono {
+  font-family: var(--font-mono, "JetBrains Mono", monospace);
+  font-variant-numeric: tabular-nums;
+}
+
+.marketing-shell .mkt-glass-surface {
+  background: var(--mkt-elevated);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--mkt-hairline);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.06),
+    0 20px 50px -24px rgba(0, 0, 0, 0.75);
+}
+
+.marketing-shell .mkt-cta-gradient {
+  background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.3),
+    0 10px 30px -8px rgba(37, 99, 235, 0.6);
+}
+
+.marketing-shell .mkt-cta-gradient:hover {
+  filter: brightness(1.07);
+}
+
+.marketing-shell .mkt-canvas-grid {
+  background-image:
+    radial-gradient(circle at center, rgba(148, 163, 184, 0.14) 1px, transparent 1px),
+    linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+  background-size: 28px 28px, 112px 112px, 112px 112px;
+}
+
+.marketing-shell .mkt-canvas-grain {
+  opacity: 0.022;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@keyframes mkt-rotate-conic {
+  to {
+    --mkt-conic-angle: 360deg;
+  }
+}
+
+/* Flagship animated perimeter beam on featured cards & subtle nav pill CTA */
+.marketing-shell .mkt-conic-beam {
+  position: relative;
+}
+
+.marketing-shell .mkt-conic-beam::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  z-index: 2;
+  background: conic-gradient(
+    from var(--mkt-conic-angle),
+    transparent 0deg 250deg,
+    rgba(56, 189, 248, 0.9) 295deg,
+    rgba(37, 99, 235, 0.95) 325deg,
+    rgba(16, 185, 129, 0.75) 348deg,
+    transparent 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: mkt-rotate-conic 5.5s linear infinite;
+}
+
+.marketing-shell .mkt-conic-beam-soft::before {
+  animation-duration: 7.5s;
+  opacity: 0.72;
+}
+
+/* Cursor spotlight 1px border halo — fine pointer only */
+.marketing-shell .mkt-spotlight-card {
+  position: relative;
+  --spot-x: 50%;
+  --spot-y: 50%;
+  --spot-opacity: 0;
+  transition: border-color 220ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .marketing-shell .mkt-spotlight-card::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1px;
+    pointer-events: none;
+    z-index: 1;
+    opacity: var(--spot-opacity);
+    transition: opacity 220ms ease;
+    background: radial-gradient(
+      340px circle at var(--spot-x) var(--spot-y),
+      rgba(56, 189, 248, 0.65),
+      rgba(37, 99, 235, 0.25) 45%,
+      transparent 75%
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+  }
+
+  .marketing-shell .mkt-spotlight-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 0;
+    opacity: var(--spot-opacity);
+    transition: opacity 260ms ease;
+    background: radial-gradient(
+      420px circle at var(--spot-x) var(--spot-y),
+      rgba(56, 189, 248, 0.08),
+      transparent 70%
+    );
+  }
+}
+
+/* Vision AI laser sweep micro-animation */
+@keyframes mkt-laser-sweep {
+  0%,
+  100% {
+    transform: translateY(8%);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translateY(92%);
+    opacity: 0.95;
+  }
+}
+
+.marketing-shell .mkt-vision-scan {
+  animation: mkt-laser-sweep 2.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+@keyframes mkt-beam-dash {
+  from {
+    stroke-dashoffset: 48;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.marketing-shell .mkt-svg-dash {
+  animation: mkt-beam-dash 1.8s linear infinite;
+}
+
+/* Precision calculator range sliders */
+.marketing-shell input[type="range"].mkt-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.1);
+  outline: none;
+  cursor: pointer;
+}
+
+.marketing-shell input[type="range"].mkt-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
+  border: 2px solid #06070a;
+  box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2), 0 4px 14px rgba(16, 185, 129, 0.45);
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.marketing-shell input[type="range"].mkt-range::-webkit-slider-thumb:hover {
+  transform: scale(1.08);
+  box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.26), 0 6px 18px rgba(16, 185, 129, 0.55);
+}
+
+.marketing-shell input[type="range"].mkt-range::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
+  border: 2px solid #06070a;
+  box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marketing-shell .mkt-conic-beam::before,
+  .marketing-shell .mkt-vision-scan,
+  .marketing-shell .mkt-svg-dash {
+    animation: none !important;
+  }
+
+  .marketing-shell .mkt-spotlight-card::before,
+  .marketing-shell .mkt-spotlight-card::after {
+    display: none !important;
+  }
+}
