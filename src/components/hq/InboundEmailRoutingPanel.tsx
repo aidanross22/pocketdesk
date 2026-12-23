@@ -23,6 +23,7 @@ import {
   buildAppUrl,
   SITE_DOMAIN,
 } from '@/lib/domains';
+import { connectGoogleWorkspaceWithPopup } from '@/lib/firebase';
 import {
   InboundEmailDepartment,
   InboundEmailRoute,
@@ -202,28 +203,74 @@ export function InboundEmailRoutingPanel({
 
     setSyncing(true);
     try {
-      const res = await fetch('/api/integrations/gmail/sync-inbox', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          tenantId,
-          addresses: activeAddresses,
-          maxResults: 20,
-        }),
-      });
-      const json = (await res.json()) as {
-        ok?: boolean;
-        error?: string;
-        emails?: {
-          externalMessageId: string;
-          toAddress: string;
-          fromEmail: string;
-          fromName?: string;
-          subject: string;
-          body: string;
-          timestamp: string;
-        }[];
+      const doSync = async () => {
+        const r = await fetch('/api/integrations/gmail/sync-inbox', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            tenantId,
+            addresses: activeAddresses,
+            maxResults: 20,
+          }),
+        });
+        const j = (await r.json()) as {
+          ok?: boolean;
+          error?: string;
+          emails?: {
+            externalMessageId: string;
+            toAddress: string;
+            fromEmail: string;
+            fromName?: string;
+            subject: string;
+            body: string;
+            timestamp: string;
+          }[];
+        };
+        return { r, j };
       };
+
+      let { r: res, j: json } = await doSync();
+
+      if (res.status === 401) {
+        const auth = await connectGoogleWorkspaceWithPopup('gmail');
+        if (!auth.ok) {
+          pushToast({
+            tone: 'warning',
+            title: 'Gmail OAuth Required for Auto-Sync',
+            description: auth.message,
+          });
+          return;
+        }
+        const sessionRes = await fetch('/api/integrations/google/session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            tenantId,
+            accessToken: auth.accessToken,
+            email: auth.email,
+          }),
+        });
+        const sessionJson = (await sessionRes.json().catch(() => null)) as {
+          ok?: boolean;
+          email?: string;
+          error?: string;
+        } | null;
+        if (!sessionRes.ok || !sessionJson?.ok) {
+          pushToast({
+            tone: 'warning',
+            title: 'Unable to Verify Google Session',
+            description:
+              sessionJson?.error || 'Please try authorizing your Google account again.',
+          });
+          return;
+        }
+        dataService.connectGoogleWorkspace(tenantId, {
+          email: sessionJson.email || auth.email,
+          mode: 'oauth',
+          scope: 'gmail',
+        });
+        ({ r: res, j: json } = await doSync());
+      }
 
       if (!res.ok || !json.ok) {
         pushToast({
