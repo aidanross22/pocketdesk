@@ -110,18 +110,18 @@ export function BrowserPreviewStage({
       : '100%';
 
   return (
-    <div className="flex-1 min-w-0 rounded-2xl bg-[#0B0D15] border border-white/10 overflow-hidden flex flex-col xl:max-h-[820px]">
-      {/* Browser Chrome Top Bar */}
-      <div className="bg-[#11131D] border-b border-white/10 px-3.5 py-2.5 flex items-center justify-between gap-3 shrink-0">
+    <div className="flex-1 min-w-0 rounded-2xl bg-[#090B10] border border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] overflow-hidden flex flex-col xl:max-h-[820px]">
+      {/* Hardware Browser Chrome Top Bar */}
+      <div className="bg-[#0E1117] border-b border-white/[0.06] px-3.5 py-2.5 flex items-center justify-between gap-3 shrink-0">
         {/* Traffic Lights */}
         <div className="flex items-center gap-1.5 shrink-0">
-          <span className="w-2.5 h-2.5 rounded-full bg-rose-500/75" />
-          <span className="w-2.5 h-2.5 rounded-full bg-amber-400/75" />
-          <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/75" />
+          <span className="w-2.5 h-2.5 rounded-full bg-white/[0.14]" />
+          <span className="w-2.5 h-2.5 rounded-full bg-white/[0.14]" />
+          <span className="w-2.5 h-2.5 rounded-full bg-white/[0.14]" />
         </div>
 
         {/* Address Bar */}
-        <div className="flex-1 max-w-lg mx-auto rounded-lg bg-[#07080D] border border-white/10 px-3 py-1 flex items-center justify-between gap-2 min-w-0">
+        <div className="flex-1 max-w-lg mx-auto rounded-lg bg-[#06070A] border border-white/[0.08] px-3 py-1 flex items-center justify-between gap-2 min-w-0">
           <div className="flex items-center gap-1.5 min-w-0">
             <Lock className="w-3 h-3 text-emerald-400 shrink-0" />
             <span className="font-mono-num text-[11px] text-slate-300 truncate">
@@ -132,8 +132,8 @@ export function BrowserPreviewStage({
             <span
               className={`text-[9px] font-mono-num uppercase px-1.5 py-0.5 rounded ${
                 savedPage?.published
-                  ? 'bg-emerald-500/15 text-emerald-300'
-                  : 'bg-amber-500/15 text-amber-300'
+                  ? 'bg-emerald-500/12 text-emerald-400'
+                  : 'bg-amber-500/12 text-amber-300'
               }`}
             >
               {savedPage?.published ? 'Live' : 'Draft'}
@@ -189,31 +189,31 @@ export function BrowserPreviewStage({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.16 }}
-            className="bg-[#0D101B]/95 border-b border-cyan-400/20 px-3 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0"
+            className="bg-[#090B10]/95 border-b border-sky-400/20 px-3 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0"
           >
             <div className="flex items-center gap-2 min-w-0">
-              <span className="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.8)] shrink-0" />
-              <span className="text-[11px] font-semibold text-cyan-200 truncate">
+              <span className="w-2 h-2 rounded-full bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.8)] shrink-0" />
+              <span className="text-[11px] font-semibold text-sky-300 truncate">
                 Selected: {selectedSection.title}
               </span>
               {abVariantActive && (
-                <span className="text-[10px] font-mono-num uppercase px-1.5 py-0.5 rounded bg-violet-500/20 border border-violet-400/40 text-violet-200">
+                <span className="text-[10px] font-mono-num uppercase px-1.5 py-0.5 rounded bg-sky-500/15 border border-sky-400/35 text-sky-300">
                   A/B Variant {abVariantActive}
                 </span>
               )}
             </div>
 
-            <div className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-[#161927] border border-white/15 p-1 shadow-lg">
+            <div className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-[#161B22] border border-white/[0.1] p-1">
               <button
                 type="button"
                 disabled={rewritingSelected}
                 onClick={() => onQuickAiRewrite(selectedSection)}
-                className="px-2.5 py-1 rounded-lg hover:bg-violet-600/30 text-[11px] font-medium text-slate-100 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 transition-colors"
+                className="px-2.5 py-1 rounded-lg hover:bg-sky-500/20 text-[11px] font-medium text-slate-100 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60 transition-colors"
               >
                 {rewritingSelected ? (
-                  <Loader2 className="w-3 h-3 text-cyan-300 animate-spin" />
+                  <Loader2 className="w-3 h-3 text-sky-400 animate-spin" />
                 ) : (
-                  <Sparkles className="w-3 h-3 text-cyan-300" />
+                  <Sparkles className="w-3 h-3 text-sky-400" />
                 )}
                 AI Rewrite
               </button>
@@ -223,7 +223,7 @@ export function BrowserPreviewStage({
               <button
                 type="button"
                 onClick={() => onCycleLayout(selectedSection)}
-                className="px-2.5 py-1 rounded-lg hover:bg-white/10 text-[11px] font-medium text-slate-200 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                className="px-2.5 py-1 rounded-lg hover:bg-white/[0.08] text-[11px] font-medium text-slate-200 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
               >
                 <LayoutGrid className="w-3 h-3 text-slate-300" />
                 Layout
@@ -236,11 +236,11 @@ export function BrowserPreviewStage({
                 onClick={() => onToggleAbTest(selectedSection)}
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                   abVariantActive === 'B'
-                    ? 'bg-violet-600/30 text-violet-100'
-                    : 'hover:bg-white/10 text-slate-200'
+                    ? 'bg-sky-500/20 text-sky-200'
+                    : 'hover:bg-white/[0.08] text-slate-200'
                 }`}
               >
-                <FlaskConical className="w-3 h-3 text-violet-300" />
+                <FlaskConical className="w-3 h-3 text-sky-400" />
                 A/B Test
               </button>
 
@@ -249,9 +249,9 @@ export function BrowserPreviewStage({
               <button
                 type="button"
                 onClick={onCycleStyle}
-                className="px-2.5 py-1 rounded-lg hover:bg-white/10 text-[11px] font-medium text-slate-200 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                className="px-2.5 py-1 rounded-lg hover:bg-white/[0.08] text-[11px] font-medium text-slate-200 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
               >
-                <Palette className="w-3 h-3 text-emerald-300" />
+                <Palette className="w-3 h-3 text-emerald-400" />
                 Style
               </button>
 
@@ -260,7 +260,7 @@ export function BrowserPreviewStage({
               <button
                 type="button"
                 onClick={() => onEditSection(selectedSection.id)}
-                className="px-2 py-1 rounded-lg bg-violet-600/25 hover:bg-violet-600/40 text-[11px] font-semibold text-violet-100 inline-flex items-center gap-1 cursor-pointer transition-colors"
+                className="px-2 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-[11px] font-semibold text-sky-200 inline-flex items-center gap-1 cursor-pointer transition-colors"
               >
                 <Pencil className="w-3 h-3" />
                 Edit
@@ -273,15 +273,19 @@ export function BrowserPreviewStage({
       {/* Scrollable Live Preview Stage */}
       <div
         onClick={() => onSelectSection(null)}
-        className="flex-1 overflow-auto bg-[#06070C] p-3 sm:p-5 flex justify-center items-start"
+        className="flex-1 overflow-auto bg-[#06070A] p-3 sm:p-5 flex justify-center items-start"
       >
         {!savedPage && !generating ? (
-          <div className="max-w-lg w-full my-10 rounded-3xl bg-[#11131D]/95 border border-white/10 p-7 text-center space-y-5 shadow-2xl">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-violet-600/30 border border-cyan-400/35 flex items-center justify-center mx-auto">
-              <Sparkles className="w-6 h-6 text-cyan-300" />
+          <div className="relative overflow-hidden max-w-lg w-full my-10 os-panel p-7 text-center space-y-5">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 -top-14 h-36 bg-[radial-gradient(ellipse_at_center,rgba(56,189,248,0.14),transparent_70%)]"
+            />
+            <div className="relative w-14 h-14 rounded-2xl bg-[#161B22] border border-sky-400/30 flex items-center justify-center mx-auto">
+              <Sparkles className="w-6 h-6 text-sky-400" />
             </div>
-            <div className="space-y-2">
-              <h3 className="font-display text-xl font-bold text-white">
+            <div className="relative space-y-2">
+              <h3 className="font-display text-xl font-bold tracking-[-0.02em] text-white">
                 Build {tenant.name}&apos;s Service Website with AI
               </h3>
               <p className="text-xs text-slate-400 leading-relaxed">
@@ -293,13 +297,13 @@ export function BrowserPreviewStage({
               value={businessNotes}
               onChange={(e) => onChangeBusinessNotes(e.target.value)}
               placeholder={`Optional prompt (e.g. Same-day mobile service in ${tenant.city || 'your area'}, upfront pricing, 5-star guarantee)...`}
-              className="w-full rounded-xl bg-[#07080D] border border-white/15 p-3 text-xs text-slate-100 resize-none"
+              className="os-input relative w-full p-3 text-xs resize-none"
             />
-            <div className="flex flex-wrap justify-center gap-2.5">
+            <div className="relative flex flex-wrap justify-center gap-2.5">
               <button
                 type="button"
                 onClick={() => onGenerateWebsite(false)}
-                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-violet-600 hover:from-cyan-400 hover:to-violet-500 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
+                className="os-btn-primary px-5 py-2.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 Generate with AI
@@ -307,7 +311,7 @@ export function BrowserPreviewStage({
               <button
                 type="button"
                 onClick={() => onGenerateWebsite(true)}
-                className="px-5 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-xs font-semibold text-emerald-200 inline-flex items-center gap-1.5 cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-xs font-semibold text-emerald-300 inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Rocket className="w-3.5 h-3.5" />
                 Generate &amp; Publish Live
@@ -316,41 +320,47 @@ export function BrowserPreviewStage({
           </div>
         ) : generating ? (
           <div className="w-full max-w-3xl space-y-4 py-8">
-            <div className="h-44 rounded-3xl skeleton-shimmer border border-white/10" />
+            <div className="h-44 rounded-3xl skeleton-shimmer border border-white/[0.07]" />
             <div className="grid grid-cols-3 gap-4">
-              <div className="h-28 rounded-2xl skeleton-shimmer border border-white/10" />
-              <div className="h-28 rounded-2xl skeleton-shimmer border border-white/10" />
-              <div className="h-28 rounded-2xl skeleton-shimmer border border-white/10" />
+              <div className="h-28 rounded-2xl skeleton-shimmer border border-white/[0.07]" />
+              <div className="h-28 rounded-2xl skeleton-shimmer border border-white/[0.07]" />
+              <div className="h-28 rounded-2xl skeleton-shimmer border border-white/[0.07]" />
             </div>
-            <div className="h-64 rounded-3xl skeleton-shimmer border border-white/10" />
+            <div className="h-64 rounded-3xl skeleton-shimmer border border-white/[0.07]" />
           </div>
         ) : savedPage ? (
+          /* Hardware Device Bezel Frame */
           <div
             style={{ width: viewportWidth, maxWidth: '100%' }}
-            className={`rounded-2xl border overflow-hidden shadow-2xl transition-all duration-300 ${
+            className={`rounded-[24px] bg-[#0E1117] p-2 border transition-all duration-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_20px_50px_-20px_rgba(0,0,0,0.85)] ${
               selectedSection
-                ? 'border-cyan-400/35 shadow-[0_0_30px_rgba(6,182,212,0.08)]'
-                : 'border-white/15'
+                ? 'border-sky-400/40'
+                : 'border-white/[0.09]'
             }`}
           >
-            <PublicServiceWebsite
-              previewTenant={tenant}
-              previewPage={savedPage}
-              previewReviews={reviews}
-              previewMode
-              interactiveBuilder
-              compactViewport={previewDevice === 'mobile'}
-              activeStepId={activeStepId}
-              selectedSectionId={selectedSection?.id ?? null}
-              onSelectSection={(id) => onSelectSection(id)}
-              onEditSection={(id) => onEditSection(id)}
-              onMoveSection={onMoveSection}
-              onDuplicateSection={onDuplicateSection}
-              onDeleteSection={onDeleteSection}
-              onDropElementOnSection={onDropElementOnSection}
-              onDropNewSection={onDropNewSection}
-              onDeleteElement={onDeleteElement}
-            />
+            {previewDevice === 'mobile' && (
+              <div className="w-16 h-1 rounded-full bg-white/[0.12] mx-auto mb-2 mt-0.5" />
+            )}
+            <div className="rounded-[18px] overflow-hidden border border-white/[0.07]">
+              <PublicServiceWebsite
+                previewTenant={tenant}
+                previewPage={savedPage}
+                previewReviews={reviews}
+                previewMode
+                interactiveBuilder
+                compactViewport={previewDevice === 'mobile'}
+                activeStepId={activeStepId}
+                selectedSectionId={selectedSection?.id ?? null}
+                onSelectSection={(id) => onSelectSection(id)}
+                onEditSection={(id) => onEditSection(id)}
+                onMoveSection={onMoveSection}
+                onDuplicateSection={onDuplicateSection}
+                onDeleteSection={onDeleteSection}
+                onDropElementOnSection={onDropElementOnSection}
+                onDropNewSection={onDropNewSection}
+                onDeleteElement={onDeleteElement}
+              />
+            </div>
           </div>
         ) : null}
       </div>

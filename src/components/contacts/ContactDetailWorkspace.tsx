@@ -113,9 +113,9 @@ function statusPillClasses(status: string): string {
     return 'bg-amber-500/15 border-amber-500/35 text-amber-200';
   }
   if (s.includes('ai')) {
-    return 'bg-violet-500/15 border-violet-500/35 text-violet-200';
+    return 'bg-sky-500/12 border-sky-400/30 text-sky-300';
   }
-  return 'bg-sky-500/15 border-sky-400/35 text-sky-200';
+  return 'bg-sky-500/12 border-sky-400/30 text-sky-200';
 }
 
 export function ContactDetailWorkspace({
@@ -419,10 +419,10 @@ export function ContactDetailWorkspace({
         badge: m.channel || 'SMS',
         badgeClass:
           m.channel === 'Email'
-            ? 'bg-sky-500/15 border-sky-400/30 text-sky-200'
+            ? 'bg-sky-500/12 border-sky-400/30 text-sky-200'
             : m.sender === 'ai'
-            ? 'bg-violet-500/15 border-violet-400/30 text-violet-200'
-            : 'bg-white/10 border-white/15 text-slate-200',
+            ? 'bg-sky-500/15 border-sky-400/35 text-sky-300'
+            : 'bg-white/[0.06] border-white/10 text-slate-200',
       });
     });
 
@@ -464,7 +464,10 @@ export function ContactDetailWorkspace({
         detail: est.serviceName,
         timestamp: est.createdAt,
         badge: est.status === 'paid' ? 'Invoice' : 'Estimate',
-        badgeClass: 'bg-violet-500/15 border-violet-400/30 text-violet-200',
+        badgeClass:
+          est.status === 'paid'
+            ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
+            : 'bg-sky-500/12 border-sky-400/30 text-sky-200',
       });
     });
 
@@ -1919,7 +1922,7 @@ export function ContactDetailWorkspace({
                           <span
                             className={`font-semibold flex items-center gap-1.5 ${
                               msg.sender === 'ai'
-                                ? 'text-violet-300'
+                                ? 'text-sky-400'
                                 : 'text-sky-300'
                             }`}
                           >

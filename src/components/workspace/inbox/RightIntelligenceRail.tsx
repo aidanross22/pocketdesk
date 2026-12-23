@@ -271,15 +271,15 @@ export function RightIntelligenceRail({
   const enrolledIds = activeConv.enrolledWorkflowIds || [];
 
   return (
-    <aside className="w-full lg:w-[320px] border-t lg:border-t-0 lg:border-l border-white/[0.08] bg-[#090B11]/95 flex flex-col shrink-0 overflow-hidden">
+    <aside className="w-full lg:w-[320px] border-t lg:border-t-0 lg:border-l border-white/[0.06] bg-[#090B10] flex flex-col shrink-0 overflow-hidden">
       {/* Header + Tabs */}
-      <div className="px-4 pt-3.5 border-b border-white/[0.08] bg-[#0B0E17]/80">
+      <div className="px-4 pt-3.5 border-b border-white/[0.06] bg-[#090B10]">
         <div className="flex items-center justify-between mb-2.5">
-          <span className="font-display text-xs font-bold uppercase tracking-wider text-zinc-200 inline-flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-sky-300" />
+          <span className="font-display text-xs font-semibold uppercase tracking-wider text-slate-200 inline-flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-[#38BDF8]" />
             {isHQ ? 'Prospect Intel' : 'Customer Intel'}
           </span>
-          <span className="text-[10px] font-mono-num text-zinc-500">
+          <span className="text-[10px] font-mono-num text-slate-500">
             #{activeConv.id.slice(-6)}
           </span>
         </div>
@@ -292,15 +292,15 @@ export function RightIntelligenceRail({
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
                 className={`relative pb-2 text-[11px] font-semibold transition-colors cursor-pointer ${
-                  active ? 'text-white' : 'text-zinc-400 hover:text-zinc-200'
+                  active ? 'text-white' : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
                 {tab.label}
                 {active && (
                   <motion.span
                     layoutId="pd-inbox-rail-tab"
-                    transition={{ type: 'spring', stiffness: 480, damping: 34 }}
-                    className="absolute left-1 right-1 bottom-0 h-0.5 rounded-full bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.85)]"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute left-1 right-1 bottom-0 h-[2px] rounded-full bg-[#38BDF8] shadow-[0_0_8px_rgba(56,189,248,0.85)]"
                   />
                 )}
               </button>
@@ -313,42 +313,68 @@ export function RightIntelligenceRail({
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
         {activeTab === 'overview' && (
           <>
-            {/* 2x2 KPI Grid */}
-            <div className="grid grid-cols-2 gap-2.5">
-              <div className="rounded-xl bg-[#11131D]/90 border border-white/[0.07] p-2.5 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)]">
-                <p className="pd-eyebrow !text-[10px]">Unread</p>
-                <p className="font-mono-num text-base font-bold text-slate-100 mt-0.5 tabular-nums">
-                  {unreadTotal}
+            {/* Est. Value + Live AI Auto-Pilot Card (breathing cyan glow when ON) */}
+            <div
+              className={`rounded-xl bg-[#0E1117] border border-white/[0.07] p-3 flex items-center justify-between gap-3 transition-all ${
+                activeConv.aiAutopilot ? 'hq-ai-breathing' : ''
+              }`}
+            >
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-slate-100 flex items-center gap-1.5">
+                  <Bot className="w-3.5 h-3.5 text-[#38BDF8]" />
+                  AI Auto-Pilot
+                </p>
+                <p className="font-mono-num text-[10px] text-slate-400 mt-0.5">
+                  {activeConv.aiAutopilot ? 'AI ACTIVE · AUTO-REPLY' : 'PAUSED · MANUAL'}
                 </p>
               </div>
-              <div className="rounded-xl bg-[#11131D]/90 border border-white/[0.07] p-2.5 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)]">
+              <ToggleSwitch
+                checked={activeConv.aiAutopilot}
+                accent="sky"
+                label="Toggle thread AI Auto-Pilot"
+                onChange={(next) => {
+                  dataService.updateConversation(tenant.id, activeConv.id, {
+                    aiAutopilot: next,
+                  });
+                  pushToast({
+                    title: next ? 'AI Auto-Pilot enabled' : 'AI Auto-Pilot paused',
+                  });
+                }}
+              />
+            </div>
+
+            {/* 2x2 Matte KPI Grid */}
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="rounded-xl bg-[#0E1117] border border-white/[0.07] p-2.5">
                 <p className="pd-eyebrow !text-[10px]">Est. Value</p>
                 <p className="font-mono-num text-base font-bold text-emerald-400 mt-0.5 tabular-nums">
                   ${activeConv.estimatedValue.toLocaleString()}
                 </p>
               </div>
-              <div className="rounded-xl bg-[#11131D]/90 border border-white/[0.07] p-2.5 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)]">
-                <p className="pd-eyebrow !text-[10px]">AI Auto-Pilot</p>
-                <p
-                  className={`font-mono-num text-sm font-bold mt-0.5 ${
-                    activeConv.aiAutopilot ? 'text-violet-300' : 'text-zinc-400'
-                  }`}
-                >
-                  {activeConv.aiAutopilot ? 'ACTIVE' : 'PAUSED'}
-                </p>
-              </div>
-              <div className="rounded-xl bg-[#11131D]/90 border border-white/[0.07] p-2.5 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)]">
+              <div className="rounded-xl bg-[#0E1117] border border-white/[0.07] p-2.5">
                 <p className="pd-eyebrow !text-[10px]">Messages</p>
                 <p className="font-mono-num text-base font-bold text-slate-100 mt-0.5 tabular-nums">
                   {messages.length}
                 </p>
               </div>
+              <div className="rounded-xl bg-[#0E1117] border border-white/[0.07] p-2.5">
+                <p className="pd-eyebrow !text-[10px]">Unread</p>
+                <p className="font-mono-num text-base font-bold text-slate-100 mt-0.5 tabular-nums">
+                  {unreadTotal}
+                </p>
+              </div>
+              <div className="rounded-xl bg-[#0E1117] border border-white/[0.07] p-2.5">
+                <p className="pd-eyebrow !text-[10px]">Channel</p>
+                <p className="font-mono-num text-xs font-semibold text-sky-300 mt-1 uppercase">
+                  {activeConv.channel}
+                </p>
+              </div>
             </div>
 
             {/* Assignment & Status */}
-            <div className="space-y-2.5 pt-2 border-t border-white/[0.07]">
-              <p className="text-[11px] font-semibold text-amber-300/90 inline-flex items-center gap-1.5">
-                <UserCheck className="w-3.5 h-3.5" />
+            <div className="space-y-2.5 pt-2 border-t border-white/[0.06]">
+              <p className="text-[11px] font-semibold text-slate-300 inline-flex items-center gap-1.5">
+                <UserCheck className="w-3.5 h-3.5 text-[#38BDF8]" />
                 Assignment &amp; Status
               </p>
 
@@ -838,20 +864,24 @@ export function RightIntelligenceRail({
         {activeTab === 'ai' && (
           <div className="space-y-4">
             {/* Auto-Pilot & Agent */}
-            <div className="rounded-xl bg-[#11131D]/90 border border-white/[0.07] p-3.5 space-y-3">
+            <div
+              className={`rounded-xl bg-[#0E1117] border border-white/[0.07] p-3.5 space-y-3 transition-all ${
+                activeConv.aiAutopilot ? 'hq-ai-breathing' : ''
+              }`}
+            >
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <p className="text-xs font-semibold text-zinc-100 flex items-center gap-1.5">
-                    <Bot className="w-3.5 h-3.5 text-violet-300" />
+                  <p className="text-xs font-semibold text-slate-100 flex items-center gap-1.5">
+                    <Bot className="w-3.5 h-3.5 text-[#38BDF8]" />
                     AI Auto-Pilot
                   </p>
-                  <p className="text-[10.5px] text-zinc-400">
+                  <p className="text-[10.5px] text-slate-400">
                     Auto-reply &amp; qualify new inbound messages
                   </p>
                 </div>
                 <ToggleSwitch
                   checked={activeConv.aiAutopilot}
-                  accent="emerald"
+                  accent="sky"
                   label="Toggle AI Auto-Pilot"
                   onChange={(next) => {
                     dataService.updateConversation(tenant.id, activeConv.id, {
@@ -968,9 +998,9 @@ export function RightIntelligenceRail({
                   type="button"
                   onClick={() => void handleExtractFacts()}
                   disabled={extractingFacts}
-                  className="px-2 py-1 rounded-lg bg-gradient-to-r from-sky-500/20 to-violet-500/25 hover:from-sky-500/30 hover:to-violet-500/35 border border-sky-400/30 text-[10px] font-medium text-sky-100 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                  className="px-2 py-1 rounded-lg bg-sky-500/12 hover:bg-sky-500/20 border border-sky-400/30 text-[10px] font-medium text-sky-200 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50 transition-colors"
                 >
-                  <Sparkles className="w-2.5 h-2.5 text-violet-300" />
+                  <Sparkles className="w-2.5 h-2.5 text-sky-400" />
                   {extractingFacts ? 'Scanning...' : 'Extract'}
                 </button>
               </div>

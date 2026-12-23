@@ -18,6 +18,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { PocketDeskLogo } from '@/components/ui/PocketDeskLogo';
+import { ToggleSwitch } from '@/components/ui';
 import { usePocketDesk } from '@/components/providers/PocketDeskProvider';
 import { isFounderUser } from '@/config/access';
 import { dataService } from '@/services/dataService';
@@ -82,21 +83,21 @@ export function AgencySetupWizard() {
 
   if (!hydrated || !cloudHydrated) {
     return (
-      <div className="min-h-screen bg-[#07080D] flex items-center justify-center">
-        <div className="w-8 h-8 rounded-full border-2 border-violet-500 border-t-transparent animate-spin" />
+      <div className="min-h-screen bg-[#06070A] flex items-center justify-center">
+        <div className="w-8 h-8 rounded-full border-2 border-sky-400 border-t-transparent animate-spin" />
       </div>
     );
   }
 
   if (authUser && !isFounder) {
     return (
-      <div className="min-h-screen bg-[#07080D] text-[#F8FAFC] flex items-center justify-center p-4 dot-grid-bg">
-        <div className="w-full max-w-md rounded-3xl bg-[#11131D]/95 backdrop-blur-xl border border-white/15 p-7 shadow-2xl space-y-5 text-center">
-          <div className="w-12 h-12 rounded-2xl bg-red-500/15 border border-red-500/30 flex items-center justify-center mx-auto">
-            <Lock className="w-6 h-6 text-red-300" />
+      <div className="min-h-screen bg-[#06070A] text-[#F8FAFC] flex items-center justify-center p-4 dot-grid-bg os-ambient-wash">
+        <div className="w-full max-w-md rounded-2xl hq-glass-popover p-7 space-y-5 text-center">
+          <div className="w-12 h-12 rounded-2xl bg-red-500/12 border border-red-500/30 flex items-center justify-center mx-auto">
+            <Lock className="w-6 h-6 text-red-400" />
           </div>
           <div>
-            <h1 className="font-display text-2xl font-bold text-slate-50">
+            <h1 className="font-display text-2xl font-bold tracking-[-0.02em] text-slate-50">
               Founder Setup Restricted
             </h1>
             <p className="text-xs text-slate-400 mt-2">
@@ -107,7 +108,7 @@ export function AgencySetupWizard() {
           <button
             type="button"
             onClick={() => signOutCloud()}
-            className="w-full rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 py-2.5 text-sm font-medium text-slate-200 flex items-center justify-center gap-2 cursor-pointer"
+            className="pd-btn-secondary w-full rounded-xl py-2.5 text-sm font-medium text-slate-200 flex items-center justify-center gap-2 cursor-pointer"
           >
             <LogOut className="w-4 h-4" />
             Switch Google Account
@@ -126,10 +127,10 @@ export function AgencySetupWizard() {
 
   if (isFounder && setupCompleted && !finishing) {
     return (
-      <div className="min-h-screen bg-[#07080D] text-[#F8FAFC] flex items-center justify-center p-4 dot-grid-bg">
-        <div className="w-full max-w-md rounded-3xl bg-[#11131D]/95 border border-white/15 p-7 text-center space-y-3">
+      <div className="min-h-screen bg-[#06070A] text-[#F8FAFC] flex items-center justify-center p-4 dot-grid-bg os-ambient-wash">
+        <div className="w-full max-w-md rounded-2xl hq-glass-popover p-7 text-center space-y-3">
           <CheckCircle2 className="w-10 h-10 text-emerald-400 mx-auto" />
-          <h1 className="font-display text-xl font-bold text-slate-50">
+          <h1 className="font-display text-xl font-bold tracking-[-0.02em] text-slate-50">
             Agency Setup Already Completed
           </h1>
           <p className="text-xs text-slate-400">
@@ -216,16 +217,16 @@ export function AgencySetupWizard() {
   ] as const;
 
   return (
-    <div className="min-h-screen bg-[#07080D] text-[#F8FAFC] flex items-center justify-center p-4 sm:p-8 dot-grid-bg">
-      <div className="w-full max-w-2xl rounded-3xl bg-[#11131D]/95 backdrop-blur-xl border border-white/15 p-6 sm:p-8 shadow-[0_25px_70px_-20px_rgba(124,58,237,0.45)] space-y-6">
+    <div className="min-h-screen bg-[#06070A] text-[#F8FAFC] flex items-center justify-center p-4 sm:p-8 dot-grid-bg os-ambient-wash">
+      <div className="w-full max-w-2xl rounded-2xl hq-glass-popover p-6 sm:p-8 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <PocketDeskLogo size={26} />
             <div>
-              <p className="text-[11px] font-mono-num uppercase tracking-wider text-violet-300">
+              <p className="text-[11px] font-mono-num uppercase tracking-wider text-sky-400">
                 First-Run Agency Setup
               </p>
-              <h1 className="font-display text-xl sm:text-2xl font-bold text-slate-50">
+              <h1 className="font-display text-xl sm:text-2xl font-bold tracking-[-0.02em] text-slate-50">
                 Initialize Pocket Desk HQ
               </h1>
             </div>
@@ -249,10 +250,10 @@ export function AgencySetupWizard() {
                 key={s.num}
                 className={`rounded-xl border px-3 py-2 text-xs transition-colors ${
                   active
-                    ? 'bg-violet-600/20 border-violet-400/50 text-violet-100'
+                    ? 'bg-sky-500/12 border-sky-400/35 text-sky-100'
                     : completed
                     ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200'
-                    : 'bg-white/[0.02] border-white/10 text-slate-500'
+                    : 'bg-[#090B10] border-white/[0.07] text-slate-500'
                 }`}
               >
                 <span className="font-mono-num text-[10px] block">
@@ -267,9 +268,9 @@ export function AgencySetupWizard() {
         {/* Step 1: Founder Google Auth */}
         {step === 1 && (
           <div className="space-y-4">
-            <div className="rounded-2xl bg-white/[0.03] border border-white/10 p-5 space-y-3">
+            <div className="os-panel p-5 space-y-3">
               <div className="flex items-center gap-2 text-sm font-semibold text-slate-100">
-                <ShieldCheck className="w-4 h-4 text-violet-400" />
+                <ShieldCheck className="w-4 h-4 text-sky-400" />
                 Connect Super-Admin Identity
               </div>
               <p className="text-xs text-slate-400 leading-relaxed">
@@ -294,7 +295,7 @@ export function AgencySetupWizard() {
                   <button
                     type="button"
                     onClick={() => signOutCloud()}
-                    className="text-xs text-slate-400 hover:text-slate-200 px-2.5 py-1 rounded-lg border border-white/10 cursor-pointer"
+                    className="pd-btn-secondary text-xs px-2.5 py-1 rounded-lg cursor-pointer"
                   >
                     Switch
                   </button>
@@ -303,7 +304,7 @@ export function AgencySetupWizard() {
                 <button
                   type="button"
                   onClick={() => signInCloud()}
-                  className="w-full rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold py-3 transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                  className="os-btn-primary w-full rounded-xl text-sm font-semibold py-3 flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <ShieldCheck className="w-4 h-4" />
                   Sign In with Founder Google Account
@@ -316,7 +317,7 @@ export function AgencySetupWizard() {
                 type="button"
                 disabled={!isFounder}
                 onClick={() => setStep(2)}
-                className="rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-semibold px-5 py-2.5 inline-flex items-center gap-2 cursor-pointer"
+                className="os-btn-primary rounded-xl disabled:opacity-40 disabled:cursor-not-allowed text-sm font-semibold px-5 py-2.5 inline-flex items-center gap-2 cursor-pointer"
               >
                 Continue
                 <ArrowRight className="w-4 h-4" />
@@ -339,7 +340,7 @@ export function AgencySetupWizard() {
                     value={agencyName}
                     onChange={(e) => setAgencyName(e.target.value)}
                     placeholder="Pocket Desk"
-                    className="w-full rounded-xl bg-[#07080D] border border-white/15 pl-9 pr-3 py-2 text-sm text-slate-100 focus:border-violet-500 focus:outline-none"
+                    className="os-input w-full rounded-xl pl-9 pr-3 py-2 text-sm"
                   />
                 </div>
               </div>
@@ -351,7 +352,7 @@ export function AgencySetupWizard() {
                   value={supportEmail}
                   onChange={(e) => setSupportEmail(e.target.value)}
                   placeholder={DEFAULT_SUPPORT_EMAIL}
-                  className="w-full rounded-xl bg-[#07080D] border border-white/15 px-3 py-2 text-sm text-slate-100 focus:border-violet-500 focus:outline-none"
+                  className="os-input w-full rounded-xl px-3 py-2 text-sm"
                 />
                 <p className="text-[10px] text-slate-500 mt-1">
                   Displayed on your site; alerts route to {authUser?.email || 'direct.aidanross@gmail.com'}.
@@ -367,7 +368,7 @@ export function AgencySetupWizard() {
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+1 (403) 555-0100"
-                    className="w-full rounded-xl bg-[#07080D] border border-white/15 pl-9 pr-3 py-2 text-sm text-slate-100 font-mono-num focus:border-violet-500 focus:outline-none"
+                    className="os-input w-full rounded-xl pl-9 pr-3 py-2 text-sm font-mono-num"
                   />
                 </div>
               </div>
@@ -379,7 +380,7 @@ export function AgencySetupWizard() {
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
                   placeholder="Calgary, AB"
-                  className="w-full rounded-xl bg-[#07080D] border border-white/15 px-3 py-2 text-sm text-slate-100 focus:border-violet-500 focus:outline-none"
+                  className="os-input w-full rounded-xl px-3 py-2 text-sm"
                 />
               </div>
               <div>
@@ -391,7 +392,7 @@ export function AgencySetupWizard() {
                   <input
                     value={agencyWebsite}
                     onChange={(e) => setAgencyWebsite(e.target.value)}
-                    className="w-full rounded-xl bg-[#07080D] border border-white/15 pl-9 pr-3 py-2 text-sm text-slate-100 focus:border-violet-500 focus:outline-none"
+                    className="os-input w-full rounded-xl pl-9 pr-3 py-2 text-sm"
                   />
                 </div>
               </div>
@@ -403,7 +404,7 @@ export function AgencySetupWizard() {
                   value={customDomain}
                   onChange={(e) => setCustomDomain(e.target.value)}
                   placeholder="app.yourdomain.com"
-                  className="w-full rounded-xl bg-[#07080D] border border-white/15 px-3 py-2 text-sm text-slate-100 focus:border-violet-500 focus:outline-none"
+                  className="os-input w-full rounded-xl px-3 py-2 text-sm"
                 />
               </div>
             </div>
@@ -412,14 +413,14 @@ export function AgencySetupWizard() {
               <button
                 type="button"
                 onClick={() => setStep(1)}
-                className="rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 px-4 py-2 text-sm text-slate-300 cursor-pointer"
+                className="pd-btn-secondary rounded-xl px-4 py-2 text-sm cursor-pointer"
               >
                 Back
               </button>
               <button
                 type="button"
                 onClick={() => setStep(3)}
-                className="rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold px-5 py-2.5 inline-flex items-center gap-2 cursor-pointer"
+                className="os-btn-primary rounded-xl text-sm font-semibold px-5 py-2.5 inline-flex items-center gap-2 cursor-pointer"
               >
                 Continue
                 <ArrowRight className="w-4 h-4" />
@@ -437,8 +438,8 @@ export function AgencySetupWizard() {
                 onClick={() => setTelephonyMode('google_voice_bridge')}
                 className={`rounded-2xl border p-4 text-left transition-colors cursor-pointer ${
                   telephonyMode === 'google_voice_bridge'
-                    ? 'bg-violet-600/15 border-violet-400/50'
-                    : 'bg-white/[0.02] border-white/10 hover:border-white/20'
+                    ? 'bg-sky-500/10 border-sky-400/40'
+                    : 'bg-[#090B10] border-white/[0.07] hover:border-white/[0.15]'
                 }`}
               >
                 <p className="text-sm font-semibold text-slate-100">
@@ -454,8 +455,8 @@ export function AgencySetupWizard() {
                 onClick={() => setTelephonyMode('automated_voip')}
                 className={`rounded-2xl border p-4 text-left transition-colors cursor-pointer ${
                   telephonyMode === 'automated_voip'
-                    ? 'bg-violet-600/15 border-violet-400/50'
-                    : 'bg-white/[0.02] border-white/10 hover:border-white/20'
+                    ? 'bg-sky-500/10 border-sky-400/40'
+                    : 'bg-[#090B10] border-white/[0.07] hover:border-white/[0.15]'
                 }`}
               >
                 <p className="text-sm font-semibold text-slate-100">
@@ -477,49 +478,47 @@ export function AgencySetupWizard() {
                   value={googleVoiceNumber}
                   onChange={(e) => setGoogleVoiceNumber(e.target.value)}
                   placeholder={phone || '+1 (403) 555-0100'}
-                  className="w-full rounded-xl bg-[#07080D] border border-white/15 px-3 py-2 text-sm text-slate-100 font-mono-num focus:border-violet-500 focus:outline-none"
+                  className="os-input w-full rounded-xl px-3 py-2 text-sm font-mono-num"
                 />
               </div>
             )}
 
-            <div className="space-y-2.5 rounded-2xl bg-white/[0.02] border border-white/10 p-4">
-              <label className="flex items-center justify-between gap-3 cursor-pointer">
+            <div className="space-y-3 os-panel p-4">
+              <div className="flex items-center justify-between gap-3">
                 <span className="text-xs text-slate-200">
                   Auto-attach Google Meet links to HQ sales demos (when Calendar
                   is connected)
                 </span>
-                <input
-                  type="checkbox"
+                <ToggleSwitch
                   checked={autoAttachMeetToDemos}
-                  onChange={(e) => setAutoAttachMeetToDemos(e.target.checked)}
-                  className="accent-violet-500 w-4 h-4"
+                  onChange={setAutoAttachMeetToDemos}
+                  label="Auto-attach Google Meet links to HQ sales demos"
                 />
-              </label>
-              <label className="flex items-center justify-between gap-3 cursor-pointer">
+              </div>
+              <div className="flex items-center justify-between gap-3 pt-2 border-t border-white/[0.06]">
                 <span className="text-xs text-slate-200">
                   Send outreach & booking confirmations from connected Gmail
                 </span>
-                <input
-                  type="checkbox"
+                <ToggleSwitch
                   checked={sendOutreachFromGmail}
-                  onChange={(e) => setSendOutreachFromGmail(e.target.checked)}
-                  className="accent-violet-500 w-4 h-4"
+                  onChange={setSendOutreachFromGmail}
+                  label="Send outreach and booking confirmations from connected Gmail"
                 />
-              </label>
+              </div>
             </div>
 
             <div className="flex justify-between pt-2">
               <button
                 type="button"
                 onClick={() => setStep(2)}
-                className="rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 px-4 py-2 text-sm text-slate-300 cursor-pointer"
+                className="pd-btn-secondary rounded-xl px-4 py-2 text-sm cursor-pointer"
               >
                 Back
               </button>
               <button
                 type="button"
                 onClick={() => setStep(4)}
-                className="rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold px-5 py-2.5 inline-flex items-center gap-2 cursor-pointer"
+                className="os-btn-primary rounded-xl text-sm font-semibold px-5 py-2.5 inline-flex items-center gap-2 cursor-pointer"
               >
                 Continue
                 <ArrowRight className="w-4 h-4" />
@@ -546,7 +545,7 @@ export function AgencySetupWizard() {
                   <input
                     readOnly
                     value={createdClientLink}
-                    className="flex-1 rounded-xl bg-[#07080D] border border-white/15 px-3 py-2 text-xs font-mono-num text-slate-200"
+                    className="os-input flex-1 rounded-xl px-3 py-2 text-xs font-mono-num text-slate-200"
                   />
                   <button
                     type="button"
@@ -554,7 +553,7 @@ export function AgencySetupWizard() {
                       void navigator.clipboard.writeText(createdClientLink);
                       pushToast({ title: 'Specialized client link copied' });
                     }}
-                    className="rounded-xl bg-white/10 hover:bg-white/15 px-3 py-2 text-xs text-white inline-flex items-center gap-1.5 cursor-pointer"
+                    className="pd-btn-secondary rounded-xl px-3 py-2 text-xs inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Copy className="w-3.5 h-3.5" />
                     Copy
@@ -564,7 +563,7 @@ export function AgencySetupWizard() {
                   <button
                     type="button"
                     onClick={() => router.replace('/hq')}
-                    className="rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold px-5 py-2.5 inline-flex items-center gap-2 cursor-pointer"
+                    className="os-btn-primary rounded-xl text-sm font-semibold px-5 py-2.5 inline-flex items-center gap-2 cursor-pointer"
                   >
                     Enter Founder HQ
                     <ArrowRight className="w-4 h-4" />
@@ -573,10 +572,10 @@ export function AgencySetupWizard() {
               </div>
             ) : (
               <>
-                <div className="rounded-2xl bg-white/[0.03] border border-white/10 p-4 space-y-3">
-                  <label className="flex items-center justify-between gap-3 cursor-pointer">
+                <div className="os-panel p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5">
-                      <UserPlus className="w-4 h-4 text-violet-400" />
+                      <UserPlus className="w-4 h-4 text-sky-400" />
                       <div>
                         <p className="text-sm font-medium text-slate-100">
                           Provision your first client sub-account now (Optional)
@@ -587,28 +586,27 @@ export function AgencySetupWizard() {
                         </p>
                       </div>
                     </div>
-                    <input
-                      type="checkbox"
+                    <ToggleSwitch
                       checked={createFirstClient}
-                      onChange={(e) => setCreateFirstClient(e.target.checked)}
-                      className="accent-violet-500 w-4 h-4"
+                      onChange={setCreateFirstClient}
+                      label="Provision your first client sub-account now"
                     />
-                  </label>
+                  </div>
 
                   {createFirstClient && (
-                    <div className="grid sm:grid-cols-2 gap-3 pt-2 border-t border-white/10">
+                    <div className="grid sm:grid-cols-2 gap-3 pt-3 border-t border-white/[0.07]">
                       <input
                         value={clientName}
                         onChange={(e) => setClientName(e.target.value)}
                         placeholder="Client Business Name"
-                        className="rounded-xl bg-[#07080D] border border-white/15 px-3 py-2 text-sm text-slate-100 focus:border-violet-500 focus:outline-none"
+                        className="os-input rounded-xl px-3 py-2 text-sm"
                       />
                       <select
                         value={clientVertical}
                         onChange={(e) =>
                           setClientVertical(e.target.value as BusinessVertical)
                         }
-                        className="rounded-xl bg-[#07080D] border border-white/15 px-3 py-2 text-sm text-slate-100 focus:border-violet-500 focus:outline-none"
+                        className="os-input rounded-xl px-3 py-2 text-sm"
                       >
                         <option value="detailing">Mobile Detailing</option>
                         <option value="cleaning">STR & Commercial Cleaning</option>
@@ -620,20 +618,20 @@ export function AgencySetupWizard() {
                         value={clientCity}
                         onChange={(e) => setClientCity(e.target.value)}
                         placeholder="City"
-                        className="rounded-xl bg-[#07080D] border border-white/15 px-3 py-2 text-sm text-slate-100 focus:border-violet-500 focus:outline-none"
+                        className="os-input rounded-xl px-3 py-2 text-sm"
                       />
                       <input
                         value={clientPhone}
                         onChange={(e) => setClientPhone(e.target.value)}
                         placeholder="Client Business Phone"
-                        className="rounded-xl bg-[#07080D] border border-white/15 px-3 py-2 text-sm text-slate-100 font-mono-num focus:border-violet-500 focus:outline-none"
+                        className="os-input rounded-xl px-3 py-2 text-sm font-mono-num"
                       />
                       <select
                         value={clientPlan}
                         onChange={(e) =>
                           setClientPlan(e.target.value as PlanTier)
                         }
-                        className="sm:col-span-2 rounded-xl bg-[#07080D] border border-white/15 px-3 py-2 text-sm text-slate-100 focus:border-violet-500 focus:outline-none"
+                        className="sm:col-span-2 os-input rounded-xl px-3 py-2 text-sm"
                       >
                         <option value="full_os">Full Pocket Desk OS ($449/mo)</option>
                         <option value="wedge">Lead-Capture Wedge ($199/mo)</option>
@@ -647,14 +645,14 @@ export function AgencySetupWizard() {
                   <button
                     type="button"
                     onClick={() => setStep(3)}
-                    className="rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 px-4 py-2 text-sm text-slate-300 cursor-pointer"
+                    className="pd-btn-secondary rounded-xl px-4 py-2 text-sm cursor-pointer"
                   >
                     Back
                   </button>
                   <button
                     type="button"
                     onClick={handleFinish}
-                    className="rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold px-5 py-2.5 inline-flex items-center gap-2 cursor-pointer"
+                    className="rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-semibold px-5 py-2.5 inline-flex items-center gap-2 cursor-pointer transition-colors"
                   >
                     <Sparkles className="w-4 h-4" />
                     {createFirstClient && clientName.trim()

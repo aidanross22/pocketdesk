@@ -1493,11 +1493,11 @@ export function ThreePaneInbox({
   }
 
   return (
-    <div className="w-full flex-1 rounded-2xl bg-[#11131D]/75 backdrop-blur-xl border border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.07),0_16px_48px_-16px_rgba(0,0,0,0.75)] overflow-hidden flex flex-col lg:flex-row min-h-[580px] lg:h-[calc(100vh-5.25rem)]">
+    <div className="w-full flex-1 rounded-2xl bg-[#06070A] border border-white/[0.07] overflow-hidden flex flex-col lg:flex-row min-h-[580px] lg:h-[calc(100vh-5.25rem)]">
       {/* PANE 1 (Far Left ~200px): Filter Navigation Rail */}
-      <aside className="hidden xl:flex w-[200px] shrink-0 border-r border-white/[0.07] bg-[#090B12]/80 flex-col">
+      <aside className="hidden xl:flex w-[200px] shrink-0 border-r border-white/[0.06] bg-[#090B10] flex-col">
         {/* Top Channel Selector */}
-        <div className="p-3 border-b border-white/[0.07]">
+        <div className="p-3 border-b border-white/[0.06]">
           <div className="relative">
             <select
               aria-label="Filter by channel"
@@ -2123,27 +2123,17 @@ export function ThreePaneInbox({
                     {c.lastMessagePreview}
                   </p>
 
-                  <div className="flex flex-wrap items-center gap-1 pt-0.5 pl-5">
-                    <span
-                      className={`text-[9px] font-mono-num uppercase px-1.5 py-0.5 rounded border ${
-                        c.channel === 'Email'
-                          ? 'bg-indigo-500/15 border-indigo-400/30 text-indigo-200'
-                          : isVoiceThread
-                          ? 'bg-cyan-500/15 border-cyan-400/30 text-cyan-200'
-                          : 'bg-sky-500/15 border-sky-400/30 text-sky-200'
-                      }`}
-                    >
+                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5 pl-5">
+                    <span className="text-[9px] font-mono-num uppercase px-1.5 py-0.5 rounded bg-[#161B22] border border-white/[0.08] text-slate-300">
                       {isVoiceThread ? 'Voice' : c.channel}
                     </span>
                     <span
                       className={`text-[9px] font-mono-num uppercase px-1.5 py-0.5 rounded border ${
                         c.status === 'booked'
-                          ? 'bg-emerald-500/20 border-emerald-500/35 text-emerald-200'
+                          ? 'bg-emerald-500/12 border-emerald-500/25 text-emerald-300'
                           : c.status === 'needs_owner'
-                          ? 'bg-amber-500/20 border-amber-500/35 text-amber-200'
-                          : c.status === 'estimate_sent'
-                          ? 'bg-sky-500/20 border-sky-400/35 text-sky-200'
-                          : 'bg-violet-500/15 border-violet-400/30 text-violet-200'
+                          ? 'bg-amber-500/12 border-amber-500/25 text-amber-300'
+                          : 'bg-[#161B22] border-white/[0.08] text-slate-400'
                       }`}
                     >
                       {c.status === 'booked'
@@ -2159,17 +2149,17 @@ export function ThreePaneInbox({
                         : 'AI Handling'}
                     </span>
                     {c.resolved && (
-                      <span className="text-[9px] font-mono-num uppercase px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/30 text-emerald-300">
+                      <span className="text-[9px] font-mono-num uppercase px-1.5 py-0.5 rounded bg-emerald-500/12 border border-emerald-400/25 text-emerald-300">
                         Resolved
                       </span>
                     )}
                     {c.snoozedUntil && !c.resolved && (
-                      <span className="text-[9px] font-mono-num uppercase px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-400/30 text-amber-200">
+                      <span className="text-[9px] font-mono-num uppercase px-1.5 py-0.5 rounded bg-amber-500/12 border border-amber-400/25 text-amber-300">
                         Snoozed
                       </span>
                     )}
                     {c.unreadCount > 0 && (
-                      <span className="ml-auto w-2 h-2 rounded-full bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.9)]" />
+                      <span className="ml-auto w-2 h-2 rounded-full bg-[#38BDF8] shadow-[0_0_8px_rgba(56,189,248,0.85)]" />
                     )}
                   </div>
                 </div>
@@ -2179,7 +2169,7 @@ export function ThreePaneInbox({
         </div>
 
         {/* Queue Footer */}
-        <div className="px-3.5 py-2.5 border-t border-white/[0.07] bg-[#090B11] flex items-center justify-between text-[10px] font-mono-num uppercase text-slate-400">
+        <div className="px-3.5 py-2.5 border-t border-white/[0.06] bg-[#090B10] flex items-center justify-between text-[10px] font-mono-num uppercase text-slate-500">
           <span>
             {filteredConvs.length} OF {conversations.length} SHOWN
           </span>
@@ -2478,11 +2468,11 @@ export function ThreePaneInbox({
                   aria-label="Conversation status"
                   className={`rounded-lg px-2.5 py-1 text-[11px] font-mono-num font-semibold uppercase border focus:outline-none cursor-pointer ${
                     activeConv.status === 'booked'
-                      ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-200'
+                      ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
                       : activeConv.status === 'estimate_sent'
-                      ? 'bg-sky-500/20 border-sky-400/40 text-sky-200'
+                      ? 'bg-blue-500/15 border-blue-400/35 text-blue-200'
                       : activeConv.status === 'ai_handling'
-                      ? 'bg-violet-500/20 border-violet-400/35 text-violet-200'
+                      ? 'bg-sky-500/15 border-sky-400/35 text-sky-300'
                       : 'bg-amber-500/15 border-amber-500/35 text-amber-200'
                   }`}
                 >
@@ -2688,63 +2678,62 @@ export function ThreePaneInbox({
               </div>
             )}
 
-            {/* Smart Composer Command Deck */}
-            <div
-              className={`border-t border-white/[0.07] bg-[#0B0E17]/90 relative ${
-                aiDrafting || listeningVoice || Boolean(rewritingTone)
-                  ? 'mkt-border-beam mkt-border-beam-fast'
-                  : ''
-              }`}
-            >
-              <div className="p-3.5 relative space-y-2.5 bg-[#0B0E17]/95">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="inline-flex p-0.5 rounded-xl bg-[#07080D]/90 border border-white/[0.08]">
-                    {(['SMS', 'Email', 'Internal Note'] as const).map((ch) => {
-                      const active = composerChannel === ch;
-                      return (
-                        <button
-                          key={ch}
-                          type="button"
-                          onClick={() => {
-                            setComposerChannel(ch);
-                            setShowMentionPicker(false);
-                            setScheduleMenuOpen(false);
-                          }}
-                          className={`relative px-3 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors ${
-                            active
-                              ? ch === 'Internal Note'
-                                ? 'text-slate-950'
-                                : 'text-white'
-                              : 'text-zinc-400 hover:text-zinc-100'
-                          }`}
-                        >
-                          {active && (
-                            <motion.span
-                              layoutId="inbox-composer-channel"
-                              transition={{ type: 'spring', stiffness: 460, damping: 36 }}
-                              className={`absolute inset-0 rounded-lg ${
-                                ch === 'Email'
-                                  ? 'bg-gradient-to-b from-sky-500 to-blue-600 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]'
-                                  : ch === 'Internal Note'
-                                  ? 'bg-amber-500 shadow-[0_2px_10px_-2px_rgba(245,158,11,0.5)]'
-                                  : 'bg-gradient-to-b from-sky-500 to-blue-600 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_2px_10px_-2px_rgba(37,99,235,0.55)]'
-                              }`}
-                            />
-                          )}
-                          <span className="relative z-10 inline-flex items-center gap-1">
-                            {ch === 'Email' ? (
-                              <Mail className="w-3 h-3" />
-                            ) : ch === 'Internal Note' ? (
-                              <Lock className="w-3 h-3" />
-                            ) : (
-                              <MessageSquare className="w-3 h-3" />
+            {/* Smart Composer Unified Floating Dock */}
+            <div className="p-2.5 pt-1 bg-[#06070A]">
+              <div
+                className={`rounded-2xl border border-white/[0.08] bg-[#0E1117] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] relative ${
+                  aiDrafting || listeningVoice || Boolean(rewritingTone)
+                    ? 'hq-ai-breathing'
+                    : ''
+                }`}
+              >
+                <div className="p-3 relative space-y-2.5 rounded-2xl">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="inline-flex p-0.5 rounded-xl bg-[#090B10] border border-white/[0.07]">
+                      {(['SMS', 'Email', 'Internal Note'] as const).map((ch) => {
+                        const active = composerChannel === ch;
+                        return (
+                          <button
+                            key={ch}
+                            type="button"
+                            onClick={() => {
+                              setComposerChannel(ch);
+                              setShowMentionPicker(false);
+                              setScheduleMenuOpen(false);
+                            }}
+                            className={`relative px-3 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                              active
+                                ? ch === 'Internal Note'
+                                  ? 'text-slate-950'
+                                  : 'text-white'
+                                : 'text-slate-400 hover:text-slate-100'
+                            }`}
+                          >
+                            {active && (
+                              <motion.span
+                                layoutId="inbox-composer-channel"
+                                transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                                className={`absolute inset-0 rounded-lg ${
+                                  ch === 'Internal Note'
+                                    ? 'bg-amber-400'
+                                    : 'bg-[#161B22] border border-sky-400/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
+                                }`}
+                              />
                             )}
-                            {ch}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                            <span className="relative z-10 inline-flex items-center gap-1">
+                              {ch === 'Email' ? (
+                                <Mail className="w-3 h-3" />
+                              ) : ch === 'Internal Note' ? (
+                                <Lock className="w-3 h-3" />
+                              ) : (
+                                <MessageSquare className="w-3 h-3" />
+                              )}
+                              {ch}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
 
                   <div className="flex items-center gap-2 text-[10.5px] text-zinc-400">
                     {aiDrafting || rewritingTone ? (
@@ -2997,7 +2986,7 @@ export function ThreePaneInbox({
                     !composerText.startsWith('/') &&
                     composerChannel !== 'Internal Note' && (
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-[10px] font-mono-num uppercase text-violet-300/80 inline-flex items-center gap-1 mr-1">
+                        <span className="text-[10px] font-mono-num uppercase text-[#38BDF8] inline-flex items-center gap-1 mr-1">
                           <Wand2 className="w-3 h-3" />
                           Rewrite:
                         </span>
@@ -3014,7 +3003,7 @@ export function ThreePaneInbox({
                             type="button"
                             disabled={Boolean(rewritingTone)}
                             onClick={() => void handleRewriteDraft(opt.id)}
-                            className="px-2 py-0.5 rounded-full bg-violet-500/10 hover:bg-violet-500/25 border border-violet-400/25 text-[10.5px] font-medium text-violet-200 cursor-pointer disabled:opacity-50"
+                            className="px-2 py-0.5 rounded-full bg-[#161B22] hover:bg-sky-500/15 border border-white/[0.08] hover:border-sky-400/35 text-[10.5px] font-medium text-slate-200 cursor-pointer transition-colors disabled:opacity-50"
                           >
                             {rewritingTone === opt.id ? '...' : opt.label}
                           </button>
@@ -3023,7 +3012,7 @@ export function ThreePaneInbox({
                           type="button"
                           disabled={Boolean(rewritingTone)}
                           onClick={() => void handleTranslateComposer()}
-                          className="px-2 py-0.5 rounded-full bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.1] text-[10.5px] font-medium text-zinc-200 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                          className="px-2 py-0.5 rounded-full bg-[#161B22] hover:bg-white/[0.08] border border-white/[0.08] text-[10.5px] font-medium text-slate-200 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                         >
                           <Languages className="w-2.5 h-2.5" />
                           {rewritingTone === 'translate' ? '...' : 'Translate'}
@@ -3032,14 +3021,14 @@ export function ThreePaneInbox({
                     )}
 
                   {photoQuoteBanner && (
-                    <div className="rounded-xl bg-gradient-to-r from-sky-500/15 to-violet-500/15 border border-sky-400/35 px-3 py-2 text-[11px] flex flex-wrap items-center justify-between gap-2">
+                    <div className="rounded-xl bg-sky-500/10 border border-sky-400/30 px-3 py-2 text-[11px] flex flex-wrap items-center justify-between gap-2">
                       <span className="text-sky-100">
                         <strong>Photo Ballpark:</strong> ${photoQuoteBanner.lowEstimate}–${photoQuoteBanner.highEstimate} · {photoQuoteBanner.detectedScope}
                       </span>
                       <button
                         type="button"
                         onClick={() => setPhotoQuoteBanner(null)}
-                        className="text-zinc-400 hover:text-white cursor-pointer"
+                        className="text-slate-400 hover:text-white cursor-pointer"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -3155,9 +3144,9 @@ export function ThreePaneInbox({
                             type="button"
                             onClick={handleAiDraft}
                             disabled={aiDrafting}
-                            className="px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-sky-500/18 to-violet-500/22 hover:from-sky-500/28 hover:to-violet-500/32 border border-sky-400/35 text-[11px] font-medium text-sky-100 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                            className="px-2.5 py-1.5 rounded-lg bg-sky-500/12 hover:bg-sky-500/20 border border-sky-400/30 text-[11px] font-medium text-sky-200 inline-flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-50"
                           >
-                            <Sparkles className="w-3 h-3 text-violet-300" />
+                            <Sparkles className="w-3 h-3 text-[#38BDF8]" />
                             {aiDrafting
                               ? 'Drafting...'
                               : composerChannel === 'Email'
@@ -3338,6 +3327,7 @@ export function ThreePaneInbox({
                     </div>
                   </div>
                 </form>
+                </div>
               </div>
             </div>
           </>

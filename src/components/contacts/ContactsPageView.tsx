@@ -39,39 +39,44 @@ type SortMode = 'newest' | 'oldest' | 'imported_first' | 'name_asc';
 const SOURCE_LABELS: Record<ContactSource, { label: string; style: string }> = {
   manual: {
     label: 'Created Manually',
-    style: 'bg-white/10 border-white/15 text-slate-200',
+    style: 'bg-[#161B22] border-white/[0.08] text-slate-300',
   },
   csv_import: {
     label: 'CSV Imported',
-    style: 'bg-violet-500/15 border-violet-400/35 text-violet-200',
+    style: 'bg-[#161B22] border-white/[0.08] text-slate-300',
   },
   inbox: {
     label: 'Inbox Thread',
-    style: 'bg-sky-500/15 border-sky-400/35 text-sky-200',
+    style: 'bg-sky-500/10 border-sky-400/25 text-sky-300',
   },
   booking: {
     label: 'Booked Online',
-    style: 'bg-emerald-500/15 border-emerald-500/35 text-emerald-200',
+    style: 'bg-emerald-500/12 border-emerald-500/25 text-emerald-300',
   },
   website: {
     label: 'Service Website',
-    style: 'bg-amber-500/15 border-amber-500/35 text-amber-200',
+    style: 'bg-[#161B22] border-white/[0.08] text-slate-300',
   },
   google_voice: {
     label: 'Google Voice',
-    style: 'bg-indigo-500/15 border-indigo-400/35 text-indigo-200',
+    style: 'bg-[#161B22] border-white/[0.08] text-slate-300',
   },
 };
 
 const TAG_PALETTE = [
-  'bg-violet-500/15 border-violet-400/35 text-violet-200',
-  'bg-emerald-500/15 border-emerald-500/35 text-emerald-200',
-  'bg-amber-500/15 border-amber-500/35 text-amber-200',
-  'bg-sky-500/15 border-sky-400/35 text-sky-200',
-  'bg-pink-500/15 border-pink-400/35 text-pink-200',
+  'bg-[#161B22] border-white/[0.09] text-slate-300',
+  'bg-[#161B22] border-white/[0.09] text-slate-200',
+  'bg-[#161B22] border-sky-400/20 text-sky-200',
 ];
 
 function tagBadgeStyle(tag: string): string {
+  const lower = tag.toLowerCase();
+  if (lower.includes('booked') || lower.includes('active') || lower.includes('vip')) {
+    return 'bg-emerald-500/10 border-emerald-500/25 text-emerald-300';
+  }
+  if (lower.includes('hot') || lower.includes('urgent') || lower.includes('pending')) {
+    return 'bg-amber-500/10 border-amber-500/25 text-amber-300';
+  }
   let hash = 0;
   for (let i = 0; i < tag.length; i++) {
     hash = (hash * 31 + tag.charCodeAt(i)) | 0;
@@ -801,7 +806,7 @@ export function ContactsPageView({ tenant, onNavigate }: ContactsPageViewProps) 
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-white/[0.07] bg-[#0B0D14]/80 text-[11px] font-mono-num uppercase text-slate-400">
+                <tr className="border-b border-white/[0.06] bg-[#090B10] text-[10px] font-mono-num uppercase tracking-wider text-slate-500">
                   <th className="py-3 px-3.5 w-10">
                     <input
                       type="checkbox"
@@ -811,17 +816,17 @@ export function ContactsPageView({ tenant, onNavigate }: ContactsPageViewProps) 
                         filteredContacts.every((c) => selectedIds.includes(c.id))
                       }
                       onChange={handleSelectAllVisible}
-                      className="accent-sky-500 cursor-pointer"
+                      className="accent-sky-400 cursor-pointer"
                     />
                   </th>
-                  <th className="py-3 px-3.5">Contact</th>
-                  <th className="py-3 px-3.5">Phone &amp; Email</th>
-                  <th className="py-3 px-3.5">Assigned Tags</th>
-                  <th className="py-3 px-3.5">Created / Imported Date</th>
-                  <th className="py-3 px-3.5 text-right">Actions</th>
+                  <th className="py-3 px-3.5 font-medium">Contact</th>
+                  <th className="py-3 px-3.5 font-medium">Phone &amp; Email</th>
+                  <th className="py-3 px-3.5 font-medium">Assigned Tags</th>
+                  <th className="py-3 px-3.5 font-medium">Created / Imported Date</th>
+                  <th className="py-3 px-3.5 text-right font-medium">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.07] text-xs">
+              <tbody className="divide-y divide-white/[0.05] text-xs">
                 {filteredContacts.map((contact) => {
                   const srcMeta = SOURCE_LABELS[contact.source] || SOURCE_LABELS.manual;
                   const checked = selectedIds.includes(contact.id);
@@ -829,7 +834,7 @@ export function ContactsPageView({ tenant, onNavigate }: ContactsPageViewProps) 
                   return (
                     <tr
                       key={contact.id}
-                      className="hover:bg-white/[0.03] transition-colors"
+                      className="hover:bg-white/[0.028] transition-colors"
                     >
                       <td className="py-3.5 px-3.5 align-top">
                         <input

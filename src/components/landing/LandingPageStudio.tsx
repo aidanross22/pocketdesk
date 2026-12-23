@@ -21,6 +21,7 @@ import {
   Undo2,
 } from 'lucide-react';
 import { usePocketDesk } from '@/components/providers/PocketDeskProvider';
+import { Tabs } from '@/components/ui';
 import { useOptionalWorkspaceRoute } from '@/components/workspace/WorkspaceRouteContext';
 import {
   dataService,
@@ -1001,14 +1002,17 @@ export function LandingPageStudio({ tenant }: LandingPageStudioProps) {
   );
   const requestAttributionLive = Boolean(savedPage?.published);
 
+  const activeLandingTab: 'canvas' | 'forms' | 'surveys' | 'responses' =
+    studioMode === 'canvas' ? 'canvas' : formsInitialMode;
+
   return (
     <div className="space-y-3.5">
       {/* HQ Business Switcher Strip when in Founder HQ */}
       {isHQ && (
-        <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="os-panel px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-semibold text-slate-200 inline-flex items-center gap-1.5">
-              <Building2 className="w-4 h-4 text-violet-300" />
+              <Building2 className="w-4 h-4 text-sky-400" />
               Building Site For:
             </span>
             <select
@@ -1018,7 +1022,7 @@ export function LandingPageStudio({ tenant }: LandingPageStudioProps) {
                 setSelectedSectionId(null);
                 setRightTab('copilot');
               }}
-              className="rounded-xl bg-[#07080D] border border-white/15 px-3 py-1.5 text-xs font-semibold text-white"
+              className="os-input px-3 py-1.5 text-xs font-semibold"
             >
               {clientTenants.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -1030,10 +1034,10 @@ export function LandingPageStudio({ tenant }: LandingPageStudioProps) {
             <span
               className={`text-[10px] font-mono-num uppercase px-2 py-0.5 rounded-full border ${
                 savedPage?.published
-                  ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
+                  ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-400'
                   : savedPage
-                  ? 'bg-amber-500/15 border-amber-500/35 text-amber-300'
-                  : 'bg-white/5 border-white/10 text-slate-400'
+                  ? 'bg-amber-500/12 border-amber-500/30 text-amber-300'
+                  : 'bg-white/[0.04] border-white/[0.08] text-slate-400'
               }`}
             >
               {savedPage?.published
@@ -1048,7 +1052,7 @@ export function LandingPageStudio({ tenant }: LandingPageStudioProps) {
             <button
               type="button"
               onClick={() => routeCtx.openDrawer('new_account')}
-              className="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-xs font-semibold text-emerald-200 inline-flex items-center gap-1 cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-emerald-500/12 hover:bg-emerald-500/20 border border-emerald-500/30 text-xs font-semibold text-emerald-300 inline-flex items-center gap-1 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               Add Client Business
@@ -1058,7 +1062,7 @@ export function LandingPageStudio({ tenant }: LandingPageStudioProps) {
       )}
 
       {/* TOP BUILDER BAR */}
-      <div className="rounded-2xl bg-[#11131D]/95 border border-white/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="os-panel px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         {/* Left: Breadcrumb + Title + Active Step */}
         <div className="flex flex-wrap items-center gap-3 min-w-0">
           <div className="min-w-0">
@@ -1066,7 +1070,7 @@ export function LandingPageStudio({ tenant }: LandingPageStudioProps) {
               Workspace / AI Landing Page Generator
             </p>
             <div className="flex flex-wrap items-center gap-2 mt-0.5">
-              <h1 className="font-display text-sm sm:text-base font-extrabold tracking-tight text-white truncate">
+              <h1 className="font-display text-sm sm:text-base font-extrabold tracking-[-0.02em] text-white truncate">
                 AI Landing Page Generator
               </h1>
               <span className="text-[11px] text-slate-400 hidden sm:inline">
@@ -1080,13 +1084,13 @@ export function LandingPageStudio({ tenant }: LandingPageStudioProps) {
                     commitPagePatch({ activeStepId: e.target.value }, false);
                     setSelectedSectionId(null);
                   }}
-                  className="rounded-lg bg-violet-500/15 border border-violet-400/35 px-2 py-0.5 text-[11px] font-semibold text-violet-200 cursor-pointer"
+                  className="rounded-lg bg-sky-500/12 border border-sky-400/30 px-2 py-0.5 text-[11px] font-semibold text-sky-300 cursor-pointer"
                 >
                   {steps.map((st) => (
                     <option
                       key={st.id}
                       value={st.id}
-                      className="bg-[#11131D]"
+                      className="bg-[#0E1117]"
                     >
                       {st.name}
                     </option>
@@ -1099,7 +1103,7 @@ export function LandingPageStudio({ tenant }: LandingPageStudioProps) {
 
         {/* Center: Device Toggles (Desktop / Tablet / Mobile) + Zoom */}
         <div className="flex items-center gap-2">
-          <div className="inline-flex items-center rounded-xl bg-[#07080D] border border-white/10 p-0.5">
+          <div className="inline-flex items-center rounded-xl bg-[#090B10] border border-white/[0.08] p-0.5">
             <button
               type="button"
               title="Desktop Preview"
@@ -1107,7 +1111,7 @@ export function LandingPageStudio({ tenant }: LandingPageStudioProps) {
               onClick={() => setPreviewDevice('desktop')}
               className={`p-1.5 rounded-lg cursor-pointer transition-colors ${
                 previewDevice === 'desktop'
-                  ? 'bg-cyan-500/20 border border-cyan-400/45 text-cyan-200'
+                  ? 'bg-[#161B22] border border-sky-400/35 text-sky-300'
                   : 'text-slate-400 hover:text-slate-100 border border-transparent'
               }`}
             >
@@ -1120,7 +1124,7 @@ export function LandingPageStudio({ tenant }: LandingPageStudioProps) {
               onClick={() => setPreviewDevice('tablet')}
               className={`p-1.5 rounded-lg cursor-pointer transition-colors ${
                 previewDevice === 'tablet'
-                  ? 'bg-cyan-500/20 border border-cyan-400/45 text-cyan-200'
+                  ? 'bg-[#161B22] border border-sky-400/35 text-sky-300'
                   : 'text-slate-400 hover:text-slate-100 border border-transparent'
               }`}
             >
@@ -1133,7 +1137,7 @@ export function LandingPageStudio({ tenant }: LandingPageStudioProps) {
               onClick={() => setPreviewDevice('mobile')}
               className={`p-1.5 rounded-lg cursor-pointer transition-colors ${
                 previewDevice === 'mobile'
-                  ? 'bg-cyan-500/20 border border-cyan-400/45 text-cyan-200'
+                  ? 'bg-[#161B22] border border-sky-400/35 text-sky-300'
                   : 'text-slate-400 hover:text-slate-100 border border-transparent'
               }`}
             >
@@ -1142,7 +1146,7 @@ export function LandingPageStudio({ tenant }: LandingPageStudioProps) {
           </div>
 
           {previewDevice === 'desktop' && (
-            <div className="hidden md:inline-flex items-center rounded-xl bg-[#07080D] border border-white/10 px-1.5 py-1 gap-1 text-[11px] font-mono-num text-slate-300">
+            <div className="hidden md:inline-flex items-center rounded-xl bg-[#090B10] border border-white/[0.08] px-1.5 py-1 gap-1 text-[11px] font-mono-num text-slate-300">
               <button
                 type="button"
                 aria-label="Zoom out"
@@ -1171,7 +1175,7 @@ export function LandingPageStudio({ tenant }: LandingPageStudioProps) {
             type="button"
             onClick={() => setRightTab('copilot')}
             title="View Conversion Co-Pilot breakdown"
-            className="px-3 py-1.5 rounded-full bg-emerald-500/12 border border-emerald-400/35 text-[11px] font-mono-num font-bold text-emerald-300 inline-flex items-center gap-1.5 cursor-pointer hover:bg-emerald-500/20 transition-colors"
+            className="px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-[11px] font-mono-num font-bold text-emerald-400 inline-flex items-center gap-1.5 cursor-pointer hover:bg-emerald-500/18 transition-colors"
           >
             <span className="w-2 h-2 rounded-full bg-emerald-400" />
             CONVERSION SCORE: {analysis.score}/100
@@ -1184,7 +1188,7 @@ export function LandingPageStudio({ tenant }: LandingPageStudioProps) {
               disabled={undoStack.length === 0}
               title="Undo"
               onClick={handleUndo}
-              className="p-1.5 rounded-lg bg-[#07080D] border border-white/10 text-slate-300 hover:text-white disabled:opacity-30 cursor-pointer"
+              className="pd-btn-secondary p-1.5 rounded-lg disabled:opacity-30 cursor-pointer"
             >
               <Undo2 className="w-3.5 h-3.5" />
             </button>
@@ -1193,7 +1197,7 @@ export function LandingPageStudio({ tenant }: LandingPageStudioProps) {
               disabled={redoStack.length === 0}
               title="Redo"
               onClick={handleRedo}
-              className="p-1.5 rounded-lg bg-[#07080D] border border-white/10 text-slate-300 hover:text-white disabled:opacity-30 cursor-pointer"
+              className="pd-btn-secondary p-1.5 rounded-lg disabled:opacity-30 cursor-pointer"
             >
               <Redo2 className="w-3.5 h-3.5" />
             </button>
@@ -1204,7 +1208,7 @@ export function LandingPageStudio({ tenant }: LandingPageStudioProps) {
               <button
                 type="button"
                 onClick={() => copyLink(portableUrl, 'portable')}
-                className="px-2.5 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs font-medium text-slate-200 inline-flex items-center gap-1.5 cursor-pointer"
+                className="pd-btn-secondary px-2.5 py-1.5 rounded-xl text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
               >
                 {copiedPortable ? (
                   <Check className="w-3.5 h-3.5 text-emerald-400" />
@@ -1222,7 +1226,7 @@ export function LandingPageStudio({ tenant }: LandingPageStudioProps) {
                 }
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/12 text-xs font-semibold text-slate-100 inline-flex items-center gap-1.5"
+                className="pd-btn-secondary px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 Preview
@@ -1233,10 +1237,10 @@ export function LandingPageStudio({ tenant }: LandingPageStudioProps) {
           <button
             type="button"
             onClick={handleTogglePublish}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-all ${
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all ${
               savedPage?.published
-                ? 'bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/45 text-emerald-200'
-                : 'bg-gradient-to-r from-cyan-400 to-violet-500 hover:from-cyan-300 hover:to-violet-400 text-slate-950 shadow-lg shadow-cyan-500/20'
+                ? 'bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300'
+                : 'os-btn-primary'
             }`}
           >
             <Rocket className="w-3.5 h-3.5" />
@@ -1250,66 +1254,40 @@ export function LandingPageStudio({ tenant }: LandingPageStudioProps) {
       </div>
 
       {/* STUDIO VIEW SWITCHER + WEBSITE ADD-ON VALUE BAR */}
-      <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 px-4 py-2 flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex flex-wrap rounded-xl bg-[#07080D] border border-white/10 p-1 gap-1">
-          <button
-            type="button"
-            onClick={() => setStudioMode('canvas')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer ${
-              studioMode === 'canvas'
-                ? 'bg-violet-600 text-white'
-                : 'text-slate-400 hover:text-slate-100'
-            }`}
-          >
-            <Globe className="w-3.5 h-3.5" />
-            Website Canvas
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setFormsInitialMode('forms');
+      <div className="os-panel px-4 py-2 flex flex-wrap items-center justify-between gap-3">
+        <Tabs
+          layoutId="hqLandingTab"
+          value={activeLandingTab}
+          onChange={(next) => {
+            if (next === 'canvas') {
+              setStudioMode('canvas');
+            } else {
+              setFormsInitialMode(next);
               setStudioMode('forms_surveys');
-            }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer ${
-              studioMode === 'forms_surveys' && formsInitialMode === 'forms'
-                ? 'bg-violet-600 text-white'
-                : 'text-slate-400 hover:text-slate-100'
-            }`}
-          >
-            <ClipboardList className="w-3.5 h-3.5" />
-            Custom Forms ({targetForms.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setFormsInitialMode('surveys');
-              setStudioMode('forms_surveys');
-            }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer ${
-              studioMode === 'forms_surveys' && formsInitialMode === 'surveys'
-                ? 'bg-violet-600 text-white'
-                : 'text-slate-400 hover:text-slate-100'
-            }`}
-          >
-            <Star className="w-3.5 h-3.5" />
-            Custom Surveys ({targetSurveys.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setFormsInitialMode('responses');
-              setStudioMode('forms_surveys');
-            }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer ${
-              studioMode === 'forms_surveys' && formsInitialMode === 'responses'
-                ? 'bg-violet-600 text-white'
-                : 'text-slate-400 hover:text-slate-100'
-            }`}
-          >
-            <ListChecks className="w-3.5 h-3.5" />
-            Responses ({targetSubmissions.length})
-          </button>
-        </div>
+            }
+          }}
+          items={[
+            { id: 'canvas' as const, label: 'Website Canvas', icon: Globe },
+            {
+              id: 'forms' as const,
+              label: 'Custom Forms',
+              icon: ClipboardList,
+              badge: targetForms.length,
+            },
+            {
+              id: 'surveys' as const,
+              label: 'Custom Surveys',
+              icon: Star,
+              badge: targetSurveys.length,
+            },
+            {
+              id: 'responses' as const,
+              label: 'Responses',
+              icon: ListChecks,
+              badge: targetSubmissions.length,
+            },
+          ]}
+        />
 
         {/* Website + Forms Add-On Pricing Gate */}
         <div className="flex flex-wrap items-center gap-2">
@@ -1330,10 +1308,10 @@ export function LandingPageStudio({ tenant }: LandingPageStudioProps) {
                   description: `${targetTenant.name} billing updated.`,
                 });
               }}
-              className={`px-3 py-1.5 rounded-xl border text-[11px] font-mono-num inline-flex items-center gap-1.5 cursor-pointer ${
+              className={`px-3 py-1.5 rounded-xl border text-[11px] font-mono-num inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                 targetTenant.landingPageAddon
-                  ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
-                  : 'bg-[#07080D] border-white/10 text-slate-300 hover:border-violet-400/40'
+                  ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-300'
+                  : 'bg-[#090B10] border-white/[0.08] text-slate-300 hover:border-sky-400/35'
               }`}
             >
               <span>
@@ -1343,7 +1321,7 @@ export function LandingPageStudio({ tenant }: LandingPageStudioProps) {
               </span>
             </button>
           ) : (
-            <span className="px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-[11px] font-mono-num text-emerald-300">
+            <span className="px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-[11px] font-mono-num text-emerald-400">
               {targetTenant.landingPageAddon
                 ? `Website & Forms Add-On Active (+$${targetTenant.landingPageFee ?? addonFee}/mo)`
                 : `Optional Add-On: +$${addonFee}/mo ($0 setup)`}

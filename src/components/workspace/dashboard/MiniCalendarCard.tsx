@@ -109,12 +109,12 @@ export function MiniCalendarCard({
   }, [selectedKey, todayKey]);
 
   return (
-    <section className="rounded-2xl bg-[#11131D]/95 border border-white/10 p-4">
+    <section className="os-panel p-4">
       {/* Header */}
       <div className="flex items-center justify-between gap-2 mb-3">
         <div className="flex items-center gap-2">
-          <CalendarIcon className="w-4 h-4 text-violet-400" />
-          <h3 className="font-display text-xs font-semibold uppercase tracking-[0.14em] text-slate-100">
+          <CalendarIcon className="w-4 h-4 text-[#38BDF8]" />
+          <h3 className="font-display text-xs font-semibold uppercase tracking-[0.12em] text-slate-100">
             Mini Calendar
           </h3>
         </div>
@@ -126,7 +126,7 @@ export function MiniCalendarCard({
             type="button"
             onClick={handlePrevMonth}
             aria-label="Previous month"
-            className="p-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.1] border border-white/10 text-slate-300 transition-colors cursor-pointer"
+            className="p-1 rounded-lg bg-[#161B22] hover:bg-[#1E2633] border border-white/[0.08] text-slate-300 transition-colors cursor-pointer"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
           </button>
@@ -134,7 +134,7 @@ export function MiniCalendarCard({
             type="button"
             onClick={handleNextMonth}
             aria-label="Next month"
-            className="p-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.1] border border-white/10 text-slate-300 transition-colors cursor-pointer"
+            className="p-1 rounded-lg bg-[#161B22] hover:bg-[#1E2633] border border-white/[0.08] text-slate-300 transition-colors cursor-pointer"
           >
             <ChevronRight className="w-3.5 h-3.5" />
           </button>
@@ -168,11 +168,11 @@ export function MiniCalendarCard({
               key={cell.key}
               type="button"
               onClick={() => setSelectedKey(cell.key)}
-              className={`relative h-8 rounded-lg flex flex-col items-center justify-center text-xs font-mono-num transition-all cursor-pointer ${
+              className={`relative w-8 h-8 mx-auto rounded-full flex flex-col items-center justify-center text-xs font-mono-num transition-all cursor-pointer ${
                 isToday
-                  ? 'bg-gradient-to-br from-violet-600 to-emerald-500 text-white font-bold shadow-[0_0_16px_rgba(124,58,237,0.5)]'
+                  ? 'bg-[#38BDF8] text-[#06070A] font-bold shadow-[0_0_16px_rgba(56,189,248,0.45)]'
                   : isSelected
-                  ? 'bg-violet-500/20 border border-violet-400/60 text-white font-semibold'
+                  ? 'bg-sky-500/15 border border-[#38BDF8]/60 text-white font-semibold'
                   : 'text-slate-300 hover:bg-white/[0.06]'
               }`}
             >
@@ -180,7 +180,7 @@ export function MiniCalendarCard({
               {count > 0 && (
                 <span
                   className={`absolute bottom-0.5 w-1 h-1 rounded-full ${
-                    isToday ? 'bg-white' : 'bg-emerald-400'
+                    isToday ? 'bg-[#06070A]' : 'bg-emerald-400'
                   }`}
                 />
               )}
@@ -190,7 +190,7 @@ export function MiniCalendarCard({
       </div>
 
       {/* Selected Day Appointments */}
-      <div className="mt-3 pt-3 border-t border-white/10">
+      <div className="mt-3 pt-3 border-t border-white/[0.06]">
         <div className="flex items-center justify-between mb-2">
           <span className="text-[10px] font-mono-num uppercase tracking-wider text-slate-400">
             {selectedDateLabel} · {selectedAppointments.length}{' '}
@@ -199,7 +199,7 @@ export function MiniCalendarCard({
           <button
             type="button"
             onClick={onOpenCalendar}
-            className="text-[11px] text-violet-300 hover:text-violet-200 inline-flex items-center gap-0.5 cursor-pointer"
+            className="text-[11px] text-[#38BDF8] hover:text-sky-300 inline-flex items-center gap-0.5 cursor-pointer"
           >
             Full Calendar
             <ArrowUpRight className="w-3 h-3" />
@@ -207,7 +207,7 @@ export function MiniCalendarCard({
         </div>
 
         {selectedAppointments.length === 0 ? (
-          <div className="rounded-xl bg-[#07080D]/70 border border-dashed border-white/10 px-3 py-3 text-center">
+          <div className="rounded-xl bg-[#090B10] border border-white/[0.06] px-3 py-3 text-center">
             <p className="text-[11px] text-slate-500">
               No {isHQ ? 'appointments' : 'booked jobs'} on {selectedDateLabel}.
             </p>
@@ -264,7 +264,7 @@ export function MiniCalendarCard({
                         apt.status === 'confirmed'
                           ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
                           : apt.status === 'completed'
-                          ? 'bg-violet-500/15 border-violet-500/30 text-violet-300'
+                          ? 'bg-sky-500/12 border-sky-400/30 text-sky-300'
                           : 'bg-amber-500/10 border-amber-500/30 text-amber-300'
                       }`}
                     >

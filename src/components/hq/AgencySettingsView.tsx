@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { motion } from 'motion/react';
 import {
   Activity,
   Bot,
@@ -277,10 +278,10 @@ export function AgencySettingsView() {
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="pd-card p-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="os-panel p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-lg font-bold text-slate-50 flex items-center gap-2">
-            <Settings className="w-5 h-5 text-violet-400" />
+          <h1 className="font-display text-lg font-bold tracking-[-0.02em] text-slate-50 flex items-center gap-2">
+            <Settings className="w-5 h-5 text-sky-400" />
             Agency Settings (Founder HQ)
           </h1>
           <p className="text-xs text-slate-400 mt-0.5">
@@ -311,7 +312,7 @@ export function AgencySettingsView() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Vertical Sub-Navigation */}
-        <aside className="lg:col-span-3 pd-card p-2.5 space-y-1">
+        <aside className="lg:col-span-3 os-panel p-2 space-y-1">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -320,16 +321,31 @@ export function AgencySettingsView() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`w-full rounded-xl px-3.5 py-2.5 text-xs font-medium flex items-center gap-2.5 cursor-pointer transition-colors ${
+                className={`relative w-full rounded-xl px-3.5 py-2.5 text-xs font-medium flex items-center gap-2.5 cursor-pointer transition-colors ${
                   active
-                    ? 'bg-violet-600/25 border border-violet-400/40 text-white'
-                    : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04] border border-transparent'
+                    ? 'text-white'
+                    : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.03]'
                 }`}
               >
-                <Icon className="w-4 h-4 shrink-0" />
-                <span className="flex-1 text-left">{tab.label}</span>
+                {active && (
+                  <motion.span
+                    layoutId="hqSettingsNav"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 rounded-xl bg-[#161B22] border border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
+                  >
+                    <span className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-r-full bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.8)]" />
+                  </motion.span>
+                )}
+                <Icon
+                  className={`relative z-10 w-4 h-4 shrink-0 ${
+                    active ? 'text-sky-400' : 'text-slate-500'
+                  }`}
+                />
+                <span className="relative z-10 flex-1 text-left">
+                  {tab.label}
+                </span>
                 {typeof tab.badge === 'number' && (
-                  <span className="font-mono-num text-[10px] px-1.5 py-0.5 rounded-full bg-white/10 text-slate-300">
+                  <span className="relative z-10 font-mono-num text-[10px] px-1.5 py-0.5 rounded-full bg-white/[0.07] text-slate-300">
                     {tab.badge}
                   </span>
                 )}
@@ -341,9 +357,9 @@ export function AgencySettingsView() {
         {/* Settings Panel */}
         <div className="lg:col-span-9 space-y-5">
           {activeTab === 'branding' && (
-            <div className="pd-card p-5 space-y-5">
+            <div className="os-panel p-5 space-y-5">
               <div>
-                <h2 className="font-display text-base font-bold text-slate-50">
+                <h2 className="font-display text-base font-bold tracking-[-0.02em] text-slate-50">
                   Agency Profile & White-Label Branding
                 </h2>
                 <p className="text-xs text-slate-400 mt-0.5">
@@ -360,7 +376,7 @@ export function AgencySettingsView() {
                     type="text"
                     value={settings.agencyName}
                     onChange={(e) => patchAgency({ agencyName: e.target.value })}
-                    className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3.5 py-2 text-sm text-slate-100"
+                    className="os-input w-full px-3.5 py-2 text-sm"
                   />
                 </div>
                 <div>
@@ -372,7 +388,7 @@ export function AgencySettingsView() {
                     value={settings.supportEmail}
                     placeholder={DEFAULT_SUPPORT_EMAIL}
                     onChange={(e) => patchAgency({ supportEmail: e.target.value })}
-                    className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3.5 py-2 text-sm text-slate-100"
+                    className="os-input w-full px-3.5 py-2 text-sm"
                   />
                   <p className="text-[10px] text-slate-500 mt-1">
                     Shown on your site footer. Direct email replies route to{' '}
@@ -390,7 +406,7 @@ export function AgencySettingsView() {
                     type="url"
                     value={settings.agencyWebsite}
                     onChange={(e) => patchAgency({ agencyWebsite: e.target.value })}
-                    className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3.5 py-2 text-sm text-slate-100"
+                    className="os-input w-full px-3.5 py-2 text-sm"
                   />
                 </div>
                 <div>
@@ -405,7 +421,7 @@ export function AgencySettingsView() {
                         patchAgency({ customDomain: e.target.value, cnameVerified: false })
                       }
                       placeholder={APP_DOMAIN}
-                      className="flex-1 bg-[#07080D] border border-white/15 rounded-xl px-3.5 py-2 font-mono-num text-xs text-slate-100"
+                      className="os-input flex-1 px-3.5 py-2 font-mono-num text-xs"
                     />
                     <button
                       type="button"
@@ -420,7 +436,7 @@ export function AgencySettingsView() {
                           });
                         }, 300);
                       }}
-                      className="px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-medium text-slate-100 cursor-pointer whitespace-nowrap"
+                      className="pd-btn-secondary px-3 py-2 rounded-xl text-xs font-medium cursor-pointer whitespace-nowrap"
                     >
                       {checkingDns ? 'Checking...' : 'Check Setup'}
                     </button>
@@ -429,15 +445,15 @@ export function AgencySettingsView() {
               </div>
 
               {/* Dual-Domain Cloud Run Routing Summary */}
-              <div className="rounded-xl bg-[#07080D] border border-white/10 p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div className="rounded-xl bg-[#090B10] border border-white/[0.07] p-3.5 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5 text-xs">
-                  <Globe className="w-4 h-4 text-violet-400 shrink-0" />
+                  <Globe className="w-4 h-4 text-sky-400 shrink-0" />
                   <div className="space-y-0.5">
                     <p className="text-slate-200 font-medium">
                       Site Domain:{' '}
-                      <span className="font-mono-num text-emerald-300">{SITE_DOMAIN}</span>
+                      <span className="font-mono-num text-emerald-400">{SITE_DOMAIN}</span>
                       {' · '}App Domain:{' '}
-                      <span className="font-mono-num text-violet-300">
+                      <span className="font-mono-num text-sky-400">
                         {settings.customDomain || APP_DOMAIN}
                       </span>
                     </p>
@@ -449,8 +465,8 @@ export function AgencySettingsView() {
                 <span
                   className={`text-[10px] font-mono-num uppercase px-2.5 py-1 rounded-full border ${
                     settings.cnameVerified
-                      ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
-                      : 'bg-amber-500/15 border-amber-500/35 text-amber-300'
+                      ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-400'
+                      : 'bg-amber-500/12 border-amber-500/30 text-amber-300'
                   }`}
                 >
                   {settings.cnameVerified ? 'CNAME Verified' : 'DNS Pending'}
@@ -458,7 +474,7 @@ export function AgencySettingsView() {
               </div>
 
               {/* Logo Upload & Accent Theme */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-white/10">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-white/[0.06]">
                 <div className="space-y-2">
                   <label className="block text-[11px] font-medium text-slate-400">
                     Agency Logo URL or Upload
@@ -468,15 +484,15 @@ export function AgencySettingsView() {
                     <img
                       src={settings.logoUrl || '/pocketdesk-logo.png'}
                       alt="Agency logo preview"
-                      className="w-11 h-11 rounded-xl object-contain bg-[#07080D] border border-white/15 p-1"
+                      className="w-11 h-11 rounded-xl object-contain bg-[#090B10] border border-white/[0.08] p-1"
                     />
                     <input
                       type="text"
                       value={settings.logoUrl}
                       onChange={(e) => patchAgency({ logoUrl: e.target.value })}
-                      className="flex-1 bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+                      className="os-input flex-1 px-3 py-2 text-xs"
                     />
-                    <label className="px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs text-slate-200 inline-flex items-center gap-1.5 cursor-pointer">
+                    <label className="pd-btn-secondary px-3 py-2 rounded-xl text-xs inline-flex items-center gap-1.5 cursor-pointer">
                       <Upload className="w-3.5 h-3.5" />
                       Upload
                       <input
@@ -491,25 +507,25 @@ export function AgencySettingsView() {
 
                 <div className="space-y-2">
                   <label className="block text-[11px] font-medium text-slate-400 flex items-center gap-1.5">
-                    <Palette className="w-3.5 h-3.5 text-violet-400" />
+                    <Palette className="w-3.5 h-3.5 text-sky-400" />
                     Default Accent Theme
                   </label>
                   <div className="grid grid-cols-3 gap-2">
                     {(
                       [
-                        { id: 'violet', label: 'Electric Violet', swatch: 'bg-violet-500' },
+                        { id: 'violet', label: 'Field Cyan', swatch: 'bg-sky-400' },
                         { id: 'emerald', label: 'Trade Emerald', swatch: 'bg-emerald-500' },
-                        { id: 'indigo', label: 'Deep Indigo', swatch: 'bg-indigo-500' },
+                        { id: 'indigo', label: 'Royal Blue', swatch: 'bg-blue-600' },
                       ] as const
                     ).map((theme) => (
                       <button
                         key={theme.id}
                         type="button"
                         onClick={() => patchAgency({ accentTheme: theme.id })}
-                        className={`rounded-xl p-2.5 border text-left text-xs flex items-center gap-2 cursor-pointer ${
+                        className={`rounded-xl p-2.5 border text-left text-xs flex items-center gap-2 cursor-pointer transition-colors ${
                           settings.accentTheme === theme.id
-                            ? 'bg-white/[0.08] border-violet-400/60 text-white'
-                            : 'bg-[#07080D] border-white/10 text-slate-400'
+                            ? 'bg-[#161B22] border-sky-400/45 text-white'
+                            : 'bg-[#090B10] border-white/[0.07] text-slate-400 hover:text-slate-200'
                         }`}
                       >
                         <span className={`w-3 h-3 rounded-full ${theme.swatch} shrink-0`} />
@@ -523,17 +539,17 @@ export function AgencySettingsView() {
           )}
 
           {activeTab === 'google' && (
-            <div className="pd-card p-5 space-y-5">
+            <div className="os-panel p-5 space-y-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h2 className="font-display text-base font-bold text-slate-50">
+                  <h2 className="font-display text-base font-bold tracking-[-0.02em] text-slate-50">
                     Google Workspace & OAuth 2.0 Configuration
                   </h2>
                   <p className="text-xs text-slate-400 mt-0.5">
                     Powers two-way Calendar busy-slot blocking, Google Meet video links, Gmail outreach, and Google Voice sync.
                   </p>
                 </div>
-                <span className="text-[10px] font-mono-num uppercase px-2.5 py-1 rounded-full border bg-emerald-500/15 border-emerald-500/35 text-emerald-300">
+                <span className="text-[10px] font-mono-num uppercase px-2.5 py-1 rounded-full border bg-emerald-500/12 border-emerald-500/30 text-emerald-400">
                   {oauthInfo.oauthConfigured
                     ? 'Server OAuth Keys Active'
                     : 'Google Sign-In OAuth Ready'}
@@ -541,7 +557,7 @@ export function AgencySettingsView() {
               </div>
 
               {/* Connection Card */}
-              <div className="rounded-2xl bg-[#07080D]/80 border border-white/10 p-4 flex flex-wrap items-center justify-between gap-4">
+              <div className="rounded-2xl bg-[#090B10] border border-white/[0.07] p-4 flex flex-wrap items-center justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <ShieldCheck className="w-4 h-4 text-emerald-400" />
@@ -562,7 +578,7 @@ export function AgencySettingsView() {
                         type="button"
                         disabled={connectingGoogle}
                         onClick={() => void handleConnectFounderGoogle()}
-                        className="px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] disabled:opacity-60 border border-white/10 text-xs font-medium text-slate-100 cursor-pointer"
+                        className="pd-btn-secondary px-3 py-2 rounded-xl disabled:opacity-60 text-xs font-medium cursor-pointer"
                       >
                         {connectingGoogle ? 'Connecting...' : 'Reconnect'}
                       </button>
@@ -587,7 +603,7 @@ export function AgencySettingsView() {
                       type="button"
                       disabled={connectingGoogle}
                       onClick={() => void handleConnectFounderGoogle()}
-                      className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-60 text-xs font-semibold text-white cursor-pointer"
+                      className="os-btn-primary px-4 py-2 rounded-xl disabled:opacity-60 text-xs font-semibold cursor-pointer"
                     >
                       {connectingGoogle
                         ? 'Authorizing Google...'
@@ -599,7 +615,7 @@ export function AgencySettingsView() {
 
               {/* Scopes & Redirect URI */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="rounded-xl bg-[#07080D]/60 border border-white/10 p-3.5 space-y-2">
+                <div className="rounded-xl bg-[#090B10] border border-white/[0.07] p-3.5 space-y-2">
                   <p className="text-[11px] font-semibold text-slate-300">
                     Required Google OAuth Scopes
                   </p>
@@ -607,7 +623,7 @@ export function AgencySettingsView() {
                     {REQUIRED_SCOPES.map((sc) => (
                       <span
                         key={sc}
-                        className="font-mono-num text-[10px] px-2 py-1 rounded-lg bg-violet-500/15 border border-violet-500/30 text-violet-200"
+                        className="font-mono-num text-[10px] px-2 py-1 rounded-lg bg-sky-500/10 border border-sky-400/25 text-sky-300"
                       >
                         {sc}
                       </span>
@@ -615,12 +631,12 @@ export function AgencySettingsView() {
                   </div>
                 </div>
 
-                <div className="rounded-xl bg-[#07080D]/60 border border-white/10 p-3.5 space-y-2">
+                <div className="rounded-xl bg-[#090B10] border border-white/[0.07] p-3.5 space-y-2">
                   <p className="text-[11px] font-semibold text-slate-300">
                     Authorized Redirect URI
                   </p>
                   <div className="flex items-center gap-2">
-                    <code className="flex-1 truncate font-mono-num text-[11px] text-emerald-300 bg-black/40 px-2.5 py-1.5 rounded-lg border border-white/10">
+                    <code className="flex-1 truncate font-mono-num text-[11px] text-emerald-400 bg-[#06070A] px-2.5 py-1.5 rounded-lg border border-white/[0.08]">
                       {oauthInfo.redirectUri}
                     </code>
                     <button
@@ -631,22 +647,22 @@ export function AgencySettingsView() {
                         pushToast({ title: 'Redirect URI copied' });
                         window.setTimeout(() => setCopiedUri(false), 1600);
                       }}
-                      className="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                      className="pd-btn-secondary px-2.5 py-1.5 rounded-lg text-xs inline-flex items-center gap-1 cursor-pointer"
                     >
                       {copiedUri ? (
                         <Check className="w-3.5 h-3.5 text-emerald-400" />
                       ) : (
                         <Copy className="w-3.5 h-3.5" />
                       )}
-                      Copy
+                      {copiedUri ? 'Copied' : 'Copy'}
                     </button>
                   </div>
                 </div>
               </div>
 
               {/* Default HQ Toggles */}
-              <div className="space-y-3 pt-2 border-t border-white/10">
-                <label className="flex items-center justify-between gap-4 rounded-xl bg-white/[0.03] border border-white/10 p-3.5 cursor-pointer">
+              <div className="space-y-3 pt-3 border-t border-white/[0.06]">
+                <div className="flex items-center justify-between gap-4 rounded-xl bg-[#090B10] border border-white/[0.07] p-3.5">
                   <div>
                     <p className="text-xs font-semibold text-slate-100">
                       Auto-attach Google Meet link to all HQ sales demos
@@ -661,16 +677,16 @@ export function AgencySettingsView() {
                       patchAgency({ autoAttachMeetToDemos: checked })
                     }
                     label="Auto-attach Google Meet link to all HQ sales demos"
-                    accent="violet"
+                    accent="sky"
                   />
-                </label>
+                </div>
 
-                <label className="flex items-center justify-between gap-4 rounded-xl bg-white/[0.03] border border-white/[0.08] p-3.5 cursor-pointer">
+                <div className="flex items-center justify-between gap-4 rounded-xl bg-[#090B10] border border-white/[0.07] p-3.5">
                   <div>
                     <p className="text-xs font-semibold text-slate-100">
                       Send outreach follow-up emails from my connected Gmail
                     </p>
-                    <p className="text-[11px] text-zinc-400">
+                    <p className="text-[11px] text-slate-400">
                       Sends prospect follow-ups and Magic Links directly through Gmail inside the HQ 3-Pane Outreach Inbox.
                     </p>
                   </div>
@@ -680,17 +696,17 @@ export function AgencySettingsView() {
                       patchAgency({ sendOutreachFromGmail: checked })
                     }
                     label="Send outreach follow-up emails from my connected Gmail"
-                    accent="violet"
+                    accent="sky"
                   />
-                </label>
+                </div>
 
-                <div className="rounded-xl bg-white/[0.03] border border-white/[0.08] p-3.5 space-y-3">
+                <div className="rounded-xl bg-[#090B10] border border-white/[0.07] p-3.5 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <p className="text-xs font-semibold text-slate-100">
                         2-Way Google Calendar Sync
                       </p>
-                      <p className="text-[11px] text-zinc-400">
+                      <p className="text-[11px] text-slate-400">
                         Pulls events &amp; cancellations from Google Calendar into Pocket Desk and pushes bookings, reschedules, and cancellations back out.
                       </p>
                     </div>
@@ -709,7 +725,7 @@ export function AgencySettingsView() {
                       accent="emerald"
                     />
                   </div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-white/[0.06]">
                     <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
                       <select
                         value={hqIntegration.googleCalendar.selectedCalendarId}
@@ -722,7 +738,7 @@ export function AgencySettingsView() {
                             },
                           }))
                         }
-                        className="bg-[#07080D] border border-white/15 rounded-lg px-2.5 py-1 text-[11px] text-slate-200 focus:outline-none cursor-pointer"
+                        className="os-input rounded-lg px-2.5 py-1 text-[11px] cursor-pointer"
                       >
                         {(hqIntegration.googleCalendar.availableCalendars?.length
                           ? hqIntegration.googleCalendar.availableCalendars
@@ -772,7 +788,7 @@ export function AgencySettingsView() {
                           setSyncingCalendar(false);
                         }
                       }}
-                      className="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-[11px] font-semibold text-emerald-300 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      className="px-3 py-1.5 rounded-lg bg-emerald-500/12 hover:bg-emerald-500/20 border border-emerald-500/30 text-[11px] font-semibold text-emerald-300 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                     >
                       <RefreshCw
                         className={`w-3.5 h-3.5 ${
@@ -788,9 +804,9 @@ export function AgencySettingsView() {
           )}
 
           {activeTab === 'telephony' && (
-            <div className="pd-card p-5 space-y-5">
+            <div className="os-panel p-5 space-y-5">
               <div>
-                <h2 className="font-display text-base font-bold text-slate-50">
+                <h2 className="font-display text-base font-bold tracking-[-0.02em] text-slate-50">
                   Agency Phone, SMS & Google Voice Hub
                 </h2>
                 <p className="text-xs text-slate-400 mt-0.5">
@@ -807,8 +823,8 @@ export function AgencySettingsView() {
                   }
                   className={`rounded-2xl p-4 text-left border cursor-pointer transition-colors ${
                     settings.telephonyMode === 'google_voice_bridge'
-                      ? 'bg-violet-600/20 border-violet-400/50'
-                      : 'bg-[#07080D] border-white/10 hover:border-white/25'
+                      ? 'bg-[#161B22] border-sky-400/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+                      : 'bg-[#090B10] border-white/[0.07] hover:border-white/[0.14]'
                   }`}
                 >
                   <p className="text-xs font-bold text-slate-100">
@@ -824,8 +840,8 @@ export function AgencySettingsView() {
                   onClick={() => patchAgency({ telephonyMode: 'automated_voip' })}
                   className={`rounded-2xl p-4 text-left border cursor-pointer transition-colors ${
                     settings.telephonyMode === 'automated_voip'
-                      ? 'bg-emerald-600/20 border-emerald-400/50'
-                      : 'bg-[#07080D] border-white/10 hover:border-white/25'
+                      ? 'bg-emerald-500/10 border-emerald-500/40'
+                      : 'bg-[#090B10] border-white/[0.07] hover:border-white/[0.14]'
                   }`}
                 >
                   <p className="text-xs font-bold text-slate-100">
@@ -838,7 +854,7 @@ export function AgencySettingsView() {
               </div>
 
               {settings.telephonyMode === 'google_voice_bridge' ? (
-                <div className="space-y-4 rounded-2xl bg-[#07080D]/80 border border-white/10 p-4">
+                <div className="space-y-4 rounded-2xl bg-[#090B10] border border-white/[0.07] p-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-[11px] font-medium text-slate-400 mb-1.5">
@@ -850,7 +866,7 @@ export function AgencySettingsView() {
                         onChange={(e) =>
                           patchAgency({ googleVoiceNumber: e.target.value })
                         }
-                        className="w-full bg-[#11131D] border border-white/15 rounded-xl px-3.5 py-2 font-mono-num text-xs text-slate-100"
+                        className="os-input w-full px-3.5 py-2 font-mono-num text-xs"
                       />
                     </div>
                     <div>
@@ -865,7 +881,7 @@ export function AgencySettingsView() {
                               .value as GoogleVoiceDialerBehavior,
                           })
                         }
-                        className="w-full bg-[#11131D] border border-white/15 rounded-xl px-3.5 py-2 text-xs text-slate-100"
+                        className="os-input w-full px-3.5 py-2 text-xs"
                       >
                         <option value="google_voice_web">
                           Google Voice Web (voice.google.com)
@@ -880,12 +896,12 @@ export function AgencySettingsView() {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between gap-4 rounded-xl bg-white/[0.03] border border-white/[0.08] p-3">
+                  <div className="flex items-center justify-between gap-4 rounded-xl bg-[#0E1117] border border-white/[0.07] p-3">
                     <div>
                       <p className="text-xs font-semibold text-slate-100">
                         Auto-sync missed calls &amp; texts from Google Voice Gmail alerts (`voice-noreply@google.com`)
                       </p>
-                      <p className="text-[11px] text-zinc-400">
+                      <p className="text-[11px] text-slate-400">
                         Parses missed-call notifications into Pocket Desk Outreach Inbox threads automatically.
                       </p>
                     </div>
@@ -897,12 +913,12 @@ export function AgencySettingsView() {
                         })
                       }
                       label="Auto-sync missed calls and texts from Google Voice Gmail alerts"
-                      accent="violet"
+                      accent="sky"
                     />
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                    <span className="text-[11px] text-slate-400">
+                    <span className="text-[11px] font-mono-num text-slate-400">
                       Last synced:{' '}
                       {hqIntegration.telephony.lastVoiceSyncAt
                         ? new Date(
@@ -914,7 +930,7 @@ export function AgencySettingsView() {
                       type="button"
                       onClick={() => void handleSyncGoogleVoiceNow()}
                       disabled={syncingVoice}
-                      className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      className="os-btn-primary px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                     >
                       <RefreshCw
                         className={`w-3.5 h-3.5 ${
@@ -928,7 +944,7 @@ export function AgencySettingsView() {
                   </div>
                 </div>
               ) : (
-                <div className="space-y-4 rounded-2xl bg-[#07080D]/80 border border-white/10 p-4">
+                <div className="space-y-4 rounded-2xl bg-[#090B10] border border-white/[0.07] p-4">
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <div>
                       <label className="block text-[11px] text-slate-400 mb-1">
@@ -941,7 +957,7 @@ export function AgencySettingsView() {
                         onChange={(e) =>
                           patchAgency({ twilioAccountSid: e.target.value })
                         }
-                        className="w-full bg-[#11131D] border border-white/15 rounded-xl px-3 py-2 font-mono-num text-xs text-slate-100"
+                        className="w-full bg-[#06070A] border border-white/[0.08] rounded-xl px-3 py-2 font-mono-num text-xs text-slate-100 focus:border-sky-400/60 focus:outline-none"
                       />
                     </div>
                     <div>
@@ -955,7 +971,7 @@ export function AgencySettingsView() {
                         onChange={(e) =>
                           patchAgency({ twilioAuthTokenMasked: e.target.value })
                         }
-                        className="w-full bg-[#11131D] border border-white/15 rounded-xl px-3 py-2 font-mono-num text-xs text-slate-100"
+                        className="w-full bg-[#06070A] border border-white/[0.08] rounded-xl px-3 py-2 font-mono-num text-xs text-slate-100 focus:border-sky-400/60 focus:outline-none"
                       />
                     </div>
                     <div>
@@ -969,12 +985,12 @@ export function AgencySettingsView() {
                         onChange={(e) =>
                           patchAgency({ telnyxApiKeyMasked: e.target.value })
                         }
-                        className="w-full bg-[#11131D] border border-white/15 rounded-xl px-3 py-2 font-mono-num text-xs text-slate-100"
+                        className="w-full bg-[#06070A] border border-white/[0.08] rounded-xl px-3 py-2 font-mono-num text-xs text-slate-100 focus:border-sky-400/60 focus:outline-none"
                       />
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-white/10">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-white/[0.06]">
                     <div>
                       <label className="block text-[11px] text-slate-400 mb-1">
                         Default SMS Rebilling Markup (%)
@@ -989,7 +1005,7 @@ export function AgencySettingsView() {
                             smsMarkupPct: Math.max(0, Number(e.target.value) || 0),
                           })
                         }
-                        className="w-full bg-[#11131D] border border-white/15 rounded-xl px-3 py-2 font-mono-num text-xs text-slate-100"
+                        className="w-full bg-[#06070A] border border-white/[0.08] rounded-xl px-3 py-2 font-mono-num text-xs text-slate-100 focus:border-sky-400/60 focus:outline-none"
                       />
                     </div>
                     <div>
@@ -1006,7 +1022,7 @@ export function AgencySettingsView() {
                             aiMarkupPct: Math.max(0, Number(e.target.value) || 0),
                           })
                         }
-                        className="w-full bg-[#11131D] border border-white/15 rounded-xl px-3 py-2 font-mono-num text-xs text-slate-100"
+                        className="w-full bg-[#06070A] border border-white/[0.08] rounded-xl px-3 py-2 font-mono-num text-xs text-slate-100 focus:border-sky-400/60 focus:outline-none"
                       />
                     </div>
                   </div>
@@ -1038,7 +1054,7 @@ export function AgencySettingsView() {
               />
 
               {/* Notification Routing, Density & Reset */}
-              <div className="pd-card p-5 space-y-4">
+              <div className="os-panel p-5 space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-[11px] font-medium text-slate-400 mb-1.5">
@@ -1052,7 +1068,7 @@ export function AgencySettingsView() {
                         onChange={(e) =>
                           patchAgency({ routingTargetEmail: e.target.value })
                         }
-                        className="w-full bg-[#07080D] border border-white/15 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-100"
+                        className="os-input w-full pl-9 pr-3 py-2 text-xs"
                       />
                     </div>
                   </div>
@@ -1060,20 +1076,27 @@ export function AgencySettingsView() {
                     <label className="block text-[11px] font-medium text-slate-400 mb-1.5">
                       Workspace Density
                     </label>
-                    <div className="inline-flex p-1 rounded-xl bg-[#07080D] border border-white/10">
+                    <div className="inline-flex p-1 rounded-xl bg-[#090B10] border border-white/[0.07]">
                       {(['comfortable', 'compact'] as const).map((mode) => (
                         <button
                           key={mode}
                           type="button"
                           onClick={() => setDensity(mode)}
-                          className={`px-3.5 py-1.5 rounded-lg text-xs font-medium capitalize inline-flex items-center gap-1.5 cursor-pointer ${
+                          className={`relative px-3.5 py-1.5 rounded-lg text-xs font-medium capitalize inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                             density === mode
-                              ? 'bg-violet-600 text-white'
-                              : 'text-slate-400'
+                              ? 'text-white'
+                              : 'text-slate-400 hover:text-slate-200'
                           }`}
                         >
-                          <SlidersHorizontal className="w-3 h-3" />
-                          {mode}
+                          {density === mode && (
+                            <motion.span
+                              layoutId="hqDensityPill"
+                              transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                              className="absolute inset-0 rounded-lg bg-[#161B22] border border-sky-400/35"
+                            />
+                          )}
+                          <SlidersHorizontal className="relative z-10 w-3 h-3 text-sky-400" />
+                          <span className="relative z-10">{mode}</span>
                         </button>
                       ))}
                     </div>
@@ -1090,7 +1113,7 @@ export function AgencySettingsView() {
                   ).map((item) => (
                     <div
                       key={item.key}
-                      className="flex items-center justify-between gap-2 rounded-xl bg-[#0B0D14]/80 border border-white/[0.08] px-3 py-2.5 text-xs text-zinc-200"
+                      className="flex items-center justify-between gap-2 rounded-xl bg-[#090B10] border border-white/[0.07] px-3 py-2.5 text-xs text-slate-200"
                     >
                       <span>{item.label}</span>
                       <ToggleSwitch
@@ -1099,15 +1122,15 @@ export function AgencySettingsView() {
                           patchAgency({ [item.key]: checked })
                         }
                         label={item.label}
-                        accent="violet"
+                        accent="sky"
                       />
                     </div>
                   ))}
                 </div>
 
-                <div className="rounded-xl bg-emerald-500/[0.08] border border-emerald-500/25 p-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div className="rounded-xl bg-emerald-500/[0.07] border border-emerald-500/25 p-3.5 flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <p className="text-xs font-semibold text-emerald-200">
+                    <p className="text-xs font-semibold text-emerald-300">
                       Automated Client ROI Digest Schedule
                     </p>
                     <p className="text-[11px] text-emerald-200/75">
@@ -1122,7 +1145,7 @@ export function AgencySettingsView() {
                           roiDigestFrequency: e.target.value as 'weekly' | 'monthly',
                         })
                       }
-                      className="pd-input py-1.5 px-2.5 text-xs cursor-pointer"
+                      className="os-input py-1.5 px-2.5 text-xs cursor-pointer"
                     >
                       <option value="weekly">Weekly</option>
                       <option value="monthly">Monthly</option>
@@ -1138,7 +1161,7 @@ export function AgencySettingsView() {
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
+                <div className="pt-3 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="text-xs font-semibold text-red-300">
                       Clear All Agency Data (Start Blank)
@@ -1165,9 +1188,9 @@ export function AgencySettingsView() {
       {/* Guarded In-App Confirmation Modal */}
       {wipeConfirmOpen && (
         <div className="fixed inset-0 z-[95] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-2xl bg-[#11131D] border border-red-500/35 p-6 space-y-4 shadow-2xl">
+          <div className="w-full max-w-md rounded-2xl hq-glass-popover border-red-500/35 p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="font-display text-base font-bold text-slate-50 flex items-center gap-2">
+              <h3 className="font-display text-base font-bold tracking-[-0.02em] text-slate-50 flex items-center gap-2">
                 <Trash2 className="w-4 h-4 text-red-400" />
                 Reset Agency to Blank State?
               </h3>
@@ -1187,7 +1210,7 @@ export function AgencySettingsView() {
               <button
                 type="button"
                 onClick={() => setWipeConfirmOpen(false)}
-                className="px-4 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-xs text-slate-200 cursor-pointer"
+                className="pd-btn-secondary px-4 py-2 rounded-xl text-xs cursor-pointer"
               >
                 Cancel
               </button>

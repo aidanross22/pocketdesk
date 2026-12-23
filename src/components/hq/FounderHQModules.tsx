@@ -27,6 +27,7 @@ import {
   SocialMediaManager,
   SocialPrefillDraft,
 } from '@/components/hq/SocialMediaManager';
+import { EmptyState, Tabs, ToggleSwitch } from '@/components/ui';
 import {
   CampaignChannel,
   CaseStudyResult,
@@ -78,12 +79,24 @@ export function SnapshotsManager({
     pushToast({ title: 'Snapshot blueprint saved!' });
   }
 
+  function handleBentoMouseMove(e: React.MouseEvent<HTMLDivElement>) {
+    if (
+      typeof window !== 'undefined' &&
+      !window.matchMedia('(pointer: fine)').matches
+    ) {
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+    e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
+  }
+
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="os-panel p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-lg font-bold text-slate-50 flex items-center gap-2">
-            <Layers className="w-5 h-5 text-violet-400" />
+          <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-slate-50 flex items-center gap-2">
+            <Layers className="w-5 h-5 text-sky-400" />
             Industry Snapshots & Custom Values
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">
@@ -97,14 +110,14 @@ export function SnapshotsManager({
             value={newSnapName}
             onChange={(e) => setNewSnapName(e.target.value)}
             placeholder="New Snapshot name..."
-            className="bg-[#07080D] border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500"
+            className="os-input px-3 py-2 text-xs"
           />
           <select
             value={newSnapSourceTenant}
             onChange={(e) => setNewSnapSourceTenant(e.target.value)}
             aria-label="Clone from sub-account"
             disabled={clientTenants.length === 0}
-            className="bg-[#07080D] border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-200 disabled:opacity-50"
+            className="os-input px-3 py-2 text-xs disabled:opacity-50"
           >
             {clientTenants.length === 0 ? (
               <option value="">No sub-accounts yet</option>
@@ -119,7 +132,7 @@ export function SnapshotsManager({
           <button
             type="submit"
             disabled={clientTenants.length === 0}
-            className="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-40 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
+            className="os-btn-primary px-3.5 py-2 rounded-xl disabled:opacity-40 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             Save Snapshot
@@ -127,6 +140,7 @@ export function SnapshotsManager({
         </form>
       </div>
 
+      {/* 2x2 Bento Grid with Cursor-Tracking Specular Hover */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {db.snapshots.map((snap) => {
           const targetId =
@@ -134,30 +148,39 @@ export function SnapshotsManager({
           return (
             <div
               key={snap.id}
-              className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-5 flex flex-col justify-between gap-4"
+              onMouseMove={handleBentoMouseMove}
+              className="group relative overflow-hidden os-panel p-5 flex flex-col justify-between gap-4 transition-colors duration-150 hover:border-white/[0.14]"
             >
-              <div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+                style={{
+                  background:
+                    'radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgba(56, 189, 248, 0.11), transparent 65%)',
+                }}
+              />
+              <div className="relative z-10">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-mono-num uppercase px-2.5 py-0.5 rounded-full bg-violet-500/15 border border-violet-500/30 text-violet-300">
+                  <span className="text-[10px] font-mono-num uppercase px-2.5 py-0.5 rounded-full bg-sky-500/10 border border-sky-400/25 text-sky-300">
                     {snap.vertical}
                   </span>
                   <span className="font-mono-num text-[11px] text-slate-400">
                     Deployed {snap.deployedCount}x
                   </span>
                 </div>
-                <h3 className="font-display text-base font-bold text-slate-50 mt-2">
+                <h3 className="font-display text-base font-bold tracking-[-0.02em] text-slate-50 mt-2">
                   {snap.name}
                 </h3>
                 <p className="text-xs text-slate-400 mt-1">{snap.description}</p>
-                <div className="mt-3 rounded-xl bg-[#07080D]/80 border border-white/10 p-3 text-[11px] text-slate-300">
-                  <span className="text-violet-300 font-medium">
+                <div className="mt-3 rounded-xl bg-[#090B10] border border-white/[0.07] p-3 text-[11px] text-slate-300 leading-relaxed">
+                  <span className="text-sky-400 font-medium">
                     Missed-Call Script:{' '}
                   </span>
                   {snap.missedCallScript}
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-white/10">
+              <div className="relative z-10 flex flex-wrap items-center gap-2 pt-3 border-t border-white/[0.06]">
                 <select
                   value={targetId}
                   onChange={(e) =>
@@ -167,16 +190,21 @@ export function SnapshotsManager({
                     }))
                   }
                   aria-label="Select target sub-account"
-                  className="flex-1 bg-[#07080D] border border-white/10 rounded-xl px-2.5 py-2 text-xs text-slate-200"
+                  className="os-input flex-1 px-2.5 py-2 text-xs"
                 >
-                  {clientTenants.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
-                    </option>
-                  ))}
+                  {clientTenants.length === 0 ? (
+                    <option value="">No sub-accounts yet</option>
+                  ) : (
+                    clientTenants.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name}
+                      </option>
+                    ))
+                  )}
                 </select>
                 <button
                   type="button"
+                  disabled={!targetId}
                   onClick={() => {
                     dataService.deploySnapshotToTenant(snap.id, targetId);
                     const targetName =
@@ -187,7 +215,7 @@ export function SnapshotsManager({
                       description: `Updated services & scripts in ${targetName}.`,
                     });
                   }}
-                  className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                 >
                   <Rocket className="w-3.5 h-3.5" />
                   1-Click Deploy
@@ -199,10 +227,10 @@ export function SnapshotsManager({
       </div>
 
       {/* Custom Values Quick Table */}
-      <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-5">
+      <div className="os-panel p-5">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h3 className="font-display text-base font-bold text-slate-100">
+            <h3 className="font-display text-base font-bold tracking-[-0.02em] text-slate-100">
               Sub-Account Custom Values
             </h3>
             <p className="text-xs text-slate-400">
@@ -211,29 +239,37 @@ export function SnapshotsManager({
             </p>
           </div>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-          {clientTenants.map((t) => (
-            <div
-              key={t.id}
-              className="rounded-xl bg-white/[0.03] border border-white/10 p-3.5 space-y-2"
-            >
-              <p className="text-xs font-semibold text-slate-100 truncate">
-                {t.name}
-              </p>
-              <p className="font-mono-num text-[11px] text-slate-400 truncate">
-                Owner: {t.customValues.owner_first_name} · {t.customValues.phone}
-              </p>
-              <button
-                type="button"
-                onClick={() => onOpenCustomValues(t.id)}
-                className="w-full py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[11px] font-medium text-violet-200 inline-flex items-center justify-center gap-1 cursor-pointer"
+        {clientTenants.length === 0 ? (
+          <EmptyState
+            icon={<Sliders className="w-5 h-5" />}
+            title="No sub-accounts configured yet"
+            description="Create a client sub-account to populate business custom values across SMS scripts and booking pages."
+          />
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+            {clientTenants.map((t) => (
+              <div
+                key={t.id}
+                className="rounded-xl bg-[#090B10] border border-white/[0.07] hover:border-white/[0.14] transition-colors p-3.5 space-y-2"
               >
-                <Sliders className="w-3 h-3" />
-                Edit Custom Values
-              </button>
-            </div>
-          ))}
-        </div>
+                <p className="text-xs font-semibold text-slate-100 truncate">
+                  {t.name}
+                </p>
+                <p className="font-mono-num text-[11px] text-slate-400 truncate">
+                  Owner: {t.customValues.owner_first_name} · {t.customValues.phone}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => onOpenCustomValues(t.id)}
+                  className="pd-btn-secondary w-full py-1.5 rounded-lg text-[11px] font-medium inline-flex items-center justify-center gap-1 cursor-pointer"
+                >
+                  <Sliders className="w-3 h-3 text-sky-400" />
+                  Edit Custom Values
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -312,10 +348,10 @@ export function MarketingHubModule() {
   return (
     <div className="space-y-6">
       {/* Marketing Manager Header & Sub-Navigation */}
-      <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="os-panel p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-lg font-bold text-slate-50 flex items-center gap-2">
-            <Megaphone className="w-5 h-5 text-violet-400" />
+          <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-slate-50 flex items-center gap-2">
+            <Megaphone className="w-5 h-5 text-sky-400" />
             Marketing Manager
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">
@@ -323,44 +359,30 @@ export function MarketingHubModule() {
           </p>
         </div>
 
-        <div className="inline-flex flex-wrap rounded-xl bg-[#07080D] border border-white/10 p-1 gap-1">
-          <button
-            type="button"
-            onClick={() => setActiveTab('social')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition cursor-pointer ${
-              activeTab === 'social'
-                ? 'bg-violet-600 text-white shadow'
-                : 'text-slate-400 hover:text-slate-100'
-            }`}
-          >
-            <Share2 className="w-3.5 h-3.5" />
-            Social Media ({hqSocialCount})
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('campaigns')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition cursor-pointer ${
-              activeTab === 'campaigns'
-                ? 'bg-violet-600 text-white shadow'
-                : 'text-slate-400 hover:text-slate-100'
-            }`}
-          >
-            <Megaphone className="w-3.5 h-3.5" />
-            Campaigns & CAC ({db.hqCampaigns.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('case_studies')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition cursor-pointer ${
-              activeTab === 'case_studies'
-                ? 'bg-violet-600 text-white shadow'
-                : 'text-slate-400 hover:text-slate-100'
-            }`}
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            AI Case Studies
-          </button>
-        </div>
+        <Tabs
+          layoutId="hqMarketingTab"
+          value={activeTab}
+          onChange={setActiveTab}
+          items={[
+            {
+              id: 'social' as const,
+              label: 'Social Media',
+              icon: Share2,
+              badge: hqSocialCount,
+            },
+            {
+              id: 'campaigns' as const,
+              label: 'Campaigns & CAC',
+              icon: Megaphone,
+              badge: db.hqCampaigns.length,
+            },
+            {
+              id: 'case_studies' as const,
+              label: 'AI Case Studies',
+              icon: Sparkles,
+            },
+          ]}
+        />
       </div>
 
       {activeTab === 'social' && (
@@ -375,7 +397,7 @@ export function MarketingHubModule() {
         <div className="space-y-6">
           {/* CAC vs LTV Summary */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-4">
+            <div className="os-panel p-4">
               <p className="text-[11px] font-mono-num uppercase text-slate-400">
                 Total Spend
               </p>
@@ -383,7 +405,7 @@ export function MarketingHubModule() {
                 ${totals.spend.toLocaleString()}
               </p>
             </div>
-            <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-4">
+            <div className="os-panel p-4">
               <p className="text-[11px] font-mono-num uppercase text-slate-400">
                 Clients Closed
               </p>
@@ -391,16 +413,16 @@ export function MarketingHubModule() {
                 {totals.closed}
               </p>
             </div>
-            <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-4">
+            <div className="os-panel p-4">
               <p className="text-[11px] font-mono-num uppercase text-slate-400">
                 Blended CAC
               </p>
-              <p className="font-mono-num text-2xl font-bold text-amber-300 mt-1">
+              <p className="font-mono-num text-2xl font-bold text-amber-400 mt-1">
                 ${totals.cac}
               </p>
             </div>
-            <div className="rounded-2xl bg-[#11131D]/90 border border-emerald-500/30 p-4">
-              <p className="text-[11px] font-mono-num uppercase text-emerald-300">
+            <div className="os-panel border-emerald-500/25 p-4">
+              <p className="text-[11px] font-mono-num uppercase text-emerald-400/90">
                 Avg. Client LTV (LTV:CAC)
               </p>
               <p className="font-mono-num text-2xl font-bold text-emerald-400 mt-1">
@@ -411,10 +433,10 @@ export function MarketingHubModule() {
           </div>
 
           {/* Acquisition Campaigns Table */}
-          <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-5 space-y-4">
+          <div className="os-panel p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h3 className="font-display text-base font-bold text-slate-50 flex items-center gap-2">
-                <Megaphone className="w-4 h-4 text-violet-400" />
+              <h3 className="font-display text-base font-bold tracking-[-0.02em] text-slate-50 flex items-center gap-2">
+                <Megaphone className="w-4 h-4 text-sky-400" />
                 Acquisition Channels & Campaigns
               </h3>
               <form onSubmit={handleAddCampaign} className="flex flex-wrap gap-2">
@@ -423,12 +445,12 @@ export function MarketingHubModule() {
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   placeholder="New campaign name..."
-                  className="bg-[#07080D] border border-white/10 rounded-xl px-3 py-1.5 text-xs text-slate-100"
+                  className="os-input px-3 py-1.5 text-xs"
                 />
                 <select
                   value={newChannel}
                   onChange={(e) => setNewChannel(e.target.value as CampaignChannel)}
-                  className="bg-[#07080D] border border-white/10 rounded-xl px-2.5 py-1.5 text-xs text-slate-200"
+                  className="os-input px-2.5 py-1.5 text-xs"
                 >
                   <option value="Cold Outreach">Cold Outreach</option>
                   <option value="Short-Form Video">Short-Form Video</option>
@@ -441,11 +463,11 @@ export function MarketingHubModule() {
                   value={newSpend}
                   onChange={(e) => setNewSpend(e.target.value)}
                   placeholder="Spend $"
-                  className="w-24 bg-[#07080D] border border-white/10 rounded-xl px-2.5 py-1.5 font-mono-num text-xs text-slate-100"
+                  className="os-input w-24 px-2.5 py-1.5 font-mono-num text-xs"
                 />
                 <button
                   type="submit"
-                  className="px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white cursor-pointer"
+                  className="os-btn-primary px-3.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer"
                 >
                   + Add
                 </button>
@@ -455,7 +477,7 @@ export function MarketingHubModule() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-white/10 text-slate-400 font-mono-num text-[11px]">
+                  <tr className="border-b border-white/[0.06] text-slate-400 font-mono-num text-[11px]">
                     <th className="py-2.5 pr-4">Campaign</th>
                     <th className="py-2.5 pr-4">Channel</th>
                     <th className="py-2.5 pr-4">Spend</th>
@@ -466,7 +488,7 @@ export function MarketingHubModule() {
                     <th className="py-2.5 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/5">
+                <tbody className="divide-y divide-white/[0.05]">
                   {db.hqCampaigns.length === 0 ? (
                     <tr>
                       <td colSpan={8} className="py-6 text-center text-slate-400">
@@ -497,7 +519,7 @@ export function MarketingHubModule() {
                           <td className="py-3 pr-4 font-mono-num text-emerald-400 font-semibold">
                             {c.clientsClosed}
                           </td>
-                          <td className="py-3 pr-4 font-mono-num text-amber-300">
+                          <td className="py-3 pr-4 font-mono-num text-amber-400">
                             ${cac}
                           </td>
                           <td className="py-3 text-right space-x-2">
@@ -508,7 +530,7 @@ export function MarketingHubModule() {
                                   clientsClosed: c.clientsClosed + 1,
                                 })
                               }
-                              className="px-2 py-1 rounded bg-emerald-500/15 text-emerald-300 text-[11px] hover:bg-emerald-500/25 cursor-pointer"
+                              className="px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 text-[11px] hover:bg-emerald-500/25 cursor-pointer"
                             >
                               +1 Close
                             </button>
@@ -536,11 +558,15 @@ export function MarketingHubModule() {
       )}
 
       {activeTab === 'case_studies' && (
-        <div className="rounded-2xl bg-gradient-to-br from-violet-950/35 to-[#11131D]/95 border border-violet-500/30 p-5 space-y-4">
+        <div
+          className={`os-panel p-5 space-y-4 ${
+            generatingCase ? 'hq-ai-breathing' : ''
+          }`}
+        >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="font-display text-base font-bold text-slate-50 flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-violet-400" />
+              <h3 className="font-display text-base font-bold tracking-[-0.02em] text-slate-50 flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-sky-400" />
                 AI Proof-to-Marketing Generator
               </h3>
               <p className="text-xs text-slate-400 mt-0.5">
@@ -553,7 +579,7 @@ export function MarketingHubModule() {
                 onChange={(e) => setSelectedTenantId(e.target.value)}
                 aria-label="Select client for case study"
                 disabled={clientTenants.length === 0}
-                className="bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100 disabled:opacity-50"
+                className="os-input px-3 py-2 text-xs disabled:opacity-50"
               >
                 {clientTenants.length === 0 ? (
                   <option value="">No client sub-accounts yet</option>
@@ -569,7 +595,7 @@ export function MarketingHubModule() {
                 type="button"
                 onClick={handleGenerateCaseStudy}
                 disabled={generatingCase || clientTenants.length === 0}
-                className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-40 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
+                className="os-btn-primary px-4 py-2 rounded-xl disabled:opacity-40 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 {generatingCase ? 'Generating...' : 'Turn Results into Case Study'}
@@ -595,10 +621,10 @@ export function MarketingHubModule() {
                 ).map((item) => (
                   <div
                     key={item.key}
-                    className="rounded-xl bg-[#07080D]/80 border border-white/10 p-4 flex flex-col justify-between gap-3"
+                    className="rounded-xl bg-[#090B10] border border-white/[0.07] p-4 flex flex-col justify-between gap-3"
                   >
                     <div>
-                      <p className="text-[11px] font-mono-num uppercase text-violet-300 mb-1.5">
+                      <p className="text-[11px] font-mono-num uppercase text-sky-400 mb-1.5">
                         {item.label}
                       </p>
                       <p className="text-xs text-slate-200 leading-relaxed">
@@ -614,7 +640,7 @@ export function MarketingHubModule() {
                           pushToast({ title: `${item.label} copied` });
                           window.setTimeout(() => setCopiedKey(null), 1500);
                         }}
-                        className="px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-[11px] text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                        className="pd-btn-secondary px-2.5 py-1 rounded-lg text-[11px] inline-flex items-center gap-1 cursor-pointer"
                       >
                         {copiedKey === item.key ? (
                           <Check className="w-3 h-3 text-emerald-400" />
@@ -634,7 +660,7 @@ export function MarketingHubModule() {
                             });
                             setActiveTab('social');
                           }}
-                          className="px-2.5 py-1 rounded-lg bg-violet-600 hover:bg-violet-500 text-[11px] font-medium text-white inline-flex items-center gap-1 cursor-pointer"
+                          className="os-btn-primary px-2.5 py-1 rounded-lg text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer"
                         >
                           <Send className="w-3 h-3" />
                           Send to Social Composer
@@ -666,9 +692,9 @@ export function FeatureLabManager() {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="os-panel p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-lg font-bold text-slate-50 flex items-center gap-2">
+          <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-slate-50 flex items-center gap-2">
             <FlaskConical className="w-5 h-5 text-amber-400" />
             Feature Lab & Rollout Manager
           </h2>
@@ -680,7 +706,7 @@ export function FeatureLabManager() {
           <button
             type="button"
             onClick={() => router.push(`/app/${sandboxTenant.slug}`)}
-            className="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-xs font-semibold text-amber-200 cursor-pointer"
+            className="px-3.5 py-2 rounded-xl bg-amber-500/12 hover:bg-amber-500/20 border border-amber-500/30 text-xs font-semibold text-amber-300 cursor-pointer transition-colors"
           >
             Open {sandboxTenant.name} →
           </button>
@@ -691,21 +717,21 @@ export function FeatureLabManager() {
         {db.featureFlags.map((flag) => (
           <div
             key={flag.key}
-            className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-4 sm:p-5 space-y-4"
+            className="os-panel p-4 sm:p-5 space-y-4 transition-colors hover:border-white/[0.12]"
           >
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="font-display text-sm sm:text-base font-bold text-slate-50">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="font-display text-sm sm:text-base font-bold tracking-[-0.02em] text-slate-50">
                     {flag.name}
                   </h3>
                   <span
                     className={`text-[10px] font-mono-num px-2 py-0.5 rounded-full border ${
                       flag.stage === 'GA'
-                        ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
+                        ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-400'
                         : flag.stage === 'Beta'
-                        ? 'bg-violet-500/15 border-violet-500/30 text-violet-300'
-                        : 'bg-amber-500/15 border-amber-500/30 text-amber-300'
+                        ? 'bg-sky-500/12 border-sky-400/30 text-sky-300'
+                        : 'bg-amber-500/12 border-amber-500/30 text-amber-300'
                     }`}
                   >
                     {flag.stage} · {flag.tierLabel}
@@ -714,24 +740,26 @@ export function FeatureLabManager() {
                 <p className="text-xs text-slate-400 mt-1">{flag.description}</p>
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  dataService.setGlobalFeatureFlag(flag.key, !flag.globalEnabled);
-                  pushToast({
-                    title: `${flag.name} Global: ${
-                      !flag.globalEnabled ? 'ON' : 'OFF'
-                    }`,
-                  });
-                }}
-                className={`px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
-                  flag.globalEnabled
-                    ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200'
-                    : 'bg-white/[0.04] border-white/10 text-slate-400'
-                }`}
-              >
-                Global: {flag.globalEnabled ? 'ON' : 'OFF'}
-              </button>
+              <div className="inline-flex items-center gap-2.5 rounded-xl bg-[#090B10] border border-white/[0.07] px-3 py-1.5">
+                <span
+                  className={`font-mono-num text-[11px] font-semibold ${
+                    flag.globalEnabled ? 'text-emerald-400' : 'text-slate-500'
+                  }`}
+                >
+                  Global {flag.globalEnabled ? 'ON' : 'OFF'}
+                </span>
+                <ToggleSwitch
+                  checked={flag.globalEnabled}
+                  onChange={(next) => {
+                    dataService.setGlobalFeatureFlag(flag.key, next);
+                    pushToast({
+                      title: `${flag.name} Global: ${next ? 'ON' : 'OFF'}`,
+                    });
+                  }}
+                  label={`Toggle ${flag.name} globally`}
+                  accent="emerald"
+                />
+              </div>
             </div>
 
             {/* Tier Controls */}
@@ -746,10 +774,10 @@ export function FeatureLabManager() {
                     onClick={() =>
                       dataService.setTierFeatureFlag(flag.key, tier, !enabled)
                     }
-                    className={`px-2.5 py-1 rounded-full border cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-full border font-mono-num cursor-pointer transition-colors ${
                       enabled
-                        ? 'bg-violet-600/30 border-violet-400/50 text-violet-100'
-                        : 'bg-white/[0.02] border-white/10 text-slate-500'
+                        ? 'bg-sky-500/15 border-sky-400/35 text-sky-200'
+                        : 'bg-[#090B10] border-white/[0.08] text-slate-500 hover:text-slate-300'
                     }`}
                   >
                     {tier === 'wedge'
@@ -763,43 +791,49 @@ export function FeatureLabManager() {
             </div>
 
             {/* Per-Sub-Account Overrides */}
-            <div className="pt-3 border-t border-white/10">
+            <div className="pt-3 border-t border-white/[0.06]">
               <p className="text-[11px] text-slate-500 mb-2">
                 Per Sub-Account Toggle:
               </p>
-              <div className="flex flex-wrap gap-2">
-                {clientTenants.map((t: Tenant) => {
-                  const effective = dataService.isFeatureEnabled(t.id, flag.key);
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => {
-                        dataService.setTenantFeatureOverride(
-                          t.id,
-                          flag.key,
-                          !effective
-                        );
-                        pushToast({
-                          title: `${flag.name} ${!effective ? 'unlocked' : 'disabled'} for ${t.name}`,
-                        });
-                      }}
-                      className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                        effective
-                          ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-200'
-                          : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-slate-200'
-                      }`}
-                    >
-                      <span
-                        className={`w-1.5 h-1.5 rounded-full ${
-                          effective ? 'bg-emerald-400' : 'bg-slate-600'
+              {clientTenants.length === 0 ? (
+                <p className="text-[11px] text-slate-500">
+                  No client sub-accounts created yet.
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {clientTenants.map((t: Tenant) => {
+                    const effective = dataService.isFeatureEnabled(t.id, flag.key);
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => {
+                          dataService.setTenantFeatureOverride(
+                            t.id,
+                            flag.key,
+                            !effective
+                          );
+                          pushToast({
+                            title: `${flag.name} ${!effective ? 'unlocked' : 'disabled'} for ${t.name}`,
+                          });
+                        }}
+                        className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                          effective
+                            ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-300'
+                            : 'bg-[#090B10] border-white/[0.08] text-slate-400 hover:text-slate-200'
                         }`}
-                      />
-                      {t.name}
-                    </button>
-                  );
-                })}
-              </div>
+                      >
+                        <span
+                          className={`w-1.5 h-1.5 rounded-full ${
+                            effective ? 'bg-emerald-400' : 'bg-slate-600'
+                          }`}
+                        />
+                        {t.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
         ))}
@@ -979,9 +1013,9 @@ export function SaaSRebillingTracker() {
   return (
     <div className="space-y-5">
       {/* Header + Margin KPI + Website Add-On Default Pricing */}
-      <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="os-panel p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-lg font-bold text-slate-50 flex items-center gap-2">
+          <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-slate-50 flex items-center gap-2">
             <DollarSign className="w-5 h-5 text-emerald-400" />
             SaaS Mode, Payment Gateways & Rebilling
           </h2>
@@ -990,7 +1024,7 @@ export function SaaSRebillingTracker() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <div className="rounded-xl bg-[#07080D] border border-white/10 px-3.5 py-2">
+          <div className="rounded-xl bg-[#090B10] border border-white/[0.08] px-3.5 py-2">
             <label className="block text-[10px] font-mono-num uppercase text-slate-400">
               Website & Forms Add-On ($/mo)
             </label>
@@ -1003,11 +1037,11 @@ export function SaaSRebillingTracker() {
                   landingPageAddonFee: Math.max(0, Number(e.target.value) || 0),
                 })
               }
-              className="w-24 bg-transparent font-mono-num text-sm font-bold text-violet-300 focus:outline-none"
+              className="w-24 bg-transparent font-mono-num text-sm font-bold text-sky-400 focus:outline-none"
             />
           </div>
           <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/30 px-4 py-2 text-right">
-            <p className="text-[10px] font-mono-num uppercase text-emerald-300">
+            <p className="text-[10px] font-mono-num uppercase text-emerald-400/90">
               Projected Monthly Gross Margin
             </p>
             <p className="font-mono-num text-xl font-bold text-emerald-400">
@@ -1018,11 +1052,11 @@ export function SaaSRebillingTracker() {
       </div>
 
       {/* Connected Payment Methods / Gateways */}
-      <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-5 space-y-4">
+      <div className="os-panel p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="font-display text-base font-bold text-slate-50 flex items-center gap-2">
-              <CreditCard className="w-4 h-4 text-violet-400" />
+            <h3 className="font-display text-base font-bold tracking-[-0.02em] text-slate-50 flex items-center gap-2">
+              <CreditCard className="w-4 h-4 text-sky-400" />
               Your Connected Forms of Payment
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
@@ -1032,7 +1066,7 @@ export function SaaSRebillingTracker() {
           <button
             type="button"
             onClick={() => setShowGatewayForm((v) => !v)}
-            className="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
+            className="os-btn-primary px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
             {showGatewayForm ? (
               <>
@@ -1051,7 +1085,7 @@ export function SaaSRebillingTracker() {
         {showGatewayForm && (
           <form
             onSubmit={handleConnectGateway}
-            className="rounded-xl bg-[#07080D]/80 border border-violet-500/30 p-4 space-y-3"
+            className="rounded-xl bg-[#090B10] border border-sky-400/25 p-4 space-y-3"
           >
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div>
@@ -1066,7 +1100,7 @@ export function SaaSRebillingTracker() {
                     const meta = PAYMENT_PROVIDERS.find((p) => p.id === next);
                     if (meta) setGwFeePct(String(meta.defaultFeePct));
                   }}
-                  className="w-full bg-[#11131D] border border-white/15 rounded-lg px-2.5 py-2 text-xs text-slate-100"
+                  className="os-input w-full rounded-lg px-2.5 py-2 text-xs"
                 >
                   {PAYMENT_PROVIDERS.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -1084,7 +1118,7 @@ export function SaaSRebillingTracker() {
                   value={gwLabel}
                   onChange={(e) => setGwLabel(e.target.value)}
                   placeholder={selectedProviderMeta.label.split(' (')[0]}
-                  className="w-full bg-[#11131D] border border-white/15 rounded-lg px-2.5 py-2 text-xs text-slate-100"
+                  className="os-input w-full rounded-lg px-2.5 py-2 text-xs"
                 />
               </div>
               <div>
@@ -1097,7 +1131,7 @@ export function SaaSRebillingTracker() {
                   value={gwIdentifier}
                   onChange={(e) => setGwIdentifier(e.target.value)}
                   placeholder={selectedProviderMeta.placeholder}
-                  className="w-full bg-[#11131D] border border-white/15 rounded-lg px-2.5 py-2 text-xs text-slate-100"
+                  className="os-input w-full rounded-lg px-2.5 py-2 font-mono-num text-xs"
                 />
               </div>
             </div>
@@ -1115,7 +1149,7 @@ export function SaaSRebillingTracker() {
                     selectedProviderMeta.urlPlaceholder ||
                     'https://checkout.yourdomain.com/pay'
                   }
-                  className="w-full bg-[#11131D] border border-white/15 rounded-lg px-2.5 py-2 text-xs text-slate-100"
+                  className="os-input w-full rounded-lg px-2.5 py-2 font-mono-num text-xs"
                 />
               </div>
               <div>
@@ -1128,18 +1162,18 @@ export function SaaSRebillingTracker() {
                   min={0}
                   value={gwFeePct}
                   onChange={(e) => setGwFeePct(e.target.value)}
-                  className="w-full bg-[#11131D] border border-white/15 rounded-lg px-2.5 py-2 font-mono-num text-xs text-slate-100"
+                  className="os-input w-full rounded-lg px-2.5 py-2 font-mono-num text-xs"
                 />
               </div>
-              <label className="flex items-center gap-2 text-xs text-slate-200 pb-2 cursor-pointer">
-                <input
-                  type="checkbox"
+              <div className="flex items-center gap-2.5 text-xs text-slate-200 pb-2">
+                <ToggleSwitch
                   checked={gwRecurring}
-                  onChange={(e) => setGwRecurring(e.target.checked)}
-                  className="w-4 h-4 accent-violet-500"
+                  onChange={setGwRecurring}
+                  label="Supports Auto-Billing"
+                  accent="sky"
                 />
-                Supports Auto-Billing
-              </label>
+                <span>Supports Auto-Billing</span>
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
@@ -1148,7 +1182,7 @@ export function SaaSRebillingTracker() {
                 value={gwInstructions}
                 onChange={(e) => setGwInstructions(e.target.value)}
                 placeholder="Optional invoice instructions (e.g. Autodeposit enabled — include business name in memo)"
-                className="flex-1 min-w-[240px] bg-[#11131D] border border-white/15 rounded-lg px-2.5 py-2 text-xs text-slate-100"
+                className="os-input flex-1 min-w-[240px] rounded-lg px-2.5 py-2 text-xs"
               />
               <button
                 type="submit"
@@ -1161,27 +1195,30 @@ export function SaaSRebillingTracker() {
         )}
 
         {gateways.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-white/10 bg-[#07080D]/40 p-5 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs text-slate-400">
-              No payment gateways connected yet. Connect Stripe, Square, PayPal, Interac e-Transfer, or Bank ACH to issue SaaS checkout links.
-            </p>
-            <button
-              type="button"
-              onClick={() => setShowGatewayForm(true)}
-              className="text-xs font-semibold text-violet-300 hover:text-violet-200 cursor-pointer"
-            >
-              + Connect your first payment method
-            </button>
-          </div>
+          <EmptyState
+            icon={<CreditCard className="w-5 h-5" />}
+            title="No payment gateways connected yet"
+            description="Connect Stripe, Square, PayPal, Interac e-Transfer, or Bank ACH to issue SaaS checkout links directly."
+            action={
+              <button
+                type="button"
+                onClick={() => setShowGatewayForm(true)}
+                className="os-btn-primary px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Connect First Payment Method
+              </button>
+            }
+          />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
             {gateways.map((gw) => (
               <div
                 key={gw.id}
-                className={`rounded-xl border p-4 space-y-2.5 ${
+                className={`rounded-xl border p-4 space-y-2.5 transition-colors ${
                   gw.isDefault
-                    ? 'bg-violet-950/20 border-violet-500/40'
-                    : 'bg-[#07080D]/70 border-white/10'
+                    ? 'bg-[#090B10] border-sky-400/35 shadow-[inset_0_1px_0_rgba(56,189,248,0.12)]'
+                    : 'bg-[#090B10] border-white/[0.07] hover:border-white/[0.14]'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
@@ -1191,7 +1228,7 @@ export function SaaSRebillingTracker() {
                         {gw.label}
                       </p>
                       {gw.isDefault && (
-                        <span className="px-2 py-0.5 rounded-full bg-violet-500/20 border border-violet-400/35 text-[10px] font-mono-num text-violet-200">
+                        <span className="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/30 text-[10px] font-mono-num text-sky-300">
                           Default
                         </span>
                       )}
@@ -1203,8 +1240,8 @@ export function SaaSRebillingTracker() {
                   <span
                     className={`px-2 py-0.5 rounded-full text-[10px] font-mono-num border ${
                       gw.status === 'connected'
-                        ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
-                        : 'bg-amber-500/15 border-amber-500/30 text-amber-300'
+                        ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-400'
+                        : 'bg-amber-500/12 border-amber-500/30 text-amber-300'
                     }`}
                   >
                     {gw.status}
@@ -1223,7 +1260,7 @@ export function SaaSRebillingTracker() {
                   </p>
                 )}
 
-                <div className="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+                <div className="pt-2 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5">
                     {!gw.isDefault && (
                       <button
@@ -1232,7 +1269,7 @@ export function SaaSRebillingTracker() {
                           dataService.setDefaultPaymentGateway(gw.id);
                           pushToast({ title: `${gw.label} set as default` });
                         }}
-                        className="px-2 py-1 rounded bg-white/[0.05] hover:bg-white/[0.1] text-[10px] text-slate-200 cursor-pointer"
+                        className="pd-btn-secondary px-2 py-1 rounded text-[10px] cursor-pointer"
                       >
                         Make Default
                       </button>
@@ -1245,7 +1282,7 @@ export function SaaSRebillingTracker() {
                             gw.status === 'connected' ? 'paused' : 'connected',
                         })
                       }
-                      className="px-2 py-1 rounded bg-white/[0.05] hover:bg-white/[0.1] text-[10px] text-slate-300 cursor-pointer"
+                      className="pd-btn-secondary px-2 py-1 rounded text-[10px] cursor-pointer"
                     >
                       {gw.status === 'connected' ? 'Pause' : 'Resume'}
                     </button>
@@ -1269,10 +1306,10 @@ export function SaaSRebillingTracker() {
       </div>
 
       {/* Per-Sub-Account Billing & Website Add-On Table */}
-      <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-5 overflow-x-auto">
+      <div className="os-panel p-5 overflow-x-auto">
         <table className="w-full text-left text-xs">
           <thead>
-            <tr className="border-b border-white/10 text-slate-400 font-mono-num text-[11px]">
+            <tr className="border-b border-white/[0.06] text-slate-400 font-mono-num text-[11px]">
               <th className="py-2.5 pr-4">Sub-Account</th>
               <th className="py-2.5 pr-4">Base Plan</th>
               <th className="py-2.5 pr-4">Website Add-On</th>
@@ -1282,7 +1319,7 @@ export function SaaSRebillingTracker() {
               <th className="py-2.5 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-white/5">
+          <tbody className="divide-y divide-white/[0.05]">
             {clients.length === 0 ? (
               <tr>
                 <td
@@ -1329,10 +1366,10 @@ export function SaaSRebillingTracker() {
                                 : 'Website Add-On removed',
                             });
                           }}
-                          className={`px-2.5 py-1 rounded-lg border text-[11px] font-mono-num cursor-pointer ${
+                          className={`px-2.5 py-1 rounded-lg border text-[11px] font-mono-num cursor-pointer transition-colors ${
                             c.landingPageAddon
-                              ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
-                              : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-slate-200'
+                              ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-300'
+                              : 'bg-[#090B10] border-white/[0.08] text-slate-400 hover:text-slate-200'
                           }`}
                         >
                           {c.landingPageAddon
@@ -1341,10 +1378,10 @@ export function SaaSRebillingTracker() {
                         </button>
                       )}
                     </td>
-                    <td className="py-3 pr-4 font-mono-num text-amber-300">
+                    <td className="py-3 pr-4 font-mono-num text-amber-400">
                       ${cost.toFixed(2)}
                     </td>
-                    <td className="py-3 pr-4 font-mono-num text-violet-300">
+                    <td className="py-3 pr-4 font-mono-num text-emerald-300">
                       +${c.stats.rebillingMarkup}
                     </td>
                     <td className="py-3 pr-4 font-mono-num text-emerald-400 font-semibold">
@@ -1355,7 +1392,7 @@ export function SaaSRebillingTracker() {
                         <button
                           type="button"
                           onClick={() => handleSendClientPaymentLink(c)}
-                          className="px-2.5 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/30 text-[11px] text-emerald-200 cursor-pointer"
+                          className="px-2.5 py-1 rounded-lg bg-emerald-500/12 hover:bg-emerald-500/20 border border-emerald-500/30 text-[11px] text-emerald-300 cursor-pointer"
                         >
                           Bill Link
                         </button>
@@ -1363,7 +1400,7 @@ export function SaaSRebillingTracker() {
                       <button
                         type="button"
                         onClick={() => router.push(`/app/${c.slug}`)}
-                        className="px-2.5 py-1 rounded-lg bg-violet-600/70 hover:bg-violet-500 text-[11px] text-white cursor-pointer"
+                        className="pd-btn-secondary px-2.5 py-1 rounded-lg text-[11px] cursor-pointer"
                       >
                         Enter
                       </button>
@@ -1378,11 +1415,11 @@ export function SaaSRebillingTracker() {
 
       {/* Issued Payment Links / Billing Ledger */}
       {charges.length > 0 && (
-        <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-5 space-y-3">
-          <h3 className="font-display text-sm font-bold text-slate-100">
+        <div className="os-panel p-5 space-y-3">
+          <h3 className="font-display text-sm font-bold tracking-[-0.02em] text-slate-100">
             Issued SaaS Rebilling Payment Links
           </h3>
-          <div className="divide-y divide-white/10">
+          <div className="divide-y divide-white/[0.06]">
             {charges.map((chg) => (
               <div
                 key={chg.id}
@@ -1391,7 +1428,7 @@ export function SaaSRebillingTracker() {
                 <div>
                   <p className="font-semibold text-slate-100">
                     {chg.tenantName} ·{' '}
-                    <span className="font-mono-num text-emerald-300">
+                    <span className="font-mono-num text-emerald-400">
                       ${chg.amount.toFixed(2)}
                     </span>
                   </p>
@@ -1408,7 +1445,7 @@ export function SaaSRebillingTracker() {
                       pushToast({ title: 'Payment link copied' });
                       window.setTimeout(() => setCopiedChargeId(null), 1500);
                     }}
-                    className="px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-[11px] text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                    className="pd-btn-secondary px-2.5 py-1 rounded-lg text-[11px] inline-flex items-center gap-1 cursor-pointer"
                   >
                     {copiedChargeId === chg.id ? (
                       <Check className="w-3 h-3 text-emerald-400" />
@@ -1422,8 +1459,8 @@ export function SaaSRebillingTracker() {
                     onClick={() => dataService.toggleSaaSChargePaid(chg.id)}
                     className={`px-2.5 py-1 rounded-lg border text-[11px] font-medium cursor-pointer ${
                       chg.status === 'paid'
-                        ? 'bg-emerald-500/20 border-emerald-500/35 text-emerald-300'
-                        : 'bg-amber-500/15 border-amber-500/30 text-amber-200'
+                        ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
+                        : 'bg-amber-500/15 border-amber-500/30 text-amber-300'
                     }`}
                   >
                     {chg.status === 'paid' ? 'Paid ✓' : 'Mark Paid'}

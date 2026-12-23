@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { usePocketDesk } from '@/components/providers/PocketDeskProvider';
+import { EmptyState, ToggleSwitch } from '@/components/ui';
 import { dataService } from '@/services/dataService';
 import {
   AntigravityAgent,
@@ -234,10 +235,10 @@ export function AntigravityAgentsPanel({
   return (
     <div className="space-y-5">
       {/* Header Card */}
-      <div className="rounded-2xl bg-gradient-to-br from-violet-950/35 to-[#11131D]/95 border border-violet-500/30 p-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="os-panel p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-base font-bold text-slate-50 flex items-center gap-2">
-            <Cpu className="w-4 h-4 text-violet-400" />
+          <h2 className="font-display text-base font-bold tracking-[-0.02em] text-slate-50 flex items-center gap-2">
+            <Cpu className="w-4 h-4 text-sky-400" />
             Antigravity AI Agents Studio
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">
@@ -249,14 +250,14 @@ export function AntigravityAgentsPanel({
           <button
             type="button"
             onClick={onJumpToLogs}
-            className="px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs text-slate-200 cursor-pointer"
+            className="pd-btn-secondary px-3 py-2 rounded-xl text-xs cursor-pointer"
           >
             View Execution Logs
           </button>
           <button
             type="button"
             onClick={() => setShowBuilder((v) => !v)}
-            className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
+            className="os-btn-primary px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
             {showBuilder ? (
               <>
@@ -277,7 +278,7 @@ export function AntigravityAgentsPanel({
       {showBuilder && (
         <form
           onSubmit={handleCreateAgent}
-          className="rounded-2xl bg-[#11131D]/95 border border-violet-500/40 p-5 space-y-4"
+          className="os-panel border-sky-400/30 p-5 space-y-4"
         >
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div>
@@ -290,7 +291,7 @@ export function AntigravityAgentsPanel({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Nova — Missed Call Closer"
-                className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+                className="os-input w-full px-3 py-2 text-xs"
               />
             </div>
             <div>
@@ -302,7 +303,7 @@ export function AntigravityAgentsPanel({
                 onChange={(e) =>
                   handleRolePresetChange(e.target.value as AntigravityAgentRole)
                 }
-                className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+                className="os-input w-full px-3 py-2 text-xs"
               >
                 {AGENT_ROLES.map((r) => (
                   <option key={r.role} value={r.role}>
@@ -320,7 +321,7 @@ export function AntigravityAgentsPanel({
                 onChange={(e) =>
                   setModel(e.target.value as AntigravityAgent['model'])
                 }
-                className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+                className="os-input w-full px-3 py-2 text-xs"
               >
                 <option value="antigravity-agent">
                   Antigravity Agent Engine
@@ -341,7 +342,7 @@ export function AntigravityAgentsPanel({
                 value={antigravitySkill}
                 onChange={(e) => setAntigravitySkill(e.target.value)}
                 placeholder="pocketdesk/missed-call-rescue"
-                className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 font-mono-num text-xs text-violet-200"
+                className="os-input w-full px-3 py-2 font-mono-num text-xs text-sky-300"
               />
             </div>
             <div>
@@ -351,7 +352,7 @@ export function AntigravityAgentsPanel({
               <select
                 value={attachedMemberId}
                 onChange={(e) => setAttachedMemberId(e.target.value)}
-                className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+                className="os-input w-full px-3 py-2 text-xs"
               >
                 <option value="">Unassigned (Standalone Agent)</option>
                 {teamMembers.map((m) => (
@@ -370,7 +371,7 @@ export function AntigravityAgentsPanel({
                 value={endpointUrl}
                 onChange={(e) => setEndpointUrl(e.target.value)}
                 placeholder="https://..."
-                className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+                className="os-input w-full px-3 py-2 font-mono-num text-xs"
               />
             </div>
           </div>
@@ -383,7 +384,7 @@ export function AntigravityAgentsPanel({
               <button
                 type="button"
                 onClick={() => handleRolePresetChange(roleType)}
-                className="text-[11px] text-violet-300 hover:text-violet-200 inline-flex items-center gap-1 cursor-pointer"
+                className="text-[11px] text-sky-400 hover:text-sky-300 inline-flex items-center gap-1 cursor-pointer"
               >
                 <Sparkles className="w-3 h-3" />
                 Load Role Preset Prompt
@@ -393,7 +394,7 @@ export function AntigravityAgentsPanel({
               rows={3}
               value={systemPrompt}
               onChange={(e) => setSystemPrompt(e.target.value)}
-              className="w-full bg-[#07080D] border border-white/15 rounded-xl p-3 text-xs text-slate-100 leading-relaxed resize-y"
+              className="os-input w-full p-3 text-xs leading-relaxed resize-y"
             />
           </div>
 
@@ -406,10 +407,10 @@ export function AntigravityAgentsPanel({
                     key={tool}
                     type="button"
                     onClick={() => toggleTool(tool)}
-                    className={`px-2.5 py-1 rounded-lg border text-[11px] cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-lg border text-[11px] cursor-pointer transition-colors ${
                       active
-                        ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-200'
-                        : 'bg-[#07080D] border-white/10 text-slate-400'
+                        ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-300'
+                        : 'bg-[#090B10] border-white/[0.08] text-slate-400 hover:text-slate-200'
                     }`}
                   >
                     {active ? '✓ ' : '+ '}
@@ -419,16 +420,16 @@ export function AntigravityAgentsPanel({
               })}
             </div>
 
-            <div className="flex items-center gap-4">
-              <label className="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
-                <input
-                  type="checkbox"
+            <div className="flex flex-wrap items-center gap-4">
+              <div className="inline-flex items-center gap-2 text-xs text-slate-300">
+                <ToggleSwitch
                   checked={autoPilot}
-                  onChange={(e) => setAutoPilot(e.target.checked)}
-                  className="w-4 h-4 accent-violet-500"
+                  onChange={setAutoPilot}
+                  label="Auto-Pilot On"
+                  accent="sky"
                 />
-                Auto-Pilot On
-              </label>
+                <span>Auto-Pilot</span>
+              </div>
               <label className="inline-flex items-center gap-2 text-[11px] font-mono-num text-slate-400">
                 Temp: {temperature}
                 <input
@@ -438,7 +439,7 @@ export function AntigravityAgentsPanel({
                   step={0.05}
                   value={temperature}
                   onChange={(e) => setTemperature(Number(e.target.value))}
-                  className="w-20 accent-violet-500"
+                  className="w-20 accent-sky-400"
                 />
               </label>
               <button
@@ -454,48 +455,50 @@ export function AntigravityAgentsPanel({
 
       {/* Agent Cards Grid */}
       {agents.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-white/10 bg-[#07080D]/40 p-8 text-center space-y-3">
-          <Bot className="w-8 h-8 text-violet-400 mx-auto" />
-          <p className="text-sm font-semibold text-slate-100">
-            No Antigravity AI Agents Created Yet
-          </p>
-          <p className="text-xs text-slate-400 max-w-md mx-auto">
-            Create your first AI agent powered by Antigravity skills and attach it directly to any human or AI seat on your Agency Team.
-          </p>
-          <button
-            type="button"
-            onClick={() => setShowBuilder(true)}
-            className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white cursor-pointer"
-          >
-            + Create First Antigravity Agent
-          </button>
-        </div>
+        <EmptyState
+          icon={<Bot className="w-5 h-5" />}
+          title="No Antigravity AI Agents Created Yet"
+          description="Create your first AI agent powered by Antigravity skills and attach it directly to any human or AI seat on your Agency Team."
+          action={
+            <button
+              type="button"
+              onClick={() => setShowBuilder(true)}
+              className="os-btn-primary px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Create First Antigravity Agent
+            </button>
+          }
+        />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {agents.map((agent) => {
             const attachedMember = teamMembers.find(
               (m) => m.id === agent.attachedMemberId
             );
+            const isLiveAutoPilot = agent.status === 'active' && agent.autoPilot;
             return (
               <div
                 key={agent.id}
-                className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-4 space-y-3"
+                className={`os-panel p-4 space-y-3 transition-colors ${
+                  isLiveAutoPilot ? 'hq-ai-breathing' : 'hover:border-white/[0.14]'
+                }`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-start gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-violet-600/20 border border-violet-500/35 flex items-center justify-center shrink-0">
-                      <Bot className="w-5 h-5 text-violet-300" />
+                    <div className="w-10 h-10 rounded-xl bg-[#161B22] border border-sky-400/25 flex items-center justify-center shrink-0">
+                      <Bot className="w-5 h-5 text-sky-400" />
                     </div>
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="font-display text-sm font-bold text-slate-50">
+                        <h3 className="font-display text-sm font-bold tracking-[-0.02em] text-slate-50">
                           {agent.name}
                         </h3>
                         <span
                           className={`px-2 py-0.5 rounded-full text-[10px] font-mono-num border ${
                             agent.status === 'active'
-                              ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
-                              : 'bg-amber-500/15 border-amber-500/35 text-amber-300'
+                              ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-400'
+                              : 'bg-amber-500/12 border-amber-500/30 text-amber-300'
                           }`}
                         >
                           {agent.status}
@@ -503,7 +506,7 @@ export function AntigravityAgentsPanel({
                       </div>
                       <p className="text-[11px] text-slate-400">
                         {agent.roleType} ·{' '}
-                        <span className="font-mono-num text-violet-300">
+                        <span className="font-mono-num text-sky-400">
                           {agent.antigravitySkill}
                         </span>
                       </p>
@@ -551,7 +554,7 @@ export function AntigravityAgentsPanel({
                   </div>
                 </div>
 
-                <p className="text-xs text-slate-300 bg-[#07080D]/70 border border-white/5 rounded-xl p-2.5 line-clamp-2">
+                <p className="text-xs text-slate-300 bg-[#090B10] border border-white/[0.06] rounded-xl p-2.5 line-clamp-2">
                   {agent.systemPrompt}
                 </p>
 
@@ -559,7 +562,7 @@ export function AntigravityAgentsPanel({
                   {agent.toolsEnabled.map((tl) => (
                     <span
                       key={tl}
-                      className="px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/10 text-[10px] text-slate-300"
+                      className="px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/[0.08] text-[10px] text-slate-300"
                     >
                       {tl}
                     </span>
@@ -567,16 +570,16 @@ export function AntigravityAgentsPanel({
                 </div>
 
                 {/* Team Attachment Row */}
-                <div className="rounded-xl bg-[#07080D]/80 border border-white/10 p-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div className="rounded-xl bg-[#090B10] border border-white/[0.07] p-2.5 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 text-[11px] text-slate-300">
-                    <Link2 className="w-3.5 h-3.5 text-violet-400" />
+                    <Link2 className="w-3.5 h-3.5 text-sky-400" />
                     <span>Attached Team Member:</span>
                   </div>
                   {teamMembers.length === 0 ? (
                     <button
                       type="button"
                       onClick={onJumpToTeam}
-                      className="text-[11px] text-violet-300 hover:text-violet-200 cursor-pointer"
+                      className="text-[11px] text-sky-400 hover:text-sky-300 cursor-pointer"
                     >
                       + Add Team Member First
                     </button>
@@ -595,7 +598,7 @@ export function AntigravityAgentsPanel({
                           dataService.attachAgentToMember(attachedMember.id, null);
                         }
                       }}
-                      className="bg-[#11131D] border border-white/15 rounded-lg px-2 py-1 text-[11px] text-slate-100"
+                      className="os-input rounded-lg px-2 py-1 text-[11px]"
                     >
                       <option value="">Unattached</option>
                       {teamMembers.map((m) => (
@@ -607,12 +610,12 @@ export function AntigravityAgentsPanel({
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/10 text-[11px]">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.06] text-[11px]">
                   <span className="font-mono-num text-slate-400">
                     {agent.model} · {agent.runCount} run
                     {agent.runCount === 1 ? '' : 's'}
                     {attachedMember && (
-                      <span className="text-emerald-300 ml-2 inline-flex items-center gap-1">
+                      <span className="text-emerald-400 ml-2 inline-flex items-center gap-1">
                         <UserCheck className="w-3 h-3" />
                         {attachedMember.name}
                       </span>
@@ -624,9 +627,9 @@ export function AntigravityAgentsPanel({
                       setTestingAgent(agent);
                       setTestOutput('');
                     }}
-                    className="px-3 py-1.5 rounded-lg bg-violet-600/25 hover:bg-violet-600/40 border border-violet-400/35 text-xs font-semibold text-violet-100 inline-flex items-center gap-1 cursor-pointer"
+                    className="pd-btn-secondary px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                   >
-                    <Play className="w-3 h-3" />
+                    <Play className="w-3 h-3 text-sky-400" />
                     Test & Log Run
                   </button>
                 </div>
@@ -638,13 +641,13 @@ export function AntigravityAgentsPanel({
 
       {/* Interactive Agent Test Console */}
       {testingAgent && (
-        <div className="rounded-2xl bg-[#07080D] border border-violet-500/40 p-5 space-y-3">
+        <div className="rounded-2xl bg-[#090B10] border border-sky-400/35 p-5 space-y-3">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-[10px] font-mono-num uppercase text-violet-300">
+              <p className="text-[10px] font-mono-num uppercase text-sky-400">
                 Live Antigravity Agent Runner
               </p>
-              <h3 className="font-display text-sm font-bold text-white">
+              <h3 className="font-display text-sm font-bold tracking-[-0.02em] text-white">
                 Testing: {testingAgent.name} ({testingAgent.antigravitySkill})
               </h3>
             </div>
@@ -664,7 +667,7 @@ export function AntigravityAgentsPanel({
               value={testInput}
               onChange={(e) => setTestInput(e.target.value)}
               placeholder="Enter test scenario or inbound message..."
-              className="flex-1 bg-[#11131D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+              className="os-input flex-1 px-3 py-2 text-xs"
             />
             <button
               type="button"
@@ -678,11 +681,11 @@ export function AntigravityAgentsPanel({
           </div>
 
           {testOutput && (
-            <div className="rounded-xl bg-[#11131D] border border-emerald-500/30 p-3.5 space-y-1.5">
-              <p className="text-[10px] font-mono-num uppercase text-emerald-300">
+            <div className="rounded-xl bg-[#06070A] border border-emerald-500/30 p-3.5 space-y-1.5">
+              <p className="text-[10px] font-mono-num uppercase text-emerald-400">
                 Agent Response (Logged to Execution Logs)
               </p>
-              <p className="text-xs text-slate-200 whitespace-pre-wrap leading-relaxed">
+              <p className="text-xs font-mono-num text-slate-200 whitespace-pre-wrap leading-relaxed">
                 {testOutput}
               </p>
             </div>

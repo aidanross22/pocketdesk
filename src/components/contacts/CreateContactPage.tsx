@@ -47,7 +47,7 @@ function statusDotColor(label: string): string {
   if (l.includes('outreach')) {
     return 'bg-sky-400';
   }
-  return 'bg-violet-400';
+  return 'bg-sky-400';
 }
 
 interface CreateContactPageProps {

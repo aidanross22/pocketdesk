@@ -27,19 +27,20 @@ import {
   CustomFormEmbed,
   CustomSurveyEmbed,
 } from './CustomFormSurveyRenderer';
+import { EmptyState, Tabs, ToggleSwitch } from '@/components/ui';
 
 type BuilderSubMode = 'forms' | 'surveys' | 'responses';
 
 const PREVIEW_THEME = {
-  surface: 'bg-[#11131D]/90',
-  surfaceMuted: 'bg-[#07080D]/80',
-  border: 'border-white/10',
+  surface: 'bg-[#0E1117]',
+  surfaceMuted: 'bg-[#090B10]',
+  border: 'border-white/[0.08]',
   textPrimary: 'text-slate-50',
   textSecondary: 'text-slate-400',
-  accentText: 'text-violet-300',
-  badge: 'bg-violet-500/15 border-violet-500/35 text-violet-200',
-  primaryBtn: 'bg-violet-600 hover:bg-violet-500 text-white',
-  secondaryBtn: 'bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-slate-200',
+  accentText: 'text-sky-400',
+  badge: 'bg-sky-500/12 border-sky-400/30 text-sky-200',
+  primaryBtn: 'os-btn-primary',
+  secondaryBtn: 'pd-btn-secondary',
   isLight: false,
 };
 
@@ -309,45 +310,17 @@ export function CustomFormsAndSurveysStudio({
   return (
     <div className="space-y-4">
       {/* Sub-Header Switcher */}
-      <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex flex-wrap rounded-xl bg-[#07080D] border border-white/10 p-1 gap-1">
-          <button
-            type="button"
-            onClick={() => setMode('forms')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer ${
-              mode === 'forms'
-                ? 'bg-violet-600 text-white'
-                : 'text-slate-400 hover:text-slate-100'
-            }`}
-          >
-            <ClipboardList className="w-3.5 h-3.5" />
-            Custom Forms ({forms.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('surveys')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer ${
-              mode === 'surveys'
-                ? 'bg-violet-600 text-white'
-                : 'text-slate-400 hover:text-slate-100'
-            }`}
-          >
-            <Star className="w-3.5 h-3.5" />
-            Custom Surveys ({surveys.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('responses')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer ${
-              mode === 'responses'
-                ? 'bg-violet-600 text-white'
-                : 'text-slate-400 hover:text-slate-100'
-            }`}
-          >
-            <ListChecks className="w-3.5 h-3.5" />
-            Responses ({submissions.length})
-          </button>
-        </div>
+      <div className="os-panel p-4 flex flex-wrap items-center justify-between gap-3">
+        <Tabs
+          layoutId="hqFormsStudioTab"
+          value={mode}
+          onChange={setMode}
+          items={[
+            { id: 'forms', label: 'Custom Forms', icon: ClipboardList, badge: forms.length },
+            { id: 'surveys', label: 'Custom Surveys', icon: Star, badge: surveys.length },
+            { id: 'responses', label: 'Responses', icon: ListChecks, badge: submissions.length },
+          ]}
+        />
 
         <p className="text-[11px] text-slate-400">
           Build tailored forms & step-by-step surveys, then embed them directly on your landing page.
@@ -359,19 +332,19 @@ export function CustomFormsAndSurveysStudio({
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
           {/* Left 7 cols: Form selector + field builder */}
           <div className="xl:col-span-7 space-y-4">
-            <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-4 space-y-3">
+            <div className="os-panel p-4 space-y-3">
               <div className="flex flex-wrap items-center gap-2">
                 <input
                   type="text"
                   value={newFormName}
                   onChange={(e) => setNewFormName(e.target.value)}
                   placeholder="New custom form name..."
-                  className="flex-1 min-w-[180px] bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+                  className="os-input flex-1 min-w-[180px] rounded-xl px-3 py-2 text-xs"
                 />
                 <button
                   type="button"
                   onClick={() => handleCreateForm('intake')}
-                  className="px-3 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white inline-flex items-center gap-1 cursor-pointer"
+                  className="os-btn-primary px-3 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   New Intake Form
@@ -379,9 +352,9 @@ export function CustomFormsAndSurveysStudio({
                 <button
                   type="button"
                   onClick={() => handleCreateForm('commercial')}
-                  className="px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-medium text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                  className="pd-btn-secondary px-3 py-2 rounded-xl text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-violet-300" />
+                  <Sparkles className="w-3.5 h-3.5 text-sky-400" />
                   Commercial Template
                 </button>
               </div>
@@ -393,10 +366,10 @@ export function CustomFormsAndSurveysStudio({
                       key={f.id}
                       type="button"
                       onClick={() => setSelectedFormId(f.id)}
-                      className={`px-3 py-1.5 rounded-xl border text-xs font-medium cursor-pointer ${
+                      className={`px-3 py-1.5 rounded-xl border text-xs font-medium transition-colors cursor-pointer ${
                         activeForm?.id === f.id
-                          ? 'bg-violet-600/25 border-violet-400/50 text-white'
-                          : 'bg-[#07080D] border-white/10 text-slate-400 hover:text-slate-200'
+                          ? 'bg-sky-500/12 border-sky-400/35 text-white'
+                          : 'bg-[#090B10] border-white/[0.07] text-slate-400 hover:text-slate-200 hover:border-white/[0.14]'
                       }`}
                     >
                       {f.name}{' '}
@@ -410,25 +383,23 @@ export function CustomFormsAndSurveysStudio({
             </div>
 
             {!activeForm ? (
-              <div className="rounded-2xl border border-dashed border-white/10 bg-[#07080D]/40 p-8 text-center space-y-3">
-                <ClipboardList className="w-8 h-8 text-violet-400 mx-auto" />
-                <p className="text-sm font-semibold text-slate-100">
-                  No Custom Forms Created Yet
-                </p>
-                <p className="text-xs text-slate-400 max-w-md mx-auto">
-                  Create custom intake, quote, or inspection forms with dropdowns, dates, checkboxes, and instant Inbox routing.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => handleCreateForm('intake')}
-                  className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white cursor-pointer"
-                >
-                  + Create First Custom Form
-                </button>
-              </div>
+              <EmptyState
+                icon={<ClipboardList className="w-5 h-5 text-sky-400" />}
+                title="No Custom Forms Created Yet"
+                description="Create custom intake, quote, or inspection forms with dropdowns, dates, checkboxes, and instant Inbox routing."
+                action={
+                  <button
+                    type="button"
+                    onClick={() => handleCreateForm('intake')}
+                    className="os-btn-primary px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
+                  >
+                    + Create First Custom Form
+                  </button>
+                }
+              />
             ) : (
-              <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-4 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/10">
+              <div className="os-panel p-4 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/[0.07]">
                   <input
                     type="text"
                     value={activeForm.name}
@@ -437,13 +408,13 @@ export function CustomFormsAndSurveysStudio({
                         name: e.target.value,
                       })
                     }
-                    className="font-display text-sm font-bold text-white bg-transparent border-b border-transparent focus:border-violet-400 focus:outline-none flex-1 min-w-[200px]"
+                    className="font-display text-sm font-bold tracking-[-0.02em] text-white bg-transparent border-b border-transparent focus:border-sky-400 focus:outline-none flex-1 min-w-[200px]"
                   />
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => onEmbedForm(activeForm)}
-                      className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white inline-flex items-center gap-1 cursor-pointer"
+                      className="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-semibold text-slate-950 inline-flex items-center gap-1 cursor-pointer transition-colors"
                     >
                       Embed on Website
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -455,14 +426,14 @@ export function CustomFormsAndSurveysStudio({
                         pushToast({ title: 'Form deleted' });
                       }}
                       aria-label="Delete form"
-                      className="p-1.5 text-slate-500 hover:text-red-400 cursor-pointer"
+                      className="p-1.5 text-slate-500 hover:text-red-400 cursor-pointer transition-colors"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
                   <div>
                     <label className="block text-[10px] font-mono-num uppercase text-slate-400 mb-1">
                       Submit Button Label
@@ -475,22 +446,23 @@ export function CustomFormsAndSurveysStudio({
                           submitLabel: e.target.value,
                         })
                       }
-                      className="w-full bg-[#07080D] border border-white/10 rounded-xl px-3 py-1.5 text-xs text-slate-100"
+                      className="os-input w-full rounded-xl px-3 py-1.5 text-xs"
                     />
                   </div>
-                  <label className="flex items-center gap-2 text-xs text-slate-200 pt-4 cursor-pointer">
-                    <input
-                      type="checkbox"
+                  <div className="flex items-center justify-between gap-2 rounded-xl bg-[#090B10] border border-white/[0.07] px-3 py-2 sm:mt-4">
+                    <span className="text-xs text-slate-200">
+                      Auto-route submissions into Inbox & Contacts
+                    </span>
+                    <ToggleSwitch
                       checked={activeForm.routeToInbox}
-                      onChange={(e) =>
+                      onChange={(checked) =>
                         dataService.updateCustomForm(activeForm.id, {
-                          routeToInbox: e.target.checked,
+                          routeToInbox: checked,
                         })
                       }
-                      className="w-4 h-4 accent-violet-500"
+                      label="Auto-route submissions into Inbox and Contacts"
                     />
-                    Auto-route submissions into Inbox & Contacts
-                  </label>
+                  </div>
                 </div>
 
                 {/* Fields Editor */}
@@ -515,7 +487,7 @@ export function CustomFormsAndSurveysStudio({
                           ],
                         })
                       }
-                      className="px-2.5 py-1 rounded-lg bg-violet-600/25 hover:bg-violet-600/40 border border-violet-400/35 text-[11px] text-violet-200 inline-flex items-center gap-1 cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg bg-sky-500/12 hover:bg-sky-500/20 border border-sky-400/30 text-[11px] text-sky-200 inline-flex items-center gap-1 cursor-pointer transition-colors"
                     >
                       <Plus className="w-3 h-3" />
                       Add Field
@@ -525,7 +497,7 @@ export function CustomFormsAndSurveysStudio({
                   {activeForm.fields.map((field) => (
                     <div
                       key={field.id}
-                      className="rounded-xl bg-[#07080D]/80 border border-white/10 p-3 space-y-2"
+                      className="rounded-xl bg-[#090B10] border border-white/[0.07] p-3 space-y-2"
                     >
                       <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
                         <input
@@ -541,7 +513,7 @@ export function CustomFormsAndSurveysStudio({
                             })
                           }
                           placeholder="Field label"
-                          className="sm:col-span-5 bg-[#11131D] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-slate-100"
+                          className="sm:col-span-5 os-input rounded-lg px-2.5 py-1.5 text-xs"
                         />
                         <select
                           value={field.type}
@@ -561,7 +533,7 @@ export function CustomFormsAndSurveysStudio({
                               ),
                             })
                           }
-                          className="sm:col-span-4 bg-[#11131D] border border-white/10 rounded-lg px-2 py-1.5 text-xs text-slate-200"
+                          className="sm:col-span-4 os-input rounded-lg px-2 py-1.5 text-xs"
                         >
                           <option value="text">Short Text</option>
                           <option value="phone">Phone Number</option>
@@ -572,23 +544,25 @@ export function CustomFormsAndSurveysStudio({
                           <option value="select">Dropdown Select</option>
                           <option value="checkbox">Checkbox</option>
                         </select>
-                        <label className="sm:col-span-2 inline-flex items-center gap-1 text-[11px] text-slate-300 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={field.required}
-                            onChange={(e) =>
-                              dataService.updateCustomForm(activeForm.id, {
-                                fields: activeForm.fields.map((f) =>
-                                  f.id === field.id
-                                    ? { ...f, required: e.target.checked }
-                                    : f
-                                ),
-                              })
-                            }
-                            className="accent-violet-500"
-                          />
-                          Req
-                        </label>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            dataService.updateCustomForm(activeForm.id, {
+                              fields: activeForm.fields.map((f) =>
+                                f.id === field.id
+                                  ? { ...f, required: !f.required }
+                                  : f
+                              ),
+                            })
+                          }
+                          className={`sm:col-span-2 px-2 py-1 rounded-lg border text-[10px] font-mono-num uppercase transition-colors cursor-pointer ${
+                            field.required
+                              ? 'bg-sky-500/15 border-sky-400/35 text-sky-300'
+                              : 'bg-[#161B22] border-white/[0.08] text-slate-400 hover:text-slate-200'
+                          }`}
+                        >
+                          {field.required ? 'Req' : 'Opt'}
+                        </button>
                         <button
                           type="button"
                           onClick={() =>
@@ -599,7 +573,7 @@ export function CustomFormsAndSurveysStudio({
                             })
                           }
                           aria-label="Delete field"
-                          className="sm:col-span-1 text-slate-500 hover:text-red-400 justify-self-end cursor-pointer"
+                          className="sm:col-span-1 text-slate-500 hover:text-red-400 justify-self-end cursor-pointer transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -625,7 +599,7 @@ export function CustomFormsAndSurveysStudio({
                             })
                           }
                           placeholder="Dropdown options separated by commas..."
-                          className="w-full bg-[#11131D] border border-white/10 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-300"
+                          className="w-full os-input rounded-lg px-2.5 py-1.5 text-[11px]"
                         />
                       )}
                     </div>
@@ -637,7 +611,7 @@ export function CustomFormsAndSurveysStudio({
 
           {/* Right 5 cols: Interactive Live Preview */}
           <div className="xl:col-span-5">
-            <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-4 space-y-3 sticky top-4">
+            <div className="os-panel p-4 space-y-3 sticky top-4">
               <p className="text-[11px] font-mono-num uppercase text-slate-400">
                 Interactive Form Preview (Test Submit Live)
               </p>
@@ -657,19 +631,19 @@ export function CustomFormsAndSurveysStudio({
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
           {/* Left 7 cols: Survey builder */}
           <div className="xl:col-span-7 space-y-4">
-            <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-4 space-y-3">
+            <div className="os-panel p-4 space-y-3">
               <div className="flex flex-wrap items-center gap-2">
                 <input
                   type="text"
                   value={newSurveyName}
                   onChange={(e) => setNewSurveyName(e.target.value)}
                   placeholder="New custom survey name..."
-                  className="flex-1 min-w-[180px] bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+                  className="os-input flex-1 min-w-[180px] rounded-xl px-3 py-2 text-xs"
                 />
                 <button
                   type="button"
                   onClick={() => handleCreateSurvey('satisfaction')}
-                  className="px-3 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white inline-flex items-center gap-1 cursor-pointer"
+                  className="os-btn-primary px-3 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Feedback Survey
@@ -677,9 +651,9 @@ export function CustomFormsAndSurveysStudio({
                 <button
                   type="button"
                   onClick={() => handleCreateSurvey('qualifier')}
-                  className="px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-medium text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                  className="pd-btn-secondary px-3 py-2 rounded-xl text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-violet-300" />
+                  <Sparkles className="w-3.5 h-3.5 text-sky-400" />
                   Lead Quiz Template
                 </button>
               </div>
@@ -691,10 +665,10 @@ export function CustomFormsAndSurveysStudio({
                       key={s.id}
                       type="button"
                       onClick={() => setSelectedSurveyId(s.id)}
-                      className={`px-3 py-1.5 rounded-xl border text-xs font-medium cursor-pointer ${
+                      className={`px-3 py-1.5 rounded-xl border text-xs font-medium transition-colors cursor-pointer ${
                         activeSurvey?.id === s.id
-                          ? 'bg-violet-600/25 border-violet-400/50 text-white'
-                          : 'bg-[#07080D] border-white/10 text-slate-400 hover:text-slate-200'
+                          ? 'bg-sky-500/12 border-sky-400/35 text-white'
+                          : 'bg-[#090B10] border-white/[0.07] text-slate-400 hover:text-slate-200 hover:border-white/[0.14]'
                       }`}
                     >
                       {s.name}{' '}
@@ -708,25 +682,23 @@ export function CustomFormsAndSurveysStudio({
             </div>
 
             {!activeSurvey ? (
-              <div className="rounded-2xl border border-dashed border-white/10 bg-[#07080D]/40 p-8 text-center space-y-3">
-                <Star className="w-8 h-8 text-amber-400 mx-auto" />
-                <p className="text-sm font-semibold text-slate-100">
-                  No Custom Surveys Created Yet
-                </p>
-                <p className="text-xs text-slate-400 max-w-md mx-auto">
-                  Create step-by-step customer qualification quizzes, 5-star satisfaction checks, or 0–10 NPS surveys to embed on any website page.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => handleCreateSurvey('satisfaction')}
-                  className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white cursor-pointer"
-                >
-                  + Create First Custom Survey
-                </button>
-              </div>
+              <EmptyState
+                icon={<Star className="w-5 h-5 text-amber-400" />}
+                title="No Custom Surveys Created Yet"
+                description="Create step-by-step customer qualification quizzes, 5-star satisfaction checks, or 0–10 NPS surveys to embed on any website page."
+                action={
+                  <button
+                    type="button"
+                    onClick={() => handleCreateSurvey('satisfaction')}
+                    className="os-btn-primary px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
+                  >
+                    + Create First Custom Survey
+                  </button>
+                }
+              />
             ) : (
-              <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-4 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/10">
+              <div className="os-panel p-4 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/[0.07]">
                   <input
                     type="text"
                     value={activeSurvey.name}
@@ -735,13 +707,13 @@ export function CustomFormsAndSurveysStudio({
                         name: e.target.value,
                       })
                     }
-                    className="font-display text-sm font-bold text-white bg-transparent border-b border-transparent focus:border-violet-400 focus:outline-none flex-1 min-w-[200px]"
+                    className="font-display text-sm font-bold tracking-[-0.02em] text-white bg-transparent border-b border-transparent focus:border-sky-400 focus:outline-none flex-1 min-w-[200px]"
                   />
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => onEmbedSurvey(activeSurvey)}
-                      className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white inline-flex items-center gap-1 cursor-pointer"
+                      className="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-semibold text-slate-950 inline-flex items-center gap-1 cursor-pointer transition-colors"
                     >
                       Embed on Website
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -753,7 +725,7 @@ export function CustomFormsAndSurveysStudio({
                         pushToast({ title: 'Survey deleted' });
                       }}
                       aria-label="Delete survey"
-                      className="p-1.5 text-slate-500 hover:text-red-400 cursor-pointer"
+                      className="p-1.5 text-slate-500 hover:text-red-400 cursor-pointer transition-colors"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -773,7 +745,7 @@ export function CustomFormsAndSurveysStudio({
                             .value as CustomSurveyDef['displayMode'],
                         })
                       }
-                      className="w-full bg-[#07080D] border border-white/10 rounded-xl px-3 py-1.5 text-xs text-slate-100"
+                      className="os-input w-full rounded-xl px-3 py-1.5 text-xs"
                     >
                       <option value="step_by_step">
                         Step-by-Step Interactive Quiz
@@ -793,7 +765,7 @@ export function CustomFormsAndSurveysStudio({
                           submitLabel: e.target.value,
                         })
                       }
-                      className="w-full bg-[#07080D] border border-white/10 rounded-xl px-3 py-1.5 text-xs text-slate-100"
+                      className="os-input w-full rounded-xl px-3 py-1.5 text-xs"
                     />
                   </div>
                 </div>
@@ -820,7 +792,7 @@ export function CustomFormsAndSurveysStudio({
                           ],
                         })
                       }
-                      className="px-2.5 py-1 rounded-lg bg-violet-600/25 hover:bg-violet-600/40 border border-violet-400/35 text-[11px] text-violet-200 inline-flex items-center gap-1 cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg bg-sky-500/12 hover:bg-sky-500/20 border border-sky-400/30 text-[11px] text-sky-200 inline-flex items-center gap-1 cursor-pointer transition-colors"
                     >
                       <Plus className="w-3 h-3" />
                       Add Question
@@ -830,7 +802,7 @@ export function CustomFormsAndSurveysStudio({
                   {activeSurvey.questions.map((q, idx) => (
                     <div
                       key={q.id}
-                      className="rounded-xl bg-[#07080D]/80 border border-white/10 p-3 space-y-2"
+                      className="rounded-xl bg-[#090B10] border border-white/[0.07] p-3 space-y-2"
                     >
                       <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
                         <span className="sm:col-span-1 font-mono-num text-[11px] text-slate-500">
@@ -848,7 +820,7 @@ export function CustomFormsAndSurveysStudio({
                               ),
                             })
                           }
-                          className="sm:col-span-6 bg-[#11131D] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-slate-100"
+                          className="sm:col-span-6 os-input rounded-lg px-2.5 py-1.5 text-xs"
                         />
                         <select
                           value={q.type}
@@ -870,7 +842,7 @@ export function CustomFormsAndSurveysStudio({
                               ),
                             })
                           }
-                          className="sm:col-span-4 bg-[#11131D] border border-white/10 rounded-lg px-2 py-1.5 text-xs text-slate-200"
+                          className="sm:col-span-4 os-input rounded-lg px-2 py-1.5 text-xs"
                         >
                           <option value="rating_5">5-Star Rating</option>
                           <option value="nps_10">0–10 NPS Scale</option>
@@ -889,7 +861,7 @@ export function CustomFormsAndSurveysStudio({
                             })
                           }
                           aria-label="Delete question"
-                          className="sm:col-span-1 text-slate-500 hover:text-red-400 justify-self-end cursor-pointer"
+                          className="sm:col-span-1 text-slate-500 hover:text-red-400 justify-self-end cursor-pointer transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -915,7 +887,7 @@ export function CustomFormsAndSurveysStudio({
                             })
                           }
                           placeholder="Choices separated by commas..."
-                          className="w-full bg-[#11131D] border border-white/10 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-300"
+                          className="w-full os-input rounded-lg px-2.5 py-1.5 text-[11px]"
                         />
                       )}
                     </div>
@@ -927,7 +899,7 @@ export function CustomFormsAndSurveysStudio({
 
           {/* Right 5 cols: Interactive Survey Preview */}
           <div className="xl:col-span-5">
-            <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-4 space-y-3 sticky top-4">
+            <div className="os-panel p-4 space-y-3 sticky top-4">
               <p className="text-[11px] font-mono-num uppercase text-slate-400">
                 Interactive Survey Preview
               </p>
@@ -944,36 +916,25 @@ export function CustomFormsAndSurveysStudio({
 
       {/* MODE 3: RESPONSES & SUBMISSIONS */}
       {mode === 'responses' && (
-        <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-4 space-y-4">
+        <div className="os-panel p-4 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex gap-1.5">
-              {(
-                [
-                  { id: 'all', label: 'All' },
-                  { id: 'form', label: 'Forms' },
-                  { id: 'survey', label: 'Surveys' },
-                ] as const
-              ).map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => setResponseFilter(f.id)}
-                  className={`px-3 py-1 rounded-lg text-xs border cursor-pointer ${
-                    responseFilter === f.id
-                      ? 'bg-violet-600 text-white border-violet-500'
-                      : 'bg-[#07080D] text-slate-400 border-white/10'
-                  }`}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
+            <Tabs
+              layoutId="hqFormResponseFilter"
+              size="sm"
+              value={responseFilter}
+              onChange={setResponseFilter}
+              items={[
+                { id: 'all', label: 'All' },
+                { id: 'form', label: 'Forms' },
+                { id: 'survey', label: 'Surveys' },
+              ]}
+            />
 
             {filteredSubmissions.length > 0 && (
               <button
                 type="button"
                 onClick={exportSubmissionsCsv}
-                className="px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs text-slate-200 inline-flex items-center gap-1.5 cursor-pointer"
+                className="pd-btn-secondary px-3 py-1.5 rounded-xl text-xs inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
                 Export CSV
@@ -982,29 +943,25 @@ export function CustomFormsAndSurveysStudio({
           </div>
 
           {filteredSubmissions.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-white/10 bg-[#07080D]/40 p-8 text-center space-y-2">
-              <CheckCircle2 className="w-7 h-7 text-slate-500 mx-auto" />
-              <p className="text-sm font-semibold text-slate-200">
-                No Submissions Recorded Yet
-              </p>
-              <p className="text-xs text-slate-400 max-w-md mx-auto">
-                Test any form or survey in the preview panel or on your live landing page to see structured responses appear here immediately.
-              </p>
-            </div>
+            <EmptyState
+              icon={<CheckCircle2 className="w-5 h-5 text-slate-400" />}
+              title="No Submissions Recorded Yet"
+              description="Test any form or survey in the preview panel or on your live landing page to see structured responses appear here immediately."
+            />
           ) : (
             <div className="space-y-3">
               {filteredSubmissions.map((sub) => (
                 <div
                   key={sub.id}
-                  className="rounded-xl bg-[#07080D]/80 border border-white/10 p-4 space-y-2"
+                  className="rounded-xl bg-[#090B10] border border-white/[0.07] p-4 space-y-2"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span
                         className={`px-2 py-0.5 rounded border text-[10px] font-mono-num uppercase ${
                           sub.kind === 'survey'
-                            ? 'bg-amber-500/15 border-amber-500/30 text-amber-300'
-                            : 'bg-violet-500/15 border-violet-500/30 text-violet-300'
+                            ? 'bg-amber-500/12 border-amber-500/30 text-amber-300'
+                            : 'bg-sky-500/12 border-sky-400/30 text-sky-300'
                         }`}
                       >
                         {sub.kind}
@@ -1013,7 +970,7 @@ export function CustomFormsAndSurveysStudio({
                         {sub.itemName}
                       </span>
                       {sub.scoreSummary && (
-                        <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 font-mono-num text-[10px]">
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-500/12 border border-emerald-500/25 text-emerald-300 font-mono-num text-[10px]">
                           {sub.scoreSummary}
                         </span>
                       )}
@@ -1036,7 +993,7 @@ export function CustomFormsAndSurveysStudio({
                     {Object.entries(sub.answers).map(([k, v]) => (
                       <div
                         key={k}
-                        className="rounded-lg bg-[#11131D] border border-white/5 px-2.5 py-1.5 text-[11px]"
+                        className="rounded-lg bg-[#0E1117] border border-white/[0.06] px-2.5 py-1.5 text-[11px]"
                       >
                         <p className="text-slate-400">{k}</p>
                         <p className="text-slate-100 font-medium mt-0.5">

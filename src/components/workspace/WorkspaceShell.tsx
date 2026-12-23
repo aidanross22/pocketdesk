@@ -298,6 +298,7 @@ export function WorkspaceShell({
   const [copiedBannerMagic, setCopiedBannerMagic] = useState(false);
   const [dialerOpen, setDialerOpen] = useState(false);
   const [dialerTarget, setDialerTarget] = useState<DialerLaunchTarget | null>(null);
+  const [aiCoPilotActive, setAiCoPilotActive] = useState(true);
   const oauthHandledRef = useRef<string | null>(null);
 
   // Drawer states
@@ -837,15 +838,12 @@ export function WorkspaceShell({
   }
 
   return (
-    <div className="min-h-screen bg-[#07080D] text-[#F8FAFC] flex flex-col relative">
-      {/* Ultra-subtle anti-banding micro-grain behind OS workspace */}
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 mkt-grain opacity-[0.02]" />
-
+    <div className="min-h-screen bg-[#06070A] text-[#F8FAFC] flex flex-col relative">
       {/* Zero-Setup Magic Link Welcome Pill */}
       {magicWelcomeBusinessName && !magicBannerDismissed && (
-        <div className="relative z-10 bg-gradient-to-r from-blue-600/25 via-sky-500/15 to-emerald-500/20 border-b border-sky-400/30 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="relative z-10 bg-[#090B10] border-b border-sky-400/25 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2 text-slate-100">
-            <Sparkles className="w-4 h-4 text-sky-300 shrink-0" />
+            <Sparkles className="w-4 h-4 text-sky-400 shrink-0" />
             <span>
               <strong>Welcome, {magicWelcomeBusinessName}</strong> — your workspace is configured. Add your first job request or connect Google Workspace in Settings.
             </span>
@@ -854,7 +852,7 @@ export function WorkspaceShell({
             <button
               type="button"
               onClick={handleOpenNewRequestDrawer}
-              className="px-3 py-1 rounded-full bg-blue-600/30 hover:bg-blue-600/45 border border-sky-400/40 text-sky-100 font-semibold inline-flex items-center gap-1 cursor-pointer"
+              className="px-3 py-1 rounded-full pd-btn-primary text-[11px] inline-flex items-center gap-1 cursor-pointer"
             >
               <Plus className="w-3 h-3" />
               New Job Request
@@ -863,7 +861,7 @@ export function WorkspaceShell({
               type="button"
               onClick={() => setMagicBannerDismissed(true)}
               aria-label="Dismiss welcome banner"
-              className="p-1 text-slate-300 hover:text-white cursor-pointer"
+              className="p-1 text-slate-400 hover:text-white cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -873,7 +871,7 @@ export function WorkspaceShell({
 
       {/* Founder Viewing-As Client Top Bar (Founder only) */}
       {!isHQ && !magicWelcomeBusinessName && isFounder && (
-        <div className="relative z-10 bg-[#11131D]/90 backdrop-blur-xl border-b border-white/10 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="relative z-10 bg-[#090B10] border-b border-white/[0.06] px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2 text-slate-300">
             <span className="w-2 h-2 rounded-full bg-emerald-400" />
             <span>
@@ -893,7 +891,7 @@ export function WorkspaceShell({
               <button
                 type="button"
                 onClick={copyClientSpecializedLink}
-                className="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-[11px] text-emerald-200 inline-flex items-center gap-1 cursor-pointer"
+                className="px-2.5 py-1 rounded-lg bg-emerald-500/12 hover:bg-emerald-500/20 border border-emerald-500/30 text-[11px] text-emerald-300 inline-flex items-center gap-1 cursor-pointer"
               >
                 <Copy className="w-3 h-3" />
                 Copy Client Link
@@ -902,7 +900,7 @@ export function WorkspaceShell({
             <button
               type="button"
               onClick={copyTenantMagicLink}
-              className="px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[11px] text-slate-100 inline-flex items-center gap-1 cursor-pointer"
+              className="px-2.5 py-1 rounded-lg pd-btn-secondary text-[11px] inline-flex items-center gap-1 cursor-pointer"
             >
               {copiedBannerMagic ? (
                 <Check className="w-3 h-3 text-emerald-400" />
@@ -914,7 +912,7 @@ export function WorkspaceShell({
             <button
               type="button"
               onClick={() => router.push('/hq')}
-              className="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-[11px] font-medium text-sky-100 inline-flex items-center gap-1 cursor-pointer"
+              className="px-2.5 py-1 rounded-lg bg-sky-500/12 hover:bg-sky-500/20 border border-sky-400/30 text-[11px] font-medium text-sky-300 inline-flex items-center gap-1 cursor-pointer"
             >
               <ArrowLeft className="w-3 h-3" />
               Back to Founder HQ
@@ -926,42 +924,42 @@ export function WorkspaceShell({
       <div className="relative z-10 flex-1 flex min-h-0">
         {/* DESKTOP COLLAPSIBLE SIDEBAR */}
         <aside
-          className={`hidden md:flex flex-col border-r border-white/[0.06] bg-[#090B11]/90 backdrop-blur-2xl transition-all duration-200 shrink-0 ${
-            sidebarCollapsed ? 'w-[72px]' : 'w-[256px]'
+          className={`hidden md:flex flex-col border-r border-white/[0.06] bg-[#090B10] transition-all duration-200 shrink-0 ${
+            sidebarCollapsed ? 'w-[68px]' : 'w-[248px]'
           }`}
         >
           {/* Workspace Header / Switcher (Switcher restricted to Founder) */}
-          <div className="p-3 border-b border-white/[0.06] relative">
+          <div className="p-2.5 border-b border-white/[0.06] relative">
             {isFounder ? (
               <button
                 type="button"
                 onClick={() => setSwitcherOpen((v) => !v)}
-                className="w-full rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] hover:border-sky-400/25 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] p-2.5 flex items-center justify-between gap-2 transition-all cursor-pointer"
+                className="w-full rounded-xl bg-[#0E1117] hover:bg-[#161B22] border border-white/[0.07] hover:border-white/[0.14] px-2.5 py-2 flex items-center justify-between gap-2 transition-colors cursor-pointer"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div
                     className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
                       isHQ
-                        ? 'bg-gradient-to-b from-sky-400/25 to-blue-600/30 border border-sky-400/40 text-white shadow-[0_0_14px_-2px_rgba(56,189,248,0.55),inset_0_1px_0_0_rgba(255,255,255,0.22)]'
+                        ? 'bg-[#161B22] border border-sky-400/30 text-white'
                         : tenant.isSandbox
-                        ? 'bg-amber-500/15 text-amber-300 border border-amber-400/35 shadow-[0_0_12px_-3px_rgba(245,158,11,0.5)]'
-                        : 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 shadow-[0_0_12px_-3px_rgba(16,185,129,0.5)]'
+                        ? 'bg-amber-500/12 text-amber-300 border border-amber-400/30'
+                        : 'bg-emerald-500/12 text-emerald-300 border border-emerald-400/30'
                     }`}
                   >
                     {isHQ ? (
-                      <PocketDeskLogo size={20} />
+                      <PocketDeskLogo size={18} />
                     ) : tenant.isSandbox ? (
-                      <FlaskRound className="w-4 h-4" />
+                      <FlaskRound className="w-3.5 h-3.5" />
                     ) : (
-                      <Building2 className="w-4 h-4" />
+                      <Building2 className="w-3.5 h-3.5" />
                     )}
                   </div>
                   {!sidebarCollapsed && (
                     <div className="text-left min-w-0">
-                      <p className="text-xs font-semibold tracking-tight text-slate-100 truncate">
+                      <p className="text-xs font-semibold tracking-[-0.02em] text-slate-100 truncate">
                         {tenant.name}
                       </p>
-                      <p className="text-[10px] text-zinc-400 truncate">
+                      <p className="text-[10px] text-slate-500 truncate">
                         {isHQ
                           ? 'Super-Admin OS'
                           : tenant.isSandbox
@@ -972,20 +970,20 @@ export function WorkspaceShell({
                   )}
                 </div>
                 {!sidebarCollapsed && (
-                  <ChevronDown className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
+                  <ChevronDown className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                 )}
               </button>
             ) : (
-              <div className="w-full rounded-xl bg-white/[0.04] border border-white/[0.08] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] p-2.5 flex items-center gap-2.5 min-w-0">
-                <div className="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 shadow-[0_0_12px_-3px_rgba(16,185,129,0.5)] flex items-center justify-center shrink-0">
-                  <Building2 className="w-4 h-4" />
+              <div className="w-full rounded-xl bg-[#0E1117] border border-white/[0.07] px-2.5 py-2 flex items-center gap-2.5 min-w-0">
+                <div className="w-7 h-7 rounded-lg bg-emerald-500/12 text-emerald-300 border border-emerald-400/30 flex items-center justify-center shrink-0">
+                  <Building2 className="w-3.5 h-3.5" />
                 </div>
                 {!sidebarCollapsed && (
                   <div className="text-left min-w-0">
-                    <p className="text-xs font-semibold tracking-tight text-slate-100 truncate">
+                    <p className="text-xs font-semibold tracking-[-0.02em] text-slate-100 truncate">
                       {tenant.name}
                     </p>
-                    <p className="text-[10px] text-zinc-400 truncate">
+                    <p className="text-[10px] text-slate-500 truncate">
                       {tenant.city}
                     </p>
                   </div>
@@ -996,13 +994,13 @@ export function WorkspaceShell({
             <AnimatePresence>
               {isFounder && switcherOpen && (
                 <motion.div
-                  initial={{ opacity: 0, y: -4, scale: 0.98 }}
+                  initial={{ opacity: 0, y: -6, scale: 0.96 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -4, scale: 0.98 }}
-                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                  className="absolute left-3 right-3 top-full mt-1.5 z-50 rounded-2xl bg-[#11131D]/95 backdrop-blur-2xl border border-white/[0.12] p-2 shadow-[0_24px_60px_-14px_rgba(0,0,0,0.88),inset_0_1px_0_0_rgba(255,255,255,0.1)] space-y-1 min-w-[236px]"
+                  exit={{ opacity: 0, y: -6, scale: 0.96 }}
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  className="absolute left-2.5 right-2.5 top-full mt-1.5 z-50 rounded-2xl hq-glass-popover p-2 space-y-1 min-w-[232px]"
                 >
-                  <p className="px-2 py-1 text-[10px] uppercase tracking-wider font-semibold text-zinc-500">
+                  <p className="px-2 py-1 text-[10px] uppercase tracking-widest font-semibold text-slate-500">
                     Switch Workspace
                   </p>
                   {db.tenants.map((t) => {
@@ -1017,8 +1015,8 @@ export function WorkspaceShell({
                         }}
                         className={`w-full text-left px-2.5 py-2 rounded-xl text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
                           active
-                            ? 'bg-gradient-to-r from-sky-500/20 to-blue-600/5 border border-sky-400/30 text-white'
-                            : 'text-zinc-300 hover:bg-white/[0.06] border border-transparent'
+                            ? 'bg-[#161B22] border border-sky-400/30 text-white'
+                            : 'text-slate-300 hover:bg-white/[0.04] border border-transparent'
                         }`}
                       >
                         <span className="truncate">
@@ -1026,21 +1024,21 @@ export function WorkspaceShell({
                           {t.isSandbox ? ' [Sandbox]' : ''}
                         </span>
                         {t.id === 'hq' && (
-                          <span className="text-[10px] font-mono-num text-sky-300">
+                          <span className="text-[10px] font-mono-num text-sky-400">
                             HQ
                           </span>
                         )}
                       </button>
                     );
                   })}
-                  <div className="pt-1 border-t border-white/[0.07]">
+                  <div className="pt-1 border-t border-white/[0.06]">
                     <button
                       type="button"
                       onClick={() => {
                         setSwitcherOpen(false);
                         setActiveDrawer('new_account');
                       }}
-                      className="w-full text-left px-2.5 py-2 rounded-xl text-xs font-medium text-emerald-300 hover:bg-emerald-500/10 flex items-center gap-1.5 transition-colors cursor-pointer"
+                      className="w-full text-left px-2.5 py-2 rounded-xl text-xs font-medium text-emerald-400 hover:bg-emerald-500/10 flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       Create Sub-Account
@@ -1052,7 +1050,7 @@ export function WorkspaceShell({
           </div>
 
           {/* Grouped Nav Links */}
-          <nav className="flex-1 px-2.5 py-3 overflow-y-auto">
+          <nav className="flex-1 px-2 py-2.5 overflow-y-auto">
             {(['CORE', 'OPERATIONS', 'GROWTH', 'SYSTEM'] as NavGroupKey[]).map(
               (groupKey, groupIdx) => {
                 const items = navItems.filter((n) => n.group === groupKey);
@@ -1060,15 +1058,15 @@ export function WorkspaceShell({
                 return (
                   <div
                     key={groupKey}
-                    className={groupIdx > 0 ? 'mt-4 space-y-0.5' : 'space-y-0.5'}
+                    className={groupIdx > 0 ? 'mt-3.5 space-y-0.5' : 'space-y-0.5'}
                   >
                     {!sidebarCollapsed && (
-                      <p className="px-3 pb-1.5 text-[10px] uppercase tracking-[0.1em] font-semibold text-zinc-500">
+                      <p className="px-2.5 pb-1 text-[10px] uppercase tracking-widest font-semibold text-slate-500">
                         {groupKey}
                       </p>
                     )}
                     {sidebarCollapsed && groupIdx > 0 && (
-                      <div className="mx-3 mb-2 border-t border-white/[0.06]" />
+                      <div className="mx-2.5 mb-2 border-t border-white/[0.06]" />
                     )}
                     {items.map((item) => {
                       const Icon = item.icon;
@@ -1079,29 +1077,29 @@ export function WorkspaceShell({
                           type="button"
                           title={sidebarCollapsed ? item.label : undefined}
                           onClick={() => setActiveView(item.id)}
-                          className={`relative w-full rounded-xl px-3 py-2 text-xs font-medium flex items-center justify-between gap-2 transition-all cursor-pointer ${
+                          className={`relative w-full rounded-lg px-2.5 py-[7px] text-xs font-medium flex items-center justify-between gap-2 transition-colors cursor-pointer ${
                             active
                               ? 'text-white'
-                              : 'text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]'
+                              : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.035]'
                           }`}
                         >
                           {active && (
                             <motion.span
-                              layoutId="active-sidebar-nav"
+                              layoutId="hqSidebarActive"
                               transition={{
                                 type: 'spring',
-                                stiffness: 460,
-                                damping: 36,
+                                stiffness: 420,
+                                damping: 32,
                               }}
-                              className="absolute inset-0 rounded-xl bg-gradient-to-r from-sky-500/15 to-blue-600/5 border border-sky-400/25 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)]"
+                              className="absolute inset-0 rounded-lg bg-[#161B22]/95 border border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
                             >
-                              <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-full bg-sky-400 shadow-[0_0_12px_rgba(56,189,248,0.95)]" />
+                              <span className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-r-full bg-[#38BDF8] shadow-[0_0_10px_rgba(56,189,248,0.85)]" />
                             </motion.span>
                           )}
                           <div className="relative flex items-center gap-2.5 min-w-0">
                             <Icon
-                              className={`w-4 h-4 shrink-0 transition-colors ${
-                                active ? 'text-sky-300' : 'text-zinc-500'
+                              className={`w-3.5 h-3.5 shrink-0 transition-colors ${
+                                active ? 'text-[#38BDF8]' : 'text-slate-500'
                               }`}
                             />
                             {!sidebarCollapsed && (
@@ -1111,13 +1109,13 @@ export function WorkspaceShell({
                           {!sidebarCollapsed && (
                             <div className="relative flex items-center gap-1.5">
                               {item.labTag && (
-                                <span className="text-[9px] font-mono-num uppercase px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/25 text-amber-300">
+                                <span className="text-[9px] font-mono-num uppercase px-1.5 py-0.5 rounded bg-amber-500/12 border border-amber-500/25 text-amber-300">
                                   Lab
                                 </span>
                               )}
                               {typeof item.badge === 'number' &&
                                 item.badge > 0 && (
-                                  <span className="font-mono-num text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-blue-600/95 text-white shadow-[0_0_10px_-2px_rgba(37,99,235,0.85)]">
+                                  <span className="font-mono-num text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300">
                                     {item.badge}
                                   </span>
                                 )}
@@ -1133,42 +1131,59 @@ export function WorkspaceShell({
           </nav>
 
           {/* Bottom Controls: Help & Shortcuts + Collapse */}
-          <div className="p-2.5 border-t border-white/[0.06] space-y-1 relative">
+          <div className="p-2 border-t border-white/[0.06] space-y-0.5 relative">
             <button
               type="button"
               onClick={() => setHelpOpen((v) => !v)}
-              className="w-full rounded-xl px-3 py-2 text-xs text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04] flex items-center gap-2.5 transition-colors cursor-pointer"
+              className="w-full rounded-lg px-2.5 py-1.5 text-xs text-slate-400 hover:text-slate-100 hover:bg-white/[0.035] flex items-center gap-2.5 transition-colors cursor-pointer"
             >
-              <HelpCircle className="w-4 h-4 shrink-0 text-zinc-500" />
-              {!sidebarCollapsed && <span>Shortcuts &amp; Help</span>}
+              <HelpCircle className="w-3.5 h-3.5 shrink-0 text-slate-500" />
+              {!sidebarCollapsed && <span>Shortcuts &amp; Density</span>}
             </button>
 
             <AnimatePresence>
               {helpOpen && (
                 <motion.div
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 6 }}
-                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                  className="absolute bottom-full left-2.5 right-2.5 mb-2 rounded-2xl bg-[#11131D]/95 backdrop-blur-2xl border border-white/[0.12] p-3.5 shadow-[0_24px_50px_-14px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.08)] z-50 space-y-2.5 min-w-[220px]"
+                  initial={{ opacity: 0, y: 6, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 6, scale: 0.96 }}
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  className="absolute bottom-full left-2 right-2 mb-2 rounded-2xl hq-glass-popover p-3.5 z-50 space-y-2.5 min-w-[224px]"
                 >
-                  <p className="text-xs font-semibold text-slate-100">
-                    Pocket Desk Shortcuts
+                  <p className="text-xs font-semibold text-slate-100 tracking-[-0.02em]">
+                    Workspace Controls
                   </p>
-                  <p className="text-[11px] text-zinc-400 leading-relaxed">
+                  <p className="text-[11px] text-slate-400 leading-relaxed">
                     Press{' '}
-                    <kbd className="px-1.5 py-0.5 rounded bg-white/10 font-mono-num text-zinc-200">
-                      Cmd/Ctrl + K
+                    <kbd className="px-1.5 py-0.5 rounded bg-white/10 font-mono-num text-slate-200">
+                      ⌘K
                     </kbd>{' '}
-                    anytime to search workspaces, bookings, and quick actions.
+                    anytime to jump across views, contacts, and actions.
                   </p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDensity(
+                        density === 'comfortable' ? 'compact' : 'comfortable'
+                      )
+                    }
+                    className="w-full py-1.5 px-3 rounded-lg pd-btn-secondary text-[11px] font-medium flex items-center justify-between cursor-pointer"
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      <SlidersHorizontal className="w-3 h-3 text-slate-400" />
+                      Row Density
+                    </span>
+                    <span className="font-mono-num text-sky-400 capitalize">
+                      {density}
+                    </span>
+                  </button>
                   <button
                     type="button"
                     onClick={() => {
                       setHelpOpen(false);
                       setActiveView('settings');
                     }}
-                    className="w-full py-2 px-3 rounded-xl pd-btn-secondary text-xs font-medium cursor-pointer"
+                    className="w-full py-1.5 px-3 rounded-lg pd-btn-secondary text-[11px] font-medium cursor-pointer"
                   >
                     Open Settings
                   </button>
@@ -1180,13 +1195,13 @@ export function WorkspaceShell({
               type="button"
               onClick={() => setSidebarCollapsed((v) => !v)}
               aria-label="Toggle sidebar"
-              className="w-full rounded-xl px-3 py-2 text-xs text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04] flex items-center gap-2.5 transition-colors cursor-pointer"
+              className="w-full rounded-lg px-2.5 py-1.5 text-xs text-slate-400 hover:text-slate-100 hover:bg-white/[0.035] flex items-center gap-2.5 transition-colors cursor-pointer"
             >
               {sidebarCollapsed ? (
-                <ChevronRight className="w-4 h-4 shrink-0 text-zinc-500" />
+                <ChevronRight className="w-3.5 h-3.5 shrink-0 text-slate-500" />
               ) : (
                 <>
-                  <ChevronLeft className="w-4 h-4 shrink-0 text-zinc-500" />
+                  <ChevronLeft className="w-3.5 h-3.5 shrink-0 text-slate-500" />
                   <span>Collapse</span>
                 </>
               )}
@@ -1195,64 +1210,69 @@ export function WorkspaceShell({
         </aside>
 
         {/* MAIN CONTENT AREA */}
-        <div className="flex-1 flex flex-col min-w-0 os-ambient-wash">
-          {/* Liquid-Glass Sticky Top Breadcrumb Bar */}
-          <header className="sticky top-0 z-30 h-14 mkt-liquid-glass !bg-[#07080D]/80 !border-x-0 !border-t-0 !border-b !border-white/[0.06] !shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_8px_28px_-14px_rgba(0,0,0,0.65)] px-4 sm:px-6 flex items-center justify-between gap-3">
+        <div className="flex-1 flex flex-col min-w-0 bg-[#06070A] os-ambient-wash">
+          {/* Sleek 56px Glass Topbar (Left Breadcrumb · Center Cmd+K Pill · Right Controls) */}
+          <header className="sticky top-0 z-30 h-14 bg-[#090B10]/85 backdrop-blur-xl border-b border-white/[0.06] px-4 sm:px-5 grid grid-cols-[1fr_auto] md:grid-cols-[1fr_minmax(220px,340px)_1fr] items-center gap-3">
+            {/* Left: Clean Breadcrumb */}
             <div className="flex items-center gap-2 min-w-0">
               <a
                 href={buildSiteUrl('/')}
-                className="text-xs hover:opacity-90 transition-opacity hidden sm:inline"
+                className="text-xs hover:opacity-90 transition-opacity shrink-0"
               >
                 <PocketDeskWordmark className="text-xs" />
               </a>
-              <span className="text-zinc-700 hidden sm:inline">/</span>
-              <span className="text-xs font-medium text-zinc-300 truncate">
-                {tenant.name}
-              </span>
-              <span className="text-zinc-700">/</span>
-              <span className="text-xs font-semibold text-white truncate tracking-tight">
+              <span className="text-slate-700">/</span>
+              {!isHQ && (
+                <>
+                  <span className="text-xs font-medium text-slate-400 truncate hidden lg:inline">
+                    {tenant.name}
+                  </span>
+                  <span className="text-slate-700 hidden lg:inline">/</span>
+                </>
+              )}
+              <span className="text-xs font-semibold text-slate-100 truncate tracking-[-0.02em]">
                 {navItems.find((n) => n.id === activeView)?.label ||
                   'Command Center'}
               </span>
             </div>
 
-            <div className="flex items-center gap-2">
-              {/* Sleek Command Pill */}
+            {/* Center: Sleek Search or Jump (⌘K) Pill */}
+            <div className="hidden md:flex justify-center">
               <button
                 type="button"
                 onClick={() => setCmdOpen(true)}
-                className="h-8 px-2.5 sm:px-3 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] hover:border-white/[0.14] text-xs text-zinc-400 hover:text-zinc-200 inline-flex items-center gap-2 transition-all cursor-pointer"
+                className="w-full max-w-[300px] h-8 px-3 rounded-full bg-[#0E1117] hover:bg-[#161B22] border border-white/[0.07] hover:border-white/[0.14] text-xs text-slate-400 hover:text-slate-200 inline-flex items-center justify-between gap-2 transition-colors cursor-pointer"
               >
-                <Search className="w-3.5 h-3.5 text-zinc-500" />
-                <span className="hidden lg:inline">Search or Jump</span>
-                <kbd className="font-mono-num text-[10px] px-1.5 py-0.5 rounded bg-white/[0.06] border border-white/[0.08] text-zinc-400 leading-none">
+                <span className="inline-flex items-center gap-2 truncate">
+                  <Search className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                  <span className="truncate">Search or Jump</span>
+                </span>
+                <kbd className="font-mono-num text-[10px] px-1.5 py-0.5 rounded bg-white/[0.05] border border-white/[0.08] text-slate-400 leading-none shrink-0">
                   ⌘K
                 </kbd>
               </button>
+            </div>
 
-              {/* Density Toggle */}
+            {/* Right: Live Sync + AI Co-Pilot + Dialer + Primary CTA */}
+            <div className="flex items-center justify-end gap-2">
+              {/* Mobile Cmd+K icon button */}
               <button
                 type="button"
-                onClick={() =>
-                  setDensity(
-                    density === 'comfortable' ? 'compact' : 'comfortable'
-                  )
-                }
-                title="Toggle Comfortable / Compact density"
-                className="hidden xl:inline-flex h-8 px-2.5 rounded-lg bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.07] text-[11px] text-zinc-400 hover:text-zinc-200 items-center gap-1.5 transition-colors cursor-pointer"
+                onClick={() => setCmdOpen(true)}
+                aria-label="Search or jump"
+                className="md:hidden h-8 w-8 rounded-lg bg-[#0E1117] border border-white/[0.07] text-slate-400 hover:text-white inline-flex items-center justify-center cursor-pointer"
               >
-                <SlidersHorizontal className="w-3 h-3" />
-                {density === 'comfortable' ? 'Comfortable' : 'Compact'}
+                <Search className="w-3.5 h-3.5" />
               </button>
 
-              {/* Minimal Borderless Inline Cloud Sync Status */}
+              {/* Compact Live Sync Emerald Dot Pill */}
               {(isFounder || isHQ) &&
                 (needsBrowserSignIn && typeof window !== 'undefined' ? (
                   <a
                     href={window.location.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-[11px] font-medium text-amber-200 whitespace-nowrap"
+                    className="h-8 px-2.5 rounded-full bg-amber-500/12 border border-amber-500/30 text-[11px] font-medium text-amber-300 inline-flex items-center whitespace-nowrap"
                   >
                     Open in Browser
                   </a>
@@ -1261,7 +1281,7 @@ export function WorkspaceShell({
                     type="button"
                     onClick={() => void signOutCloud()}
                     title={`Signed in as ${authUser.email || 'Google Account'} — click to sign out`}
-                    className="hidden sm:inline-flex h-8 px-2 text-[11px] font-medium text-zinc-400 hover:text-zinc-200 items-center gap-1.5 transition-colors cursor-pointer"
+                    className="hidden sm:inline-flex h-7 px-2.5 rounded-full bg-emerald-500/[0.08] border border-emerald-500/20 hover:border-emerald-500/35 text-[11px] font-mono-num font-medium text-emerald-300 items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <span className="relative flex h-1.5 w-1.5">
                       <span
@@ -1277,34 +1297,63 @@ export function WorkspaceShell({
                         }`}
                       />
                     </span>
-                    <span>{cloudSynced ? 'Saved' : 'Syncing'}</span>
+                    <span>{cloudSynced ? 'Live Sync' : 'Syncing'}</span>
                   </button>
                 ) : (
                   <button
                     type="button"
                     onClick={() => void signInCloud()}
-                    className="hidden sm:inline-flex h-8 px-2.5 rounded-lg pd-btn-secondary text-[11px] font-medium items-center gap-1.5 cursor-pointer"
+                    className="hidden sm:inline-flex h-7 px-2.5 rounded-full pd-btn-secondary text-[11px] font-medium items-center gap-1.5 cursor-pointer"
                   >
                     Sign in
                   </button>
                 ))}
 
-              <span className="hidden sm:inline-block h-4 w-px bg-white/[0.08]" />
+              {/* AI Co-Pilot Icon Toggle */}
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !aiCoPilotActive;
+                  setAiCoPilotActive(next);
+                  pushToast({
+                    tone: 'info',
+                    title: next ? 'AI Co-Pilot Active' : 'AI Co-Pilot Paused',
+                    description: next
+                      ? 'Monitoring replies, triage alerts, and follow-up nudges.'
+                      : 'Paused live AI monitoring until re-enabled.',
+                  });
+                }}
+                aria-label="Toggle AI Co-Pilot"
+                title={
+                  aiCoPilotActive
+                    ? 'AI Co-Pilot Active — click to pause'
+                    : 'AI Co-Pilot Paused — click to engage'
+                }
+                className={`h-8 w-8 rounded-lg border inline-flex items-center justify-center transition-all cursor-pointer ${
+                  aiCoPilotActive
+                    ? 'bg-sky-500/12 border-sky-400/35 text-[#38BDF8] shadow-[0_0_16px_-4px_rgba(56,189,248,0.55)]'
+                    : 'bg-[#161B22] border-white/[0.08] text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+              </button>
 
+              {/* Dialer Button */}
               <button
                 type="button"
                 onClick={() => setDialerOpen((v) => !v)}
                 aria-label="Open Phone Dialer"
                 className={`h-8 px-2.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-all cursor-pointer ${
                   dialerOpen
-                    ? 'bg-emerald-500/15 border border-emerald-400/40 text-emerald-200'
-                    : 'text-zinc-300 hover:text-white hover:bg-white/[0.06] border border-transparent'
+                    ? 'bg-emerald-500/15 border border-emerald-400/40 text-emerald-300'
+                    : 'pd-btn-secondary'
                 }`}
               >
                 <Phone className="w-3.5 h-3.5 text-emerald-400" />
                 <span className="hidden sm:inline">Dialer</span>
               </button>
 
+              {/* ONE Crisp Primary CTA */}
               <button
                 type="button"
                 onClick={handleOpenNewRequestDrawer}
@@ -1318,7 +1367,7 @@ export function WorkspaceShell({
             </div>
           </header>
 
-          {/* View Body */}
+          {/* View Body with crisp module transition */}
           <main
             className={
               activeView === 'inbox'
@@ -1342,20 +1391,31 @@ export function WorkspaceShell({
                 },
               }}
             >
-              {routeMode && children ? (
-                children
-              ) : (
-                <>
-                  {activeView === 'command_center' && (
-                    <CommandCenter
-                      tenant={tenant}
-                      onNavigate={handleNavigate}
-                      onNewRequest={handleOpenNewRequestDrawer}
-                      onOpenNewSubAccountDrawer={() =>
-                        setActiveDrawer('new_account')
-                      }
-                    />
-                  )}
+              <motion.div
+                key={`${tenant.id}-${activeView}-${pathname}`}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                className={
+                  activeView === 'inbox'
+                    ? 'flex-1 flex flex-col min-h-0 min-w-0'
+                    : 'w-full min-w-0'
+                }
+              >
+                {routeMode && children ? (
+                  children
+                ) : (
+                  <>
+                    {activeView === 'command_center' && (
+                      <CommandCenter
+                        tenant={tenant}
+                        onNavigate={handleNavigate}
+                        onNewRequest={handleOpenNewRequestDrawer}
+                        onOpenNewSubAccountDrawer={() =>
+                          setActiveDrawer('new_account')
+                        }
+                      />
+                    )}
 
                   {activeView === 'inbox' && (
                     <ThreePaneInbox
@@ -1450,14 +1510,15 @@ export function WorkspaceShell({
 
                   {activeView === 'saas_rebilling' && <SaaSRebillingTracker />}
 
-                  {activeView === 'settings' &&
-                    (isHQ ? (
-                      <AgencySettingsView />
-                    ) : (
-                      <ClientSettingsView tenant={tenant} />
-                    ))}
-                </>
-              )}
+                    {activeView === 'settings' &&
+                      (isHQ ? (
+                        <AgencySettingsView />
+                      ) : (
+                        <ClientSettingsView tenant={tenant} />
+                      ))}
+                  </>
+                )}
+              </motion.div>
             </WorkspaceRouteProvider>
           </main>
         </div>
@@ -1475,7 +1536,7 @@ export function WorkspaceShell({
       />
 
       {/* MOBILE THUMB-FRIENDLY 4-ICON BOTTOM NAVIGATION BAR */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-[#07080D]/90 backdrop-blur-2xl border-t border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] grid grid-cols-4 px-2">
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-[#090B10]/92 backdrop-blur-2xl border-t border-white/[0.06] grid grid-cols-4 px-2">
         {[
           { id: 'command_center' as const, label: 'Home', icon: LayoutDashboard },
           {
@@ -1499,20 +1560,20 @@ export function WorkspaceShell({
               type="button"
               onClick={() => setActiveView(item.id)}
               className={`flex flex-col items-center justify-center gap-1 relative cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 focus-visible:ring-inset rounded-xl ${
-                active ? 'text-sky-300' : 'text-slate-400'
+                active ? 'text-[#38BDF8]' : 'text-slate-500'
               }`}
             >
               {active && (
                 <motion.span
                   layoutId="mobile-bottom-active-bar"
-                  transition={{ type: 'spring', stiffness: 460, damping: 36 }}
-                  className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[2px] rounded-full bg-sky-400 shadow-[0_0_10px_rgba(56,189,248,0.8)]"
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[2px] rounded-full bg-[#38BDF8] shadow-[0_0_10px_rgba(56,189,248,0.8)]"
                 />
               )}
               <div className="relative">
                 <Icon className="w-5 h-5" />
                 {typeof item.badge === 'number' && item.badge > 0 && (
-                  <span className="absolute -top-1 -right-2 w-4 h-4 rounded-full bg-blue-600 text-[9px] font-mono-num text-white flex items-center justify-center shadow-[0_0_8px_rgba(37,99,235,0.6)]">
+                  <span className="absolute -top-1 -right-2 w-4 h-4 rounded-full bg-blue-600 text-[9px] font-mono-num text-white flex items-center justify-center">
                     {item.badge}
                   </span>
                 )}
@@ -1537,14 +1598,14 @@ export function WorkspaceShell({
             }}
           >
             <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: -10 }}
+              initial={{ opacity: 0, scale: 0.95, y: -8 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: -10 }}
-              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-              className="w-full max-w-lg rounded-2xl bg-[#11131D]/90 backdrop-blur-2xl border border-white/[0.12] shadow-[inset_0_1px_0_rgba(255,255,255,0.1),0_28px_80px_-20px_rgba(0,0,0,0.85)] overflow-hidden"
+              exit={{ opacity: 0, scale: 0.95, y: -8 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+              className="w-full max-w-lg rounded-2xl hq-glass-popover overflow-hidden"
             >
-              <div className="p-3.5 border-b border-white/[0.08] flex items-center gap-2.5">
-                <Command className="w-4 h-4 text-sky-400 shrink-0" />
+              <div className="p-3.5 border-b border-white/[0.06] flex items-center gap-2.5">
+                <Command className="w-4 h-4 text-[#38BDF8] shrink-0" />
                 <input
                   type="text"
                   autoFocus
@@ -1561,7 +1622,7 @@ export function WorkspaceShell({
                   ESC
                 </button>
               </div>
-              <div className="max-h-[360px] overflow-y-auto p-2 space-y-1">
+              <div className="max-h-[360px] overflow-y-auto p-2 space-y-0.5">
                 {cmdItems.map((item) => (
                   <button
                     key={item.id}
@@ -1571,12 +1632,12 @@ export function WorkspaceShell({
                       setCmdQuery('');
                       item.action();
                     }}
-                    className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-sky-500/15 hover:border-sky-400/20 border border-transparent flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                    className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-[#161B22] hover:border-white/[0.08] border border-transparent flex items-center justify-between gap-2 transition-colors cursor-pointer"
                   >
                     <span className="text-xs font-medium text-slate-100">
                       {item.label}
                     </span>
-                    <span className="text-[10px] font-mono-num text-slate-400">
+                    <span className="text-[10px] font-mono-num text-slate-500">
                       {item.group}
                     </span>
                   </button>
@@ -1604,8 +1665,8 @@ export function WorkspaceShell({
               initial={{ x: '100%' }}
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
-              transition={{ type: 'spring', stiffness: 360, damping: 34 }}
-              className="w-full max-w-md bg-[#11131D]/90 backdrop-blur-2xl border-l border-white/[0.12] shadow-[inset_1px_0_0_rgba(255,255,255,0.08),-24px_0_64px_-20px_rgba(0,0,0,0.8)] h-full p-6 overflow-y-auto flex flex-col justify-between"
+              transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+              className="w-full max-w-md hq-glass-popover border-y-0 border-r-0 h-full p-6 overflow-y-auto flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center justify-between pb-4 border-b border-white/[0.08] mb-5">

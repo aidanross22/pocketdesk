@@ -397,13 +397,17 @@ export function StageFlowAndRevenueCard({
               })}
             </svg>
 
-            {/* Clean Zero-Data Overlay */}
+            {/* Clean Zero-Data Overlay with subtle radial glow backdrop */}
             {!chart.hasData && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#07080D]/60 backdrop-blur-[1px] rounded-xl p-4 text-center">
-                <p className="text-xs font-medium text-slate-300">
+              <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#090B10]/90 rounded-xl p-4 text-center overflow-hidden">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 -top-10 h-28 bg-[radial-gradient(ellipse_at_center,rgba(56,189,248,0.12),transparent_70%)]"
+                />
+                <p className="relative text-xs font-semibold text-slate-200 tracking-[-0.02em]">
                   No revenue activity recorded yet
                 </p>
-                <p className="text-[11px] text-slate-500 mt-0.5 max-w-xs">
+                <p className="relative text-[11px] text-slate-500 mt-1 max-w-xs">
                   {isHQ
                     ? 'Provision a client sub-account or log a demo to populate your MRR & rescued revenue curve.'
                     : 'Book a job or send an estimate to populate your revenue outlook.'}
@@ -411,7 +415,7 @@ export function StageFlowAndRevenueCard({
                 <button
                   type="button"
                   onClick={onEmptyChartCta}
-                  className="mt-2.5 px-3 py-1.5 rounded-lg os-btn-primary text-[11px] font-semibold cursor-pointer"
+                  className="relative mt-3 px-3.5 py-1.5 rounded-lg os-btn-primary text-[11px] cursor-pointer"
                 >
                   {emptyChartCtaLabel}
                 </button>

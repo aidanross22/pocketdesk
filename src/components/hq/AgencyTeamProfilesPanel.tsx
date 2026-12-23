@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { usePocketDesk } from '@/components/providers/PocketDeskProvider';
+import { EmptyState } from '@/components/ui';
 import { dataService } from '@/services/dataService';
 import {
   TeamMemberRole,
@@ -22,11 +23,11 @@ import {
 } from '@/types/pocketdesk';
 
 const AVATAR_COLORS = [
-  'from-violet-600 to-indigo-600',
-  'from-emerald-600 to-teal-600',
+  'from-sky-400 to-blue-600',
+  'from-emerald-500 to-teal-600',
   'from-amber-500 to-orange-600',
-  'from-sky-500 to-blue-600',
-  'from-pink-600 to-rose-600',
+  'from-cyan-500 to-sky-600',
+  'from-slate-500 to-slate-700',
 ];
 
 const HQ_ROLES: TeamMemberRole[] = [
@@ -124,11 +125,11 @@ export function AgencyTeamProfilesPanel({
   }
 
   return (
-    <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-5 space-y-5">
+    <div className="os-panel p-5 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-base font-bold text-slate-50 flex items-center gap-2">
-            <Users className="w-4 h-4 text-violet-400" />
+          <h2 className="font-display text-base font-bold tracking-[-0.02em] text-slate-50 flex items-center gap-2">
+            <Users className="w-4 h-4 text-sky-400" />
             Agency Team Profiles & AI Agent Seats
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">
@@ -140,15 +141,15 @@ export function AgencyTeamProfilesPanel({
           <button
             type="button"
             onClick={onJumpToAgents}
-            className="px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-medium text-violet-200 inline-flex items-center gap-1.5 cursor-pointer"
+            className="pd-btn-secondary px-3 py-2 rounded-xl text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <Bot className="w-3.5 h-3.5 text-violet-400" />
+            <Bot className="w-3.5 h-3.5 text-sky-400" />
             Manage Antigravity Agents ({agents.length})
           </button>
           <button
             type="button"
             onClick={() => setShowAddForm((v) => !v)}
-            className="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
+            className="os-btn-primary px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
             {showAddForm ? (
               <>
@@ -169,7 +170,7 @@ export function AgencyTeamProfilesPanel({
       {showAddForm && (
         <form
           onSubmit={handleAddMember}
-          className="rounded-2xl bg-[#07080D]/80 border border-violet-500/35 p-4 space-y-3"
+          className="rounded-2xl bg-[#090B10] border border-sky-400/25 p-4 space-y-3"
         >
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
             <input
@@ -178,7 +179,7 @@ export function AgencyTeamProfilesPanel({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Full Name *"
-              className="bg-[#11131D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+              className="os-input px-3 py-2 text-xs"
             />
             <input
               type="email"
@@ -186,21 +187,21 @@ export function AgencyTeamProfilesPanel({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Email Address *"
-              className="bg-[#11131D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+              className="os-input px-3 py-2 text-xs"
             />
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Title (e.g. Head of Growth)"
-              className="bg-[#11131D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+              className="os-input px-3 py-2 text-xs"
             />
             <input
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="Phone (optional)"
-              className="bg-[#11131D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+              className="os-input px-3 py-2 font-mono-num text-xs"
             />
           </div>
 
@@ -212,7 +213,7 @@ export function AgencyTeamProfilesPanel({
                 setMemberType(t);
                 if (t === 'ai_seat') setRole('AI Agent Seat');
               }}
-              className="bg-[#11131D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+              className="os-input px-3 py-2 text-xs"
             >
               <option value="human">Human Operator Seat</option>
               <option value="ai_seat">AI Agent Team Seat</option>
@@ -220,7 +221,7 @@ export function AgencyTeamProfilesPanel({
             <select
               value={role}
               onChange={(e) => setRole(e.target.value as TeamMemberRole)}
-              className="bg-[#11131D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+              className="os-input px-3 py-2 text-xs"
             >
               {HQ_ROLES.map((r) => (
                 <option key={r} value={r}>
@@ -233,12 +234,12 @@ export function AgencyTeamProfilesPanel({
               value={skillsText}
               onChange={(e) => setSkillsText(e.target.value)}
               placeholder="Skills (comma-separated, e.g. Closer, Detailers)"
-              className="bg-[#11131D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+              className="os-input px-3 py-2 text-xs"
             />
             <select
               value={attachedAgentId}
               onChange={(e) => setAttachedAgentId(e.target.value)}
-              className="bg-[#11131D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+              className="os-input px-3 py-2 text-xs"
             >
               <option value="">Attach Antigravity AI Agent (Optional)</option>
               {agents.map((ag) => (
@@ -255,7 +256,7 @@ export function AgencyTeamProfilesPanel({
               value={bio}
               onChange={(e) => setBio(e.target.value)}
               placeholder="Short profile bio / responsibilities..."
-              className="flex-1 min-w-[240px] bg-[#11131D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+              className="os-input flex-1 min-w-[240px] px-3 py-2 text-xs"
             />
             <button
               type="submit"
@@ -269,22 +270,21 @@ export function AgencyTeamProfilesPanel({
 
       {/* Team Profile Cards */}
       {teamMembers.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-white/10 bg-[#07080D]/40 p-8 text-center space-y-2.5">
-          <Users className="w-7 h-7 text-slate-500 mx-auto" />
-          <p className="text-sm font-semibold text-slate-200">
-            No Agency Team Profiles Added Yet
-          </p>
-          <p className="text-xs text-slate-400 max-w-md mx-auto">
-            Add team members or dedicated AI Agent seats, complete their profiles, and attach Antigravity AI agents to automate outreach and onboarding.
-          </p>
-          <button
-            type="button"
-            onClick={() => setShowAddForm(true)}
-            className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white cursor-pointer"
-          >
-            + Add First Team Member
-          </button>
-        </div>
+        <EmptyState
+          icon={<Users className="w-5 h-5" />}
+          title="No Agency Team Profiles Added Yet"
+          description="Add team members or dedicated AI Agent seats, complete their profiles, and attach Antigravity AI agents to automate outreach and onboarding."
+          action={
+            <button
+              type="button"
+              onClick={() => setShowAddForm(true)}
+              className="os-btn-primary px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Add First Team Member
+            </button>
+          }
+        />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {teamMembers.map((member, idx) => {
@@ -301,10 +301,10 @@ export function AgencyTeamProfilesPanel({
             return (
               <div
                 key={member.id}
-                className={`rounded-2xl border p-4 space-y-3 transition ${
+                className={`rounded-2xl border p-4 space-y-3 transition-colors ${
                   isEditing
-                    ? 'bg-violet-950/20 border-violet-500/45'
-                    : 'bg-[#07080D]/75 border-white/10'
+                    ? 'bg-[#090B10] border-sky-400/40'
+                    : 'bg-[#090B10] border-white/[0.07] hover:border-white/[0.14]'
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
@@ -325,10 +325,10 @@ export function AgencyTeamProfilesPanel({
                     </div>
                     <div>
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <p className="font-display text-sm font-bold text-slate-50">
+                        <p className="font-display text-sm font-bold tracking-[-0.02em] text-slate-50">
                           {member.name}
                         </p>
-                        <span className="text-[10px] font-mono-num px-2 py-0.5 rounded-full bg-violet-500/15 border border-violet-500/30 text-violet-200">
+                        <span className="text-[10px] font-mono-num px-2 py-0.5 rounded-full bg-sky-500/12 border border-sky-400/25 text-sky-300">
                           {member.role}
                         </span>
                       </div>
@@ -345,7 +345,7 @@ export function AgencyTeamProfilesPanel({
                       onClick={() =>
                         setEditingMemberId(isEditing ? null : member.id)
                       }
-                      className="px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-[11px] text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                      className="pd-btn-secondary px-2.5 py-1 rounded-lg text-[11px] inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Edit3 className="w-3 h-3" />
                       {isEditing ? 'Close' : 'Edit Profile'}
@@ -391,7 +391,7 @@ export function AgencyTeamProfilesPanel({
                     {member.skills.map((sk) => (
                       <span
                         key={sk}
-                        className="px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-[10px] text-slate-300"
+                        className="px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/[0.08] text-[10px] text-slate-300"
                       >
                         {sk}
                       </span>
@@ -400,14 +400,14 @@ export function AgencyTeamProfilesPanel({
                 )}
 
                 {/* Attached Antigravity AI Agent Slot */}
-                <div className="rounded-xl bg-[#11131D] border border-white/10 p-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div className="rounded-xl bg-[#0E1117] border border-white/[0.07] p-2.5 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 text-[11px]">
-                    <Sparkles className="w-3.5 h-3.5 text-violet-400" />
+                    <Sparkles className="w-3.5 h-3.5 text-sky-400" />
                     <span className="text-slate-300 font-medium">
                       Antigravity AI Agent:
                     </span>
                     {attachedAgent && (
-                      <span className="text-emerald-300 font-mono-num">
+                      <span className="text-emerald-400 font-mono-num">
                         {attachedAgent.name}
                       </span>
                     )}
@@ -416,7 +416,7 @@ export function AgencyTeamProfilesPanel({
                     <button
                       type="button"
                       onClick={onJumpToAgents}
-                      className="text-[11px] text-violet-300 hover:text-violet-200 cursor-pointer"
+                      className="text-[11px] text-sky-400 hover:text-sky-300 cursor-pointer"
                     >
                       + Create Agent
                     </button>
@@ -433,7 +433,7 @@ export function AgencyTeamProfilesPanel({
                         });
                       }}
                       aria-label={`Attach Antigravity agent to ${member.name}`}
-                      className="bg-[#07080D] border border-white/15 rounded-lg px-2 py-1 text-[11px] text-slate-100"
+                      className="os-input rounded-lg px-2 py-1 text-[11px]"
                     >
                       <option value="">None Attached</option>
                       {agents.map((ag) => (
@@ -455,7 +455,7 @@ export function AgencyTeamProfilesPanel({
                         return t ? (
                           <span
                             key={tid}
-                            className="px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/25 text-emerald-300"
+                            className="px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/25 text-emerald-400"
                           >
                             {t.name}
                           </span>
@@ -471,14 +471,14 @@ export function AgencyTeamProfilesPanel({
 
       {/* Full Profile Editor Panel */}
       {editingMember && (
-        <div className="rounded-2xl bg-[#07080D] border border-violet-500/45 p-5 space-y-4">
-          <div className="flex items-center justify-between border-b border-white/10 pb-3">
+        <div className="rounded-2xl bg-[#090B10] border border-sky-400/35 p-5 space-y-4">
+          <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
             <div>
-              <p className="text-[10px] font-mono-num uppercase text-violet-300">
+              <p className="text-[10px] font-mono-num uppercase text-sky-400">
                 Full Operator Profile
               </p>
-              <h3 className="font-display text-base font-bold text-white flex items-center gap-2">
-                <Briefcase className="w-4 h-4 text-violet-400" />
+              <h3 className="font-display text-base font-bold tracking-[-0.02em] text-white flex items-center gap-2">
+                <Briefcase className="w-4 h-4 text-sky-400" />
                 {editingMember.name}
               </h3>
             </div>
@@ -504,7 +504,7 @@ export function AgencyTeamProfilesPanel({
                     name: e.target.value,
                   })
                 }
-                className="w-full bg-[#11131D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+                className="os-input w-full px-3 py-2 text-xs"
               />
             </div>
             <div>
@@ -519,7 +519,7 @@ export function AgencyTeamProfilesPanel({
                     title: e.target.value,
                   })
                 }
-                className="w-full bg-[#11131D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+                className="os-input w-full px-3 py-2 text-xs"
               />
             </div>
             <div>
@@ -535,7 +535,7 @@ export function AgencyTeamProfilesPanel({
                       e.target.value === 'AI Agent Seat' ? 'ai_seat' : 'human',
                   })
                 }
-                className="w-full bg-[#11131D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+                className="os-input w-full px-3 py-2 text-xs"
               >
                 {HQ_ROLES.map((r) => (
                   <option key={r} value={r}>
@@ -559,7 +559,7 @@ export function AgencyTeamProfilesPanel({
                     email: e.target.value,
                   })
                 }
-                className="w-full bg-[#11131D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+                className="os-input w-full px-3 py-2 text-xs"
               />
             </div>
             <div>
@@ -574,7 +574,7 @@ export function AgencyTeamProfilesPanel({
                     phone: e.target.value,
                   })
                 }
-                className="w-full bg-[#11131D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+                className="os-input w-full px-3 py-2 font-mono-num text-xs"
               />
             </div>
             <div>
@@ -590,7 +590,7 @@ export function AgencyTeamProfilesPanel({
                     hourlyRate: Number(e.target.value) || undefined,
                   })
                 }
-                className="w-full bg-[#11131D] border border-white/15 rounded-xl px-3 py-2 font-mono-num text-xs text-slate-100"
+                className="os-input w-full px-3 py-2 font-mono-num text-xs"
               />
             </div>
           </div>
@@ -608,7 +608,7 @@ export function AgencyTeamProfilesPanel({
                     bio: e.target.value,
                   })
                 }
-                className="w-full bg-[#11131D] border border-white/15 rounded-xl p-2.5 text-xs text-slate-100 resize-none"
+                className="os-input w-full p-2.5 text-xs resize-none"
               />
             </div>
             <div className="space-y-3">
@@ -627,7 +627,7 @@ export function AgencyTeamProfilesPanel({
                         .filter(Boolean),
                     })
                   }
-                  className="w-full bg-[#11131D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+                  className="os-input w-full px-3 py-2 text-xs"
                 />
               </div>
               <div>
@@ -643,7 +643,7 @@ export function AgencyTeamProfilesPanel({
                     })
                   }
                   placeholder="Mon–Fri 8am–5pm MST"
-                  className="w-full bg-[#11131D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
+                  className="os-input w-full px-3 py-2 text-xs"
                 />
               </div>
             </div>
@@ -664,10 +664,10 @@ export function AgencyTeamProfilesPanel({
                       key={ct.id}
                       type="button"
                       onClick={() => toggleAssignedTenant(editingMember, ct.id)}
-                      className={`px-2.5 py-1 rounded-lg border text-[11px] cursor-pointer ${
+                      className={`px-2.5 py-1 rounded-lg border text-[11px] cursor-pointer transition-colors ${
                         assigned
-                          ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-200'
-                          : 'bg-[#11131D] border-white/10 text-slate-400'
+                          ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-300'
+                          : 'bg-[#0E1117] border-white/[0.08] text-slate-400 hover:text-slate-200'
                       }`}
                     >
                       {assigned ? '✓ ' : '+ '}

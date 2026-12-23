@@ -11,6 +11,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { DailyBriefingResult, WorkspaceView } from '@/types/pocketdesk';
+import { ToggleSwitch } from '@/components/ui';
 
 interface AiCoPilotCardProps {
   isHQ: boolean;
@@ -33,6 +34,7 @@ export function AiCoPilotCard({
   fallbackLabel,
 }: AiCoPilotCardProps) {
   const [expanded, setExpanded] = useState(false);
+  const [autoPilotActive, setAutoPilotActive] = useState(true);
   const prefersReduced = useReducedMotion();
 
   const primaryAction = briefing?.actions?.[0];
@@ -40,216 +42,212 @@ export function AiCoPilotCard({
   const isUrgent = Boolean(primaryAction?.urgency === 'high');
 
   return (
-    <section className="relative overflow-hidden os-panel border-sky-400/25 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_18px_50px_-24px_rgba(37,99,235,0.45)]">
-      {/* Calm Cyan/Violet AI ambient glow */}
-      <div
-        className="pointer-events-none absolute -top-14 left-1/2 -translate-x-1/2 w-64 h-36 rounded-full blur-3xl opacity-70"
-        style={{
-          background:
-            'radial-gradient(circle, rgba(56,189,248,0.22), rgba(124,58,237,0.14) 55%, transparent 78%)',
-        }}
-      />
-
+    <section
+      className={`relative overflow-hidden os-panel p-4 transition-all ${
+        autoPilotActive ? 'hq-ai-breathing' : ''
+      }`}
+    >
       {/* Header */}
-      <div className="relative flex items-center justify-between gap-2 mb-2">
-        <div className="flex items-center gap-2">
-          <span className="pd-icon-badge bg-gradient-to-br from-sky-500/20 to-violet-500/20 border border-sky-400/30 text-sky-300">
+      <div className="relative flex items-center justify-between gap-2 mb-3">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="pd-icon-badge bg-sky-500/12 border border-sky-400/25 text-[#38BDF8]">
             <Sparkles className="w-3.5 h-3.5" />
           </span>
-          <h3 className="font-display text-xs font-semibold uppercase tracking-[0.14em] text-slate-100">
-            {isHQ ? 'Founder AI Co-Pilot' : 'Pocket Desk AI Co-Pilot'}
-          </h3>
+          <div className="min-w-0">
+            <h3 className="font-display text-xs font-semibold tracking-[-0.02em] text-slate-100 truncate">
+              {isHQ ? 'Founder Auto-Pilot' : 'Pocket Desk AI Co-Pilot'}
+            </h3>
+            <p className="font-mono-num text-[10px] text-slate-500">
+              {autoPilotActive ? 'Monitoring live queue' : 'Standby mode'}
+            </p>
+          </div>
         </div>
-        <button
-          type="button"
-          onClick={onRefresh}
-          disabled={loading}
-          title="Refresh AI Daily Action Overview"
-          aria-label="Refresh AI Daily Action Overview"
-          className="p-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.1] border border-white/10 text-slate-300 transition-colors cursor-pointer disabled:opacity-50"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <ToggleSwitch
+            checked={autoPilotActive}
+            onChange={setAutoPilotActive}
+            label="Toggle Founder Auto-Pilot"
+            accent="sky"
+          />
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={loading}
+            title="Refresh AI Daily Action Overview"
+            aria-label="Refresh AI Daily Action Overview"
+            className="p-1.5 rounded-lg bg-[#161B22] hover:bg-[#1E2633] border border-white/[0.08] text-slate-300 transition-colors cursor-pointer disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#38BDF8]' : ''}`} />
+          </button>
+        </div>
       </div>
 
-      {/* Reactive Fluid Light Orb + Signal Wave */}
-      <div className="relative flex flex-col items-center justify-center py-3">
-        <div className="relative w-full h-24 flex items-center justify-center">
-          {/* Horizontal signal wave behind orb */}
+      {/* Deep Obsidian Glass Well + Smooth Cyan Waveform */}
+      <div className="relative rounded-xl bg-[#06070A] border border-white/[0.06] px-3 py-3.5 flex flex-col items-center justify-center overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(56,189,248,0.12),transparent_68%)]"
+        />
+        <div className="relative w-full h-20 flex items-center justify-center">
           <svg
-            viewBox="0 0 280 80"
-            className="absolute inset-0 w-full h-full opacity-55"
+            viewBox="0 0 280 72"
+            className="absolute inset-0 w-full h-full"
             aria-hidden="true"
           >
             <defs>
-              <linearGradient id="copilot-wave" x1="0" y1="0" x2="1" y2="0">
+              <linearGradient id="hq-cyan-wave" x1="0" y1="0" x2="1" y2="0">
                 <stop offset="0%" stopColor="rgba(56,189,248,0)" />
-                <stop offset="28%" stopColor="rgba(56,189,248,0.65)" />
-                <stop offset="50%" stopColor="rgba(124,58,237,0.85)" />
-                <stop offset="72%" stopColor="rgba(16,185,129,0.65)" />
+                <stop offset="25%" stopColor="rgba(56,189,248,0.75)" />
+                <stop offset="50%" stopColor="rgba(37,99,235,0.9)" />
+                <stop offset="75%" stopColor="rgba(16,185,129,0.65)" />
                 <stop offset="100%" stopColor="rgba(16,185,129,0)" />
               </linearGradient>
             </defs>
             <motion.path
-              d="M 10 40 Q 40 28, 65 40 T 110 40 T 140 24 T 170 40 T 215 40 T 270 40"
+              d="M 10 36 Q 40 22, 65 36 T 110 36 T 140 18 T 170 36 T 215 36 T 270 36"
               fill="none"
-              stroke="url(#copilot-wave)"
-              strokeWidth="1.5"
+              stroke="url(#hq-cyan-wave)"
+              strokeWidth="1.75"
               animate={
-                prefersReduced
+                prefersReduced || !autoPilotActive
                   ? undefined
                   : {
                       d: [
-                        'M 10 40 Q 40 28, 65 40 T 110 40 T 140 24 T 170 40 T 215 40 T 270 40',
-                        'M 10 40 Q 40 52, 65 40 T 110 40 T 140 54 T 170 40 T 215 40 T 270 40',
-                        'M 10 40 Q 40 28, 65 40 T 110 40 T 140 24 T 170 40 T 215 40 T 270 40',
+                        'M 10 36 Q 40 22, 65 36 T 110 36 T 140 18 T 170 36 T 215 36 T 270 36',
+                        'M 10 36 Q 40 50, 65 36 T 110 36 T 140 52 T 170 36 T 215 36 T 270 36',
+                        'M 10 36 Q 40 22, 65 36 T 110 36 T 140 18 T 170 36 T 215 36 T 270 36',
                       ],
                     }
               }
               transition={{
-                duration: loading ? 1.8 : 4.6,
+                duration: loading ? 1.5 : 4.2,
                 repeat: Infinity,
                 ease: 'easeInOut',
               }}
             />
             <motion.path
-              d="M 20 40 Q 55 50, 85 40 T 140 48 T 195 40 T 260 40"
+              d="M 20 36 Q 55 46, 85 36 T 140 44 T 195 36 T 260 36"
               fill="none"
-              stroke="url(#copilot-wave)"
+              stroke="url(#hq-cyan-wave)"
               strokeWidth="1"
-              strokeOpacity="0.55"
+              strokeOpacity="0.45"
               animate={
-                prefersReduced
+                prefersReduced || !autoPilotActive
                   ? undefined
                   : {
                       d: [
-                        'M 20 40 Q 55 50, 85 40 T 140 48 T 195 40 T 260 40',
-                        'M 20 40 Q 55 30, 85 40 T 140 30 T 195 40 T 260 40',
-                        'M 20 40 Q 55 50, 85 40 T 140 48 T 195 40 T 260 40',
+                        'M 20 36 Q 55 46, 85 36 T 140 44 T 195 36 T 260 36',
+                        'M 20 36 Q 55 26, 85 36 T 140 26 T 195 36 T 260 36',
+                        'M 20 36 Q 55 46, 85 36 T 140 44 T 195 36 T 260 36',
                       ],
                     }
               }
               transition={{
-                duration: loading ? 1.4 : 3.8,
+                duration: loading ? 1.2 : 3.4,
                 repeat: Infinity,
                 ease: 'easeInOut',
               }}
             />
           </svg>
 
-          {/* Outer rotating orbital ring */}
-          <motion.div
-            animate={prefersReduced ? undefined : { rotate: 360 }}
-            transition={{
-              duration: loading ? 4.2 : 16,
-              repeat: Infinity,
-              ease: 'linear',
-            }}
-            className={`relative w-20 h-20 rounded-full border ${
-              loading ? 'border-sky-400/55' : 'border-sky-400/30'
-            } flex items-center justify-center`}
-          >
-            <span className="absolute -top-1 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-sky-300 shadow-[0_0_12px_#38BDF8]" />
-            <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-violet-400 shadow-[0_0_10px_#7C3AED]" />
-          </motion.div>
-
-          {/* Fluid conic-blended core orb */}
+          {/* Precision Cyan Core Orb */}
           <motion.div
             animate={
-              prefersReduced
+              prefersReduced || !autoPilotActive
                 ? undefined
                 : {
-                    scale: loading ? [1, 1.14, 1] : [1, 1.06, 1],
-                    rotate: loading ? [0, 360] : [0, 180, 360],
-                    opacity: loading ? [0.95, 1, 0.95] : [0.85, 0.96, 0.85],
+                    scale: loading ? [1, 1.12, 1] : [1, 1.05, 1],
+                    rotate: [0, 360],
                   }
             }
             transition={{
-              scale: { duration: loading ? 1.1 : 3.4, repeat: Infinity, ease: 'easeInOut' },
-              rotate: { duration: loading ? 3.2 : 24, repeat: Infinity, ease: 'linear' },
-              opacity: { duration: loading ? 1.1 : 3.4, repeat: Infinity, ease: 'easeInOut' },
+              scale: { duration: loading ? 1.0 : 3.2, repeat: Infinity, ease: 'easeInOut' },
+              rotate: { duration: loading ? 3.0 : 18, repeat: Infinity, ease: 'linear' },
             }}
             style={{
-              background:
-                'conic-gradient(from 40deg, #38BDF8, #2563EB, #7C3AED, #10B981, #38BDF8)',
+              background: autoPilotActive
+                ? 'conic-gradient(from 40deg, #38BDF8, #2563EB, #10B981, #38BDF8)'
+                : 'conic-gradient(from 40deg, #334155, #1E293B, #475569, #334155)',
             }}
-            className={`absolute w-14 h-14 rounded-full blur-[0.5px] flex items-center justify-center ${
-              loading
-                ? 'shadow-[0_0_40px_rgba(56,189,248,0.85)]'
-                : 'shadow-[0_0_28px_rgba(37,99,235,0.6)]'
+            className={`relative w-12 h-12 rounded-full flex items-center justify-center transition-shadow ${
+              autoPilotActive
+                ? 'shadow-[0_0_28px_rgba(56,189,248,0.45)]'
+                : 'opacity-50'
             }`}
           >
-            <div className="w-8 h-8 rounded-full bg-[#090C16]/45 backdrop-blur-sm border border-white/35 shadow-[inset_0_1px_2px_rgba(255,255,255,0.4)]" />
+            <div className="w-7 h-7 rounded-full bg-[#06070A]/75 backdrop-blur-sm border border-white/25" />
           </motion.div>
         </div>
 
-        <div className="mt-1 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-500/10 border border-sky-400/25">
+        <div className="mt-1 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#0E1117] border border-white/[0.08]">
           <span
             className={`w-1.5 h-1.5 rounded-full ${
-              loading
-                ? `bg-sky-300 ${prefersReduced ? '' : 'animate-ping'}`
+              !autoPilotActive
+                ? 'bg-slate-500'
+                : loading
+                ? `bg-[#38BDF8] ${prefersReduced ? '' : 'animate-ping'}`
                 : `bg-emerald-400 ${prefersReduced ? '' : 'animate-pulse'}`
             }`}
           />
-          <span className="font-mono-num text-[10px] font-semibold uppercase tracking-[0.14em] text-sky-200">
-            {loading ? 'CO-PILOT: ANALYZING' : 'CO-PILOT: ENGAGED'}
+          <span className="font-mono-num text-[10px] font-semibold uppercase tracking-widest text-slate-200">
+            {!autoPilotActive
+              ? 'AUTO-PILOT: PAUSED'
+              : loading
+              ? 'ANALYZING WORKSPACE'
+              : 'AI ACTIVE'}
           </span>
         </div>
       </div>
 
-      {/* Primary Recommendation Box (Border Beam when urgent high-value action detected or loading) */}
-      <div
-        className={`mt-2 rounded-xl bg-[#07080D]/85 border border-white/10 p-3 ${
-          isUrgent || loading
-            ? `mkt-border-beam ${loading ? 'mkt-border-beam-fast' : 'mkt-border-beam-subtle'}`
-            : ''
-        }`}
-      >
-        <div className="relative z-10">
-          {loading ? (
-            <div className="space-y-2">
-              <div className="h-3 w-3/4 rounded skeleton-shimmer" />
-              <div className="h-3 w-1/2 rounded skeleton-shimmer" />
-            </div>
-          ) : primaryAction ? (
-            <div className="flex items-start justify-between gap-2.5">
-              <div className="min-w-0">
-                <p className="text-[11px] text-slate-300 leading-snug">
-                  <span className="inline-flex items-center gap-1 font-semibold text-sky-300 mr-1">
-                    <Zap className="w-3 h-3" />
-                    {isUrgent ? 'Urgent:' : 'Recommendation:'}
-                  </span>
-                  <span className="text-slate-100 font-medium">{primaryAction.title}.</span>{' '}
-                  <span className="text-slate-400">{primaryAction.detail}</span>
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => onExecuteAction(primaryAction)}
-                className="shrink-0 px-2.5 py-1.5 rounded-lg os-btn-primary text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
-              >
-                {primaryAction.ctaLabel}
-                <ArrowUpRight className="w-3 h-3" />
-              </button>
-            </div>
-          ) : (
-            <div className="flex items-center justify-between gap-2.5">
-              <p className="text-[11px] text-slate-400 leading-snug">
-                {briefing?.summary ||
-                  (isHQ
-                    ? 'All outreach threads and client accounts are up to date.'
-                    : 'Inbox, jobs, and schedule are clear. Ready for your next request.')}
+      {/* Primary Recommendation Box */}
+      <div className="mt-3 rounded-xl bg-[#090B10] border border-white/[0.07] p-3">
+        {loading ? (
+          <div className="space-y-2">
+            <div className="h-3 w-3/4 rounded skeleton-shimmer" />
+            <div className="h-3 w-1/2 rounded skeleton-shimmer" />
+          </div>
+        ) : primaryAction ? (
+          <div className="flex items-start justify-between gap-2.5">
+            <div className="min-w-0">
+              <p className="text-[11px] text-slate-300 leading-snug">
+                <span
+                  className={`inline-flex items-center gap-1 font-semibold mr-1 ${
+                    isUrgent ? 'text-amber-400' : 'text-[#38BDF8]'
+                  }`}
+                >
+                  <Zap className="w-3 h-3" />
+                  {isUrgent ? 'Urgent:' : 'Next Action:'}
+                </span>
+                <span className="text-slate-100 font-medium">{primaryAction.title}.</span>{' '}
+                <span className="text-slate-400">{primaryAction.detail}</span>
               </p>
-              <button
-                type="button"
-                onClick={onFallbackAction}
-                className="shrink-0 px-2.5 py-1.5 rounded-lg os-btn-primary text-[11px] font-semibold cursor-pointer"
-              >
-                {fallbackLabel}
-              </button>
             </div>
-          )}
-        </div>
+            <button
+              type="button"
+              onClick={() => onExecuteAction(primaryAction)}
+              className="shrink-0 px-2.5 py-1.5 rounded-lg os-btn-primary text-[11px] inline-flex items-center gap-1 cursor-pointer"
+            >
+              {primaryAction.ctaLabel}
+              <ArrowUpRight className="w-3 h-3" />
+            </button>
+          </div>
+        ) : (
+          <div className="flex items-center justify-between gap-2.5">
+            <p className="text-[11px] text-slate-400 leading-snug">
+              {briefing?.summary ||
+                (isHQ
+                  ? 'All outreach threads and client accounts are up to date.'
+                  : 'Inbox, jobs, and schedule are clear. Ready for your next request.')}
+            </p>
+            <button
+              type="button"
+              onClick={onFallbackAction}
+              className="shrink-0 px-2.5 py-1.5 rounded-lg os-btn-primary text-[11px] cursor-pointer"
+            >
+              {fallbackLabel}
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Expandable Daily Action Overview */}
@@ -258,13 +256,11 @@ export function AiCoPilotCard({
           <button
             type="button"
             onClick={() => setExpanded((prev) => !prev)}
-            className="w-full flex items-center justify-between text-[11px] text-slate-400 hover:text-slate-200 px-1 py-0.5 transition-colors cursor-pointer"
+            className="w-full py-1.5 px-2.5 rounded-lg hover:bg-white/[0.03] text-[11px] text-slate-400 hover:text-slate-200 flex items-center justify-between transition-colors cursor-pointer"
           >
-            <span>
-              Daily Action Overview
-              {secondaryActions.length > 0
-                ? ` (+${secondaryActions.length} more)`
-                : ''}
+            <span className="font-mono-num uppercase tracking-wider text-[10px]">
+              Daily Overview ({briefing.actions.length} item
+              {briefing.actions.length === 1 ? '' : 's'})
             </span>
             {expanded ? (
               <ChevronUp className="w-3.5 h-3.5" />
@@ -279,43 +275,32 @@ export function AiCoPilotCard({
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: 'auto' }}
                 exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
                 className="overflow-hidden"
               >
-                <div className="mt-2 pt-2 border-t border-white/10 space-y-2">
-                  <p className="text-[11px] text-slate-400 leading-relaxed">
+                <div className="pt-2 space-y-1.5">
+                  <p className="text-[11px] text-slate-400 px-1 leading-relaxed">
                     {briefing.summary}
                   </p>
                   {secondaryActions.map((act) => (
                     <div
                       key={act.id}
-                      className="rounded-xl bg-white/[0.03] border border-white/10 p-2.5 flex items-center justify-between gap-2"
+                      className="rounded-xl bg-[#090B10] border border-white/[0.06] px-2.5 py-2 flex items-center justify-between gap-2"
                     >
                       <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span
-                            className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                              act.urgency === 'high'
-                                ? 'bg-red-400'
-                                : act.urgency === 'medium'
-                                ? 'bg-amber-400'
-                                : 'bg-emerald-400'
-                            }`}
-                          />
-                          <p className="text-xs font-medium text-slate-100 truncate">
-                            {act.title}
-                          </p>
-                        </div>
-                        <p className="text-[11px] text-slate-400 truncate mt-0.5">
+                        <p className="text-[11px] font-medium text-slate-200 truncate">
+                          {act.title}
+                        </p>
+                        <p className="text-[10px] text-slate-500 truncate">
                           {act.detail}
                         </p>
                       </div>
                       <button
                         type="button"
                         onClick={() => onExecuteAction(act)}
-                        className="shrink-0 px-2 py-1 rounded-lg bg-white/[0.06] hover:bg-blue-600/85 border border-white/10 text-[10px] font-medium text-slate-100 inline-flex items-center gap-0.5 transition-colors cursor-pointer"
+                        className="shrink-0 px-2 py-1 rounded-lg pd-btn-secondary text-[10px] font-medium cursor-pointer"
                       >
                         {act.ctaLabel}
-                        <ArrowUpRight className="w-2.5 h-2.5" />
                       </button>
                     </div>
                   ))}

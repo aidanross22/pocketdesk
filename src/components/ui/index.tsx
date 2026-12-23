@@ -5,6 +5,12 @@ import { AnimatePresence, motion } from 'motion/react';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
+export const LINEAR_SPRING = {
+  type: 'spring' as const,
+  stiffness: 420,
+  damping: 32,
+};
+
 export function Button({
   variant = 'primary',
   size = 'md',
@@ -18,10 +24,10 @@ export function Button({
     primary: 'pd-btn-primary',
     secondary: 'pd-btn-secondary',
     emerald:
-      'bg-gradient-to-b from-emerald-400 to-emerald-500 text-slate-950 font-semibold border border-emerald-300/40 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.35),0_4px_16px_-2px_rgba(16,185,129,0.4)] hover:brightness-110 active:scale-[0.98]',
+      'bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold border border-emerald-300/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.3)] active:scale-[0.98]',
     danger:
-      'bg-red-500/15 hover:bg-red-500/25 border border-red-500/35 text-red-200 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)] active:scale-[0.98]',
-    ghost: 'hover:bg-white/[0.06] text-zinc-300 hover:text-white active:scale-[0.98]',
+      'bg-red-500/12 hover:bg-red-500/20 border border-red-500/30 text-red-200 active:scale-[0.98]',
+    ghost: 'hover:bg-white/[0.06] text-slate-300 hover:text-white active:scale-[0.98]',
   };
   const sizes = {
     sm: 'px-2.5 py-1.5 text-[11px] rounded-lg',
@@ -46,21 +52,23 @@ export function Badge({
   className,
   children,
 }: {
-  tone?: 'violet' | 'emerald' | 'amber' | 'red' | 'slate';
+  tone?: 'sky' | 'violet' | 'emerald' | 'amber' | 'red' | 'slate';
   className?: string;
   children: React.ReactNode;
 }) {
   const tones = {
-    violet: 'bg-violet-500/15 border-violet-400/25 text-violet-200',
-    emerald: 'bg-emerald-500/15 border-emerald-400/25 text-emerald-200',
-    amber: 'bg-amber-500/15 border-amber-400/25 text-amber-200',
-    red: 'bg-red-500/15 border-red-400/25 text-red-200',
-    slate: 'bg-white/[0.04] border-white/[0.08] text-zinc-300',
+    sky: 'bg-sky-500/12 border-sky-400/25 text-sky-300',
+    // Unified alias: keep 'violet' prop type compatible while enforcing cyan/blue brand discipline
+    violet: 'bg-sky-500/12 border-sky-400/25 text-sky-300',
+    emerald: 'bg-emerald-500/12 border-emerald-400/25 text-emerald-300',
+    amber: 'bg-amber-500/12 border-amber-400/25 text-amber-300',
+    red: 'bg-red-500/12 border-red-400/25 text-red-300',
+    slate: 'bg-[#161B22] border-white/[0.08] text-slate-300',
   };
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-medium shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)]',
+        'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-medium font-mono-num',
         tones[tone],
         className
       )}
@@ -73,15 +81,98 @@ export function Badge({
 export function Card({
   className,
   hoverable = false,
+  aiActive = false,
   children,
 }: {
   className?: string;
   hoverable?: boolean;
+  aiActive?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <div className={cn('pd-card p-5', hoverable && 'pd-card-hover', className)}>
+    <div
+      className={cn(
+        'pd-card p-5',
+        hoverable && 'pd-card-hover',
+        aiActive && 'hq-ai-breathing',
+        className
+      )}
+    >
       {children}
+    </div>
+  );
+}
+
+export interface TabItem<T extends string = string> {
+  id: T;
+  label: string;
+  icon?: React.ComponentType<{ className?: string }>;
+  badge?: number | string;
+}
+
+export function Tabs<T extends string>({
+  items,
+  value,
+  onChange,
+  layoutId,
+  className,
+  size = 'md',
+}: {
+  items: readonly TabItem<T>[];
+  value: T;
+  onChange: (id: T) => void;
+  layoutId: string;
+  className?: string;
+  size?: 'sm' | 'md';
+}) {
+  return (
+    <div
+      role="tablist"
+      className={cn(
+        'inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-[#090B10] border border-white/[0.07]',
+        className
+      )}
+    >
+      {items.map((item) => {
+        const Icon = item.icon;
+        const active = value === item.id;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => onChange(item.id)}
+            className={cn(
+              'relative inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition-colors cursor-pointer whitespace-nowrap',
+              size === 'sm' ? 'px-2.5 py-1.5 text-[11px]' : 'px-3.5 py-1.5 text-xs',
+              active ? 'text-white' : 'text-slate-400 hover:text-slate-200'
+            )}
+          >
+            {active && (
+              <motion.span
+                layoutId={layoutId}
+                transition={LINEAR_SPRING}
+                className="absolute inset-0 rounded-lg bg-[#161B22] border border-sky-400/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+              />
+            )}
+            {Icon && (
+              <Icon
+                className={cn(
+                  'relative z-10 w-3.5 h-3.5 shrink-0',
+                  active ? 'text-sky-400' : 'text-slate-500'
+                )}
+              />
+            )}
+            <span className="relative z-10">{item.label}</span>
+            {item.badge !== undefined && item.badge !== 0 && (
+              <span className="relative z-10 font-mono-num text-[10px] px-1.5 py-0.5 rounded-full bg-white/[0.07] text-slate-300">
+                {item.badge}
+              </span>
+            )}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -93,17 +184,39 @@ export function Skeleton({ className }: { className?: string }) {
 export function EmptyState({
   title,
   description,
+  icon,
   action,
+  className,
 }: {
   title: string;
   description: string;
+  icon?: React.ReactNode;
   action?: React.ReactNode;
+  className?: string;
 }) {
   return (
-    <div className="rounded-2xl bg-white/[0.02] border border-dashed border-white/[0.09] p-8 text-center space-y-2.5">
-      <p className="text-sm font-semibold text-zinc-100 tracking-tight">{title}</p>
-      <p className="text-xs text-zinc-400 max-w-sm mx-auto">{description}</p>
-      {action && <div className="pt-1">{action}</div>}
+    <div
+      className={cn(
+        'relative overflow-hidden rounded-2xl bg-[#0E1117] border border-white/[0.07] p-8 text-center space-y-2.5',
+        className
+      )}
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 -top-12 h-32 bg-[radial-gradient(ellipse_at_center,rgba(56,189,248,0.12),transparent_70%)]"
+      />
+      {icon && (
+        <div className="relative mx-auto w-10 h-10 rounded-xl bg-[#161B22] border border-white/[0.08] flex items-center justify-center text-sky-400">
+          {icon}
+        </div>
+      )}
+      <p className="relative text-sm font-semibold text-slate-100 tracking-[-0.02em]">
+        {title}
+      </p>
+      <p className="relative text-xs text-slate-400 max-w-sm mx-auto leading-relaxed">
+        {description}
+      </p>
+      {action && <div className="relative pt-1.5">{action}</div>}
     </div>
   );
 }
@@ -123,12 +236,10 @@ export function ToggleSwitch({
 }) {
   const activeStyle =
     accent === 'emerald'
-      ? 'bg-emerald-500 border-emerald-400/50 shadow-[0_0_14px_-2px_rgba(16,185,129,0.55),inset_0_1px_0_0_rgba(255,255,255,0.25)]'
+      ? 'bg-emerald-500 border-emerald-400/50 shadow-[0_0_12px_-2px_rgba(16,185,129,0.5)]'
       : accent === 'amber'
-      ? 'bg-amber-500 border-amber-400/50 shadow-[0_0_14px_-2px_rgba(245,158,11,0.55),inset_0_1px_0_0_rgba(255,255,255,0.25)]'
-      : accent === 'violet'
-      ? 'bg-violet-600 border-violet-400/50 shadow-[0_0_14px_-2px_rgba(124,58,237,0.6),inset_0_1px_0_0_rgba(255,255,255,0.25)]'
-      : 'bg-blue-600 border-sky-400/50 shadow-[0_0_14px_-2px_rgba(56,189,248,0.55),inset_0_1px_0_0_rgba(255,255,255,0.25)]';
+      ? 'bg-amber-500 border-amber-400/50 shadow-[0_0_12px_-2px_rgba(245,158,11,0.5)]'
+      : 'bg-gradient-to-r from-sky-400 to-blue-600 border-sky-400/50 shadow-[0_0_14px_-2px_rgba(56,189,248,0.45)]';
 
   return (
     <button
@@ -139,21 +250,25 @@ export function ToggleSwitch({
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={cn(
-        'relative inline-flex h-[22px] w-10 shrink-0 items-center rounded-full border p-0.5 transition-colors duration-200 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus:outline-none focus:ring-4 focus:ring-sky-500/15',
-        checked ? activeStyle : 'bg-white/10 border-white/10 shadow-[inset_0_2px_4px_rgba(0,0,0,0.45)]'
+        'relative inline-flex h-[22px] w-10 shrink-0 items-center rounded-full border p-0.5 transition-colors duration-150 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-sky-400/30',
+        checked
+          ? activeStyle
+          : 'bg-[#161B22] border-white/[0.1] shadow-[inset_0_1px_3px_rgba(0,0,0,0.45)]'
       )}
     >
       <motion.span
         layout
-        transition={{ type: 'spring', stiffness: 520, damping: 32 }}
+        transition={LINEAR_SPRING}
         className={cn(
-          'block h-4 w-4 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.45)]',
+          'block h-4 w-4 rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,0.45)]',
           checked ? 'ml-auto' : 'mr-auto'
         )}
       />
     </button>
   );
 }
+
+export const Switch = ToggleSwitch;
 
 export function SlideOverDrawer({
   open,
@@ -173,7 +288,7 @@ export function SlideOverDrawer({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
           className="fixed inset-0 z-[85] bg-black/65 backdrop-blur-sm flex justify-end"
           onClick={onClose}
         >
@@ -181,21 +296,21 @@ export function SlideOverDrawer({
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
-            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            transition={LINEAR_SPRING}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-[#0E1019]/95 backdrop-blur-2xl border-l border-white/[0.08] shadow-[-20px_0_60px_-20px_rgba(0,0,0,0.85)] h-full p-6 overflow-y-auto"
+            className="w-full max-w-md hq-glass-popover border-y-0 border-r-0 h-full p-6 overflow-y-auto"
           >
-            <div className="flex items-center justify-between pb-4 border-b border-white/[0.07] mb-5">
-              <h3 className="font-display text-lg font-bold tracking-tight text-slate-50">
+            <div className="flex items-center justify-between pb-4 border-b border-white/[0.06] mb-5">
+              <h3 className="font-display text-lg font-bold tracking-[-0.02em] text-slate-50">
                 {title}
               </h3>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Close drawer"
-                className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
               >
-                <X className="w-4.5 h-4.5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
             {children}

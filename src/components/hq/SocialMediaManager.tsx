@@ -27,6 +27,7 @@ import {
   X,
 } from 'lucide-react';
 import { usePocketDesk } from '@/components/providers/PocketDeskProvider';
+import { EmptyState, Tabs } from '@/components/ui';
 import { dataService } from '@/services/dataService';
 import { geminiService } from '@/services/geminiService';
 import { buildSiteUrl } from '@/lib/domains';
@@ -64,49 +65,49 @@ const PLATFORMS: PlatformMeta[] = [
     id: 'instagram',
     label: 'Instagram',
     short: 'IG',
-    badgeClass: 'bg-pink-500/15 text-pink-300 border-pink-500/30',
+    badgeClass: 'bg-pink-500/12 text-pink-300 border-pink-500/30',
     charLimit: 2200,
   },
   {
     id: 'tiktok',
     label: 'TikTok',
     short: 'TT',
-    badgeClass: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
+    badgeClass: 'bg-cyan-500/12 text-cyan-300 border-cyan-500/30',
     charLimit: 2200,
   },
   {
     id: 'linkedin',
     label: 'LinkedIn',
     short: 'IN',
-    badgeClass: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+    badgeClass: 'bg-sky-500/12 text-sky-300 border-sky-500/30',
     charLimit: 3000,
   },
   {
     id: 'facebook',
     label: 'Facebook',
     short: 'FB',
-    badgeClass: 'bg-blue-500/15 text-blue-300 border-blue-500/30',
+    badgeClass: 'bg-blue-500/12 text-blue-300 border-blue-500/30',
     charLimit: 5000,
   },
   {
     id: 'youtube_shorts',
     label: 'YouTube Shorts',
     short: 'YT',
-    badgeClass: 'bg-red-500/15 text-red-300 border-red-500/30',
+    badgeClass: 'bg-red-500/12 text-red-300 border-red-500/30',
     charLimit: 1000,
   },
   {
     id: 'x',
     label: 'X / Twitter',
     short: 'X',
-    badgeClass: 'bg-slate-400/15 text-slate-200 border-slate-400/30',
+    badgeClass: 'bg-white/[0.06] text-slate-200 border-white/[0.14]',
     charLimit: 280,
   },
   {
     id: 'google_business',
     label: 'Google Business',
     short: 'GBP',
-    badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+    badgeClass: 'bg-emerald-500/12 text-emerald-300 border-emerald-500/30',
     charLimit: 1500,
   },
 ];
@@ -118,13 +119,13 @@ function getPlatformMeta(platform: SocialPlatform): PlatformMeta {
 function statusBadgeStyle(status: SocialPostStatus): string {
   switch (status) {
     case 'published':
-      return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+      return 'bg-emerald-500/12 text-emerald-300 border-emerald-500/30';
     case 'scheduled':
-      return 'bg-violet-500/15 text-violet-300 border-violet-500/30';
+      return 'bg-sky-500/12 text-sky-300 border-sky-400/30';
     case 'needs_approval':
-      return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+      return 'bg-amber-500/12 text-amber-300 border-amber-500/30';
     default:
-      return 'bg-white/[0.06] text-slate-300 border-white/15';
+      return 'bg-white/[0.05] text-slate-300 border-white/[0.12]';
   }
 }
 
@@ -678,7 +679,7 @@ export function SocialMediaManager({
     <div className="space-y-5">
       {/* Top KPI Row */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-4">
+        <div className="os-panel p-4">
           <p className="text-[11px] font-mono-num uppercase text-slate-400">
             Connected Channels
           </p>
@@ -686,23 +687,23 @@ export function SocialMediaManager({
             {stats.connected}
           </p>
         </div>
-        <div className="rounded-2xl bg-[#11131D]/90 border border-violet-500/30 p-4">
-          <p className="text-[11px] font-mono-num uppercase text-violet-300">
+        <div className="os-panel p-4">
+          <p className="text-[11px] font-mono-num uppercase text-sky-400">
             Scheduled Queue
           </p>
-          <p className="font-mono-num text-2xl font-bold text-violet-300 mt-1">
+          <p className="font-mono-num text-2xl font-bold text-sky-400 mt-1">
             {stats.scheduled}
           </p>
         </div>
-        <div className="rounded-2xl bg-[#11131D]/90 border border-emerald-500/30 p-4">
-          <p className="text-[11px] font-mono-num uppercase text-emerald-300">
+        <div className="os-panel border-emerald-500/25 p-4">
+          <p className="text-[11px] font-mono-num uppercase text-emerald-400/90">
             Published Posts
           </p>
           <p className="font-mono-num text-2xl font-bold text-emerald-400 mt-1">
             {stats.published}
           </p>
         </div>
-        <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-4">
+        <div className="os-panel p-4">
           <p className="text-[11px] font-mono-num uppercase text-slate-400">
             Tracked Engagement
           </p>
@@ -716,11 +717,11 @@ export function SocialMediaManager({
       </div>
 
       {/* Connected Social Channels Strip */}
-      <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-4 space-y-3">
+      <div className="os-panel p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="font-display text-sm font-bold text-slate-100 flex items-center gap-2">
-              <Share2 className="w-4 h-4 text-violet-400" />
+            <h3 className="font-display text-sm font-bold tracking-[-0.02em] text-slate-100 flex items-center gap-2">
+              <Share2 className="w-4 h-4 text-sky-400" />
               Social Channels
             </h3>
             <p className="text-[11px] text-slate-400">
@@ -730,7 +731,7 @@ export function SocialMediaManager({
           <button
             type="button"
             onClick={() => setShowAddChannel((v) => !v)}
-            className="px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
+            className="os-btn-primary px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
             {showAddChannel ? (
               <>
@@ -749,7 +750,7 @@ export function SocialMediaManager({
         {showAddChannel && (
           <form
             onSubmit={handleAddChannel}
-            className="rounded-xl bg-[#07080D]/80 border border-violet-500/30 p-3.5 grid grid-cols-1 md:grid-cols-5 gap-2.5 items-end"
+            className="rounded-xl bg-[#090B10] border border-sky-400/25 p-3.5 grid grid-cols-1 md:grid-cols-5 gap-2.5 items-end"
           >
             <div>
               <label className="block text-[10px] font-mono-num uppercase text-slate-400 mb-1">
@@ -760,7 +761,7 @@ export function SocialMediaManager({
                 onChange={(e) =>
                   setChanPlatform(e.target.value as SocialPlatform)
                 }
-                className="w-full bg-[#11131D] border border-white/15 rounded-lg px-2.5 py-2 text-xs text-slate-100"
+                className="os-input w-full rounded-lg px-2.5 py-2 text-xs"
               >
                 {PLATFORMS.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -778,7 +779,7 @@ export function SocialMediaManager({
                 value={chanDisplayName}
                 onChange={(e) => setChanDisplayName(e.target.value)}
                 placeholder={isHQ ? 'Pocket Desk' : tenant.name}
-                className="w-full bg-[#11131D] border border-white/15 rounded-lg px-2.5 py-2 text-xs text-slate-100"
+                className="os-input w-full rounded-lg px-2.5 py-2 text-xs"
               />
             </div>
             <div>
@@ -791,7 +792,7 @@ export function SocialMediaManager({
                 value={chanHandle}
                 onChange={(e) => setChanHandle(e.target.value)}
                 placeholder="@pocketdesk"
-                className="w-full bg-[#11131D] border border-white/15 rounded-lg px-2.5 py-2 text-xs text-slate-100"
+                className="os-input w-full rounded-lg px-2.5 py-2 text-xs"
               />
             </div>
             <div>
@@ -810,7 +811,7 @@ export function SocialMediaManager({
                   }
                 }}
                 placeholder="https://instagram.com/..."
-                className="w-full bg-[#11131D] border border-white/15 rounded-lg px-2.5 py-2 text-xs text-slate-100"
+                className="os-input w-full rounded-lg px-2.5 py-2 text-xs"
               />
             </div>
             <button
@@ -823,14 +824,14 @@ export function SocialMediaManager({
         )}
 
         {accounts.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-white/10 bg-[#07080D]/40 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="rounded-xl border border-white/[0.07] bg-[#090B10] px-4 py-3 flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-slate-400">
               No social profiles connected yet. Connect Instagram, TikTok, LinkedIn, Facebook, YouTube Shorts, X, or Google Business Profile to preview posts under your real handle.
             </p>
             <button
               type="button"
               onClick={() => setShowAddChannel(true)}
-              className="text-xs font-medium text-violet-300 hover:text-violet-200 cursor-pointer"
+              className="text-xs font-medium text-sky-400 hover:text-sky-300 cursor-pointer"
             >
               + Add first profile
             </button>
@@ -842,7 +843,7 @@ export function SocialMediaManager({
               return (
                 <div
                   key={acc.id}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#07080D]/80 border border-white/10 px-3 py-1.5 text-xs"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#090B10] border border-white/[0.07] px-3 py-1.5 text-xs"
                 >
                   <span
                     className={`px-1.5 py-0.5 rounded border text-[10px] font-mono-num font-semibold ${meta.badgeClass}`}
@@ -856,7 +857,7 @@ export function SocialMediaManager({
                     {acc.handle}
                   </span>
                   {acc.webhookUrl && (
-                    <span className="px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 text-[10px]">
+                    <span className="px-1.5 py-0.5 rounded bg-sky-500/12 border border-sky-400/25 text-sky-300 text-[10px]">
                       Webhook
                     </span>
                   )}
@@ -914,45 +915,30 @@ export function SocialMediaManager({
 
       {/* Sub-view Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-xl bg-[#11131D] border border-white/10 p-1">
-          {(
-            [
-              {
-                id: 'composer' as SocialSubTab,
-                label: editingPostId ? 'Editing Post' : 'Composer & AI Studio',
-                icon: Sparkles,
-              },
-              {
-                id: 'calendar' as SocialSubTab,
-                label: `Content Calendar (${posts.length})`,
-                icon: CalendarIcon,
-              },
-              {
-                id: 'queue' as SocialSubTab,
-                label: `Post Queue & Analytics (${posts.length})`,
-                icon: ListChecks,
-              },
-            ] as const
-          ).map((t) => {
-            const Icon = t.icon;
-            const active = subTab === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setSubTab(t.id)}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition cursor-pointer ${
-                  active
-                    ? 'bg-violet-600 text-white shadow'
-                    : 'text-slate-400 hover:text-slate-100'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                {t.label}
-              </button>
-            );
-          })}
-        </div>
+        <Tabs
+          layoutId="hqSocialSubTab"
+          value={subTab}
+          onChange={setSubTab}
+          items={[
+            {
+              id: 'composer' as SocialSubTab,
+              label: editingPostId ? 'Editing Post' : 'Composer & AI Studio',
+              icon: Sparkles,
+            },
+            {
+              id: 'calendar' as SocialSubTab,
+              label: 'Content Calendar',
+              icon: CalendarIcon,
+              badge: posts.length,
+            },
+            {
+              id: 'queue' as SocialSubTab,
+              label: 'Post Queue & Analytics',
+              icon: ListChecks,
+              badge: posts.length,
+            },
+          ]}
+        />
 
         {subTab !== 'composer' && (
           <button
@@ -961,7 +947,7 @@ export function SocialMediaManager({
               resetComposer();
               setSubTab('composer');
             }}
-            className="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
+            className="os-btn-primary px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             New Social Post
@@ -975,11 +961,15 @@ export function SocialMediaManager({
           {/* Left 7 cols: AI Writer + Composer */}
           <div className="xl:col-span-7 space-y-4">
             {/* Gemini AI Social Post Generator */}
-            <div className="rounded-2xl bg-gradient-to-br from-violet-950/35 to-[#11131D]/95 border border-violet-500/30 p-4 space-y-3">
+            <div
+              className={`os-panel p-4 space-y-3 ${
+                aiGenerating ? 'hq-ai-breathing' : ''
+              }`}
+            >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h4 className="font-display text-sm font-bold text-slate-50 flex items-center gap-1.5">
-                    <Sparkles className="w-4 h-4 text-violet-400" />
+                  <h4 className="font-display text-sm font-bold tracking-[-0.02em] text-slate-50 flex items-center gap-1.5">
+                    <Sparkles className="w-4 h-4 text-sky-400" />
                     AI Social Content Generator
                   </h4>
                   <p className="text-[11px] text-slate-400">
@@ -990,7 +980,7 @@ export function SocialMediaManager({
                   <button
                     type="button"
                     onClick={resetComposer}
-                    className="px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-[11px] text-slate-300 cursor-pointer"
+                    className="pd-btn-secondary px-2.5 py-1 rounded-lg text-[11px] cursor-pointer"
                   >
                     Cancel Edit
                   </button>
@@ -1007,13 +997,13 @@ export function SocialMediaManager({
                       ? 'e.g. Why detailers lose $2,400/mo on missed calls while polishing'
                       : 'e.g. Ceramic coating transformation + weekend booking availability'
                   }
-                  className="flex-1 bg-[#07080D]/90 border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500"
+                  className="os-input flex-1 px-3 py-2 text-xs"
                 />
                 <button
                   type="button"
                   onClick={handleGenerateAiPost}
                   disabled={aiGenerating}
-                  className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-50 text-xs font-semibold text-white inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+                  className="os-btn-primary px-4 py-2 rounded-xl disabled:opacity-50 text-xs font-semibold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
                   {aiGenerating ? 'Writing...' : 'Generate Post'}
@@ -1025,7 +1015,7 @@ export function SocialMediaManager({
                   value={aiTone}
                   onChange={(e) => setAiTone(e.target.value)}
                   aria-label="Post tone"
-                  className="bg-[#07080D]/90 border border-white/10 rounded-xl px-2.5 py-1.5 text-xs text-slate-200"
+                  className="os-input px-2.5 py-1.5 text-xs"
                 >
                   <option value="Founder Story">Tone: Founder Story</option>
                   <option value="Missed-Call ROI">Tone: Missed-Call ROI</option>
@@ -1041,7 +1031,7 @@ export function SocialMediaManager({
                   value={aiGoal}
                   onChange={(e) => setAiGoal(e.target.value)}
                   aria-label="Post goal"
-                  className="bg-[#07080D]/90 border border-white/10 rounded-xl px-2.5 py-1.5 text-xs text-slate-200"
+                  className="os-input px-2.5 py-1.5 text-xs"
                 >
                   <option value="Book Walkthroughs">
                     Goal: Book Walkthroughs
@@ -1056,7 +1046,7 @@ export function SocialMediaManager({
                     value={aiProofTenantId}
                     onChange={(e) => setAiProofTenantId(e.target.value)}
                     aria-label="Attach anonymized client proof"
-                    className="bg-[#07080D]/90 border border-white/10 rounded-xl px-2.5 py-1.5 text-xs text-slate-200"
+                    className="os-input px-2.5 py-1.5 text-xs"
                   >
                     <option value="">Optional: Anonymized Client Proof</option>
                     {clientTenants.map((ct) => (
@@ -1069,8 +1059,8 @@ export function SocialMediaManager({
               </div>
 
               {aiCreativeNote && (
-                <div className="rounded-xl bg-[#07080D]/80 border border-violet-400/20 p-3 text-xs space-y-1">
-                  <p className="text-violet-300 font-semibold flex items-center gap-1.5">
+                <div className="rounded-xl bg-[#090B10] border border-sky-400/20 p-3 text-xs space-y-1">
+                  <p className="text-sky-400 font-semibold flex items-center gap-1.5">
                     <Film className="w-3.5 h-3.5" />
                     AI Shot / Creative Direction
                     <span className="ml-auto font-mono-num text-[10px] text-slate-400">
@@ -1085,7 +1075,7 @@ export function SocialMediaManager({
             </div>
 
             {/* Post Editor */}
-            <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-4 space-y-4">
+            <div className="os-panel p-4 space-y-4">
               {/* Platform Selector */}
               <div>
                 <div className="flex items-center justify-between mb-2">
@@ -1112,7 +1102,7 @@ export function SocialMediaManager({
                         className={`px-2.5 py-1 rounded-lg border text-xs font-medium transition cursor-pointer ${
                           active
                             ? p.badgeClass
-                            : 'bg-[#07080D]/60 text-slate-400 border-white/10 hover:text-slate-200'
+                            : 'bg-[#090B10] text-slate-400 border-white/[0.08] hover:text-slate-200'
                         }`}
                       >
                         {p.label}
@@ -1132,7 +1122,7 @@ export function SocialMediaManager({
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g. Missed-Call Rescue Reel"
-                  className="w-full bg-[#07080D] border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-100"
+                  className="os-input w-full px-3 py-2 text-xs"
                 />
               </div>
 
@@ -1146,7 +1136,7 @@ export function SocialMediaManager({
                   value={caption}
                   onChange={(e) => setCaption(e.target.value)}
                   placeholder="Write your social caption..."
-                  className="w-full bg-[#07080D] border border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-100 leading-relaxed resize-y"
+                  className="os-input w-full px-3 py-2.5 text-xs leading-relaxed resize-y"
                 />
               </div>
 
@@ -1155,11 +1145,11 @@ export function SocialMediaManager({
                 <label className="block text-[11px] font-mono-num uppercase text-slate-400 mb-1">
                   Hashtags (Press Enter or comma)
                 </label>
-                <div className="flex flex-wrap items-center gap-1.5 bg-[#07080D] border border-white/10 rounded-xl px-2.5 py-2">
+                <div className="flex flex-wrap items-center gap-1.5 bg-[#090B10] border border-white/[0.08] rounded-xl px-2.5 py-2">
                   {hashtags.map((tag) => (
                     <span
                       key={tag}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-violet-500/15 text-violet-300 text-[11px]"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-500/12 border border-sky-400/25 text-sky-300 text-[11px]"
                     >
                       {tag}
                       <button
@@ -1189,35 +1179,24 @@ export function SocialMediaManager({
               </div>
 
               {/* Media & Format */}
-              <div className="rounded-xl bg-[#07080D]/70 border border-white/10 p-3 space-y-2.5">
+              <div className="rounded-xl bg-[#090B10] border border-white/[0.07] p-3 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[11px] font-mono-num uppercase text-slate-400 flex items-center gap-1.5">
-                    <ImageIcon className="w-3.5 h-3.5 text-violet-400" />
+                    <ImageIcon className="w-3.5 h-3.5 text-sky-400" />
                     Media Attachment
                   </span>
-                  <div className="inline-flex rounded-lg bg-[#11131D] border border-white/10 p-0.5">
-                    {(
-                      [
-                        { id: 'image', label: 'Image' },
-                        { id: 'video', label: 'Reel / Video' },
-                        { id: 'carousel', label: 'Carousel' },
-                        { id: 'text', label: 'Text Only' },
-                      ] as const
-                    ).map((mt) => (
-                      <button
-                        key={mt.id}
-                        type="button"
-                        onClick={() => setMediaType(mt.id)}
-                        className={`px-2 py-1 rounded-md text-[11px] cursor-pointer ${
-                          mediaType === mt.id
-                            ? 'bg-violet-600 text-white'
-                            : 'text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        {mt.label}
-                      </button>
-                    ))}
-                  </div>
+                  <Tabs
+                    layoutId="hqSocialMediaType"
+                    size="sm"
+                    value={mediaType}
+                    onChange={setMediaType}
+                    items={[
+                      { id: 'image' as const, label: 'Image' },
+                      { id: 'video' as const, label: 'Reel / Video' },
+                      { id: 'carousel' as const, label: 'Carousel' },
+                      { id: 'text' as const, label: 'Text Only' },
+                    ]}
+                  />
                 </div>
 
                 {mediaType !== 'text' && (
@@ -1228,7 +1207,7 @@ export function SocialMediaManager({
                         value={mediaUrl}
                         onChange={(e) => setMediaUrl(e.target.value)}
                         placeholder="Image or video URL..."
-                        className="flex-1 bg-[#11131D] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-slate-100"
+                        className="os-input flex-1 rounded-lg px-2.5 py-1.5 text-xs"
                       />
                       <input
                         ref={fileInputRef}
@@ -1240,7 +1219,7 @@ export function SocialMediaManager({
                       <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
-                        className="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                        className="pd-btn-secondary px-2.5 py-1.5 rounded-lg text-xs inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Upload className="w-3.5 h-3.5" />
                         Upload
@@ -1251,7 +1230,7 @@ export function SocialMediaManager({
                       value={mediaLabel}
                       onChange={(e) => setMediaLabel(e.target.value)}
                       placeholder="Media label (e.g. Before/After Shot)"
-                      className="bg-[#11131D] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-slate-100"
+                      className="os-input rounded-lg px-2.5 py-1.5 text-xs"
                     />
                   </div>
                 )}
@@ -1269,14 +1248,14 @@ export function SocialMediaManager({
                       value={ctaLabel}
                       onChange={(e) => setCtaLabel(e.target.value)}
                       placeholder="Book Walkthrough"
-                      className="w-2/5 bg-[#07080D] border border-white/10 rounded-xl px-2.5 py-2 text-xs text-slate-100"
+                      className="os-input w-2/5 px-2.5 py-2 text-xs"
                     />
                     <input
                       type="text"
                       value={ctaUrl}
                       onChange={(e) => setCtaUrl(e.target.value)}
                       placeholder="/book/pocket-desk"
-                      className="flex-1 bg-[#07080D] border border-white/10 rounded-xl px-2.5 py-2 text-xs text-slate-100"
+                      className="os-input flex-1 px-2.5 py-2 text-xs"
                     />
                   </div>
                   <div className="flex flex-wrap gap-1.5 mt-1.5">
@@ -1290,9 +1269,9 @@ export function SocialMediaManager({
                           isHQ ? '/book/pocket-desk' : `/book/${tenant.slug}`
                         );
                       }}
-                      className="text-[10px] px-2 py-0.5 rounded bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 inline-flex items-center gap-1 cursor-pointer"
+                      className="pd-btn-secondary text-[10px] px-2 py-0.5 rounded inline-flex items-center gap-1 cursor-pointer"
                     >
-                      <Link2 className="w-2.5 h-2.5" />
+                      <Link2 className="w-2.5 h-2.5 text-sky-400" />
                       Insert Booking Link
                     </button>
                     {tenantPages[0] && (
@@ -1302,9 +1281,9 @@ export function SocialMediaManager({
                           setCtaLabel('Get Instant Quote');
                           setCtaUrl(`/site/${tenant.slug}`);
                         }}
-                        className="text-[10px] px-2 py-0.5 rounded bg-white/[0.05] hover:bg-white/[0.1] text-slate-300 inline-flex items-center gap-1 cursor-pointer"
+                        className="pd-btn-secondary text-[10px] px-2 py-0.5 rounded inline-flex items-center gap-1 cursor-pointer"
                       >
-                        <Link2 className="w-2.5 h-2.5" />
+                        <Link2 className="w-2.5 h-2.5 text-sky-400" />
                         Insert Landing Page
                       </button>
                     )}
@@ -1320,7 +1299,7 @@ export function SocialMediaManager({
                       type="datetime-local"
                       value={scheduledFor}
                       onChange={(e) => setScheduledFor(e.target.value)}
-                      className="w-full bg-[#07080D] border border-white/10 rounded-xl px-3 py-2 font-mono-num text-xs text-slate-100"
+                      className="os-input w-full px-3 py-2 font-mono-num text-xs"
                     />
                   </div>
                   {isHQ && db.hqCampaigns.length > 0 && (
@@ -1328,7 +1307,7 @@ export function SocialMediaManager({
                       value={campaignId}
                       onChange={(e) => setCampaignId(e.target.value)}
                       aria-label="Link to acquisition campaign"
-                      className="w-full bg-[#07080D] border border-white/10 rounded-xl px-2.5 py-1.5 text-xs text-slate-200"
+                      className="os-input w-full px-2.5 py-1.5 text-xs"
                     >
                       <option value="">Optional: Link to Campaign</option>
                       {db.hqCampaigns.map((c) => (
@@ -1342,19 +1321,19 @@ export function SocialMediaManager({
               </div>
 
               {/* Action Buttons */}
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/[0.06]">
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={() => savePostWithStatus('draft')}
-                    className="px-3.5 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-medium text-slate-200 cursor-pointer"
+                    className="pd-btn-secondary px-3.5 py-2 rounded-xl text-xs font-medium cursor-pointer"
                   >
                     Save Draft
                   </button>
                   <button
                     type="button"
                     onClick={() => savePostWithStatus('needs_approval')}
-                    className="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-xs font-medium text-amber-200 cursor-pointer"
+                    className="px-3.5 py-2 rounded-xl bg-amber-500/12 hover:bg-amber-500/20 border border-amber-500/30 text-xs font-medium text-amber-300 cursor-pointer"
                   >
                     Needs Approval
                   </button>
@@ -1364,7 +1343,7 @@ export function SocialMediaManager({
                   <button
                     type="button"
                     onClick={() => savePostWithStatus('scheduled')}
-                    className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
+                    className="os-btn-primary px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Clock className="w-3.5 h-3.5" />
                     Schedule Post
@@ -1384,7 +1363,7 @@ export function SocialMediaManager({
 
           {/* Right 5 cols: Live Multi-Platform Preview */}
           <div className="xl:col-span-5 space-y-3">
-            <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-4 space-y-3 sticky top-4">
+            <div className="os-panel p-4 space-y-3 sticky top-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-[11px] font-mono-num uppercase text-slate-400">
                   Live Feed Preview
@@ -1401,7 +1380,7 @@ export function SocialMediaManager({
                         className={`px-2 py-0.5 rounded-md text-[10px] font-mono-num border cursor-pointer ${
                           isActive
                             ? meta.badgeClass
-                            : 'bg-[#07080D] text-slate-400 border-white/10'
+                            : 'bg-[#090B10] text-slate-400 border-white/[0.08]'
                         }`}
                       >
                         {meta.short}
@@ -1411,93 +1390,95 @@ export function SocialMediaManager({
                 </div>
               </div>
 
-              {/* Simulated Platform Card */}
-              <div className="rounded-2xl bg-[#07080D] border border-white/10 overflow-hidden">
-                <div className="p-3.5 flex items-center justify-between border-b border-white/10">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-violet-600 to-indigo-600 flex items-center justify-center text-xs font-bold text-white">
-                      {(previewAccount?.displayName || tenant.name)
-                        .slice(0, 2)
-                        .toUpperCase()}
+              {/* Hardware Bezel Simulated Platform Card */}
+              <div className="rounded-[22px] bg-[#06070A] p-2 border border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+                <div className="rounded-2xl bg-[#090B10] border border-white/[0.07] overflow-hidden">
+                  <div className="p-3.5 flex items-center justify-between border-b border-white/[0.06]">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-8 h-8 rounded-full bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-xs font-bold text-white">
+                        {(previewAccount?.displayName || tenant.name)
+                          .slice(0, 2)
+                          .toUpperCase()}
+                      </div>
+                      <div>
+                        <p className="text-xs font-semibold text-slate-100">
+                          {previewAccount?.displayName ||
+                            (isHQ
+                              ? db.agencySettings.agencyName || 'Pocket Desk'
+                              : tenant.name)}
+                        </p>
+                        <p className="text-[10px] font-mono-num text-slate-400">
+                          {previewAccount?.handle || `@${tenant.slug}`} ·{' '}
+                          {getPlatformMeta(activePreviewPlatform).label}
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-xs font-semibold text-slate-100">
-                        {previewAccount?.displayName ||
-                          (isHQ
-                            ? db.agencySettings.agencyName || 'Pocket Desk'
-                            : tenant.name)}
-                      </p>
-                      <p className="text-[10px] font-mono-num text-slate-400">
-                        {previewAccount?.handle || `@${tenant.slug}`} ·{' '}
-                        {getPlatformMeta(activePreviewPlatform).label}
-                      </p>
-                    </div>
+                    <span
+                      className={`px-2 py-0.5 rounded border text-[10px] font-mono-num ${
+                        getPlatformMeta(activePreviewPlatform).badgeClass
+                      }`}
+                    >
+                      {getPlatformMeta(activePreviewPlatform).short}
+                    </span>
                   </div>
-                  <span
-                    className={`px-2 py-0.5 rounded border text-[10px] font-mono-num ${
-                      getPlatformMeta(activePreviewPlatform).badgeClass
-                    }`}
-                  >
-                    {getPlatformMeta(activePreviewPlatform).short}
-                  </span>
-                </div>
 
-                {mediaType !== 'text' && (
-                  <div className="aspect-video bg-[#11131D] border-b border-white/10 flex items-center justify-center overflow-hidden relative">
-                    {mediaUrl ? (
-                      <>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={mediaUrl}
-                          alt={mediaLabel || 'Social media preview'}
-                          className="w-full h-full object-cover"
-                        />
-                      </>
-                    ) : (
-                      <div className="text-center px-6 py-8">
-                        {mediaType === 'video' ? (
-                          <Film className="w-8 h-8 text-violet-400 mx-auto mb-2" />
-                        ) : (
-                          <ImageIcon className="w-8 h-8 text-violet-400 mx-auto mb-2" />
-                        )}
-                        <p className="text-xs font-medium text-slate-300">
-                          {mediaLabel ||
-                            `${
-                              mediaType === 'video'
-                                ? 'Vertical Reel / Short'
-                                : mediaType === 'carousel'
-                                ? 'Multi-Slide Carousel'
-                                : 'Post Visual'
-                            } Placeholder`}
-                        </p>
-                        <p className="text-[11px] text-slate-500 mt-0.5">
-                          Upload an image or paste a media URL to preview
-                        </p>
+                  {mediaType !== 'text' && (
+                    <div className="aspect-video bg-[#0E1117] border-b border-white/[0.06] flex items-center justify-center overflow-hidden relative">
+                      {mediaUrl ? (
+                        <>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={mediaUrl}
+                            alt={mediaLabel || 'Social media preview'}
+                            className="w-full h-full object-cover"
+                          />
+                        </>
+                      ) : (
+                        <div className="text-center px-6 py-8">
+                          {mediaType === 'video' ? (
+                            <Film className="w-8 h-8 text-sky-400 mx-auto mb-2" />
+                          ) : (
+                            <ImageIcon className="w-8 h-8 text-sky-400 mx-auto mb-2" />
+                          )}
+                          <p className="text-xs font-medium text-slate-300">
+                            {mediaLabel ||
+                              `${
+                                mediaType === 'video'
+                                  ? 'Vertical Reel / Short'
+                                  : mediaType === 'carousel'
+                                  ? 'Multi-Slide Carousel'
+                                  : 'Post Visual'
+                              } Placeholder`}
+                          </p>
+                          <p className="text-[11px] text-slate-500 mt-0.5">
+                            Upload an image or paste a media URL to preview
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="p-3.5 space-y-2.5">
+                    <p className="text-xs text-slate-200 whitespace-pre-wrap leading-relaxed">
+                      {caption ||
+                        'Your social post caption and opening hook will preview live right here...'}
+                    </p>
+                    {hashtags.length > 0 && (
+                      <p className="text-[11px] text-sky-400 leading-relaxed">
+                        {hashtags.join(' ')}
+                      </p>
+                    )}
+                    {(ctaLabel || ctaUrl) && (
+                      <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-mono-num text-slate-400 truncate">
+                          {ctaUrl || '/book/pocket-desk'}
+                        </span>
+                        <span className="px-2.5 py-1 rounded-lg bg-sky-500/15 border border-sky-400/30 text-[11px] font-semibold text-sky-300 shrink-0">
+                          {ctaLabel || 'Book Now'}
+                        </span>
                       </div>
                     )}
                   </div>
-                )}
-
-                <div className="p-3.5 space-y-2.5">
-                  <p className="text-xs text-slate-200 whitespace-pre-wrap leading-relaxed">
-                    {caption ||
-                      'Your social post caption and opening hook will preview live right here...'}
-                  </p>
-                  {hashtags.length > 0 && (
-                    <p className="text-[11px] text-violet-300 leading-relaxed">
-                      {hashtags.join(' ')}
-                    </p>
-                  )}
-                  {(ctaLabel || ctaUrl) && (
-                    <div className="pt-2 border-t border-white/10 flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-mono-num text-slate-400 truncate">
-                        {ctaUrl || '/book/pocket-desk'}
-                      </span>
-                      <span className="px-2.5 py-1 rounded-lg bg-violet-600/20 border border-violet-500/40 text-[11px] font-semibold text-violet-200 shrink-0">
-                        {ctaLabel || 'Book Now'}
-                      </span>
-                    </div>
-                  )}
                 </div>
               </div>
 
@@ -1521,7 +1502,7 @@ export function SocialMediaManager({
                           href={shareUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="px-2 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.1] border border-white/10 text-[11px] text-slate-300 inline-flex items-center gap-1"
+                          className="pd-btn-secondary px-2 py-1 rounded-lg text-[11px] inline-flex items-center gap-1"
                         >
                           {getPlatformMeta(pl).label}
                           <ExternalLink className="w-2.5 h-2.5" />
@@ -1538,7 +1519,7 @@ export function SocialMediaManager({
 
       {/* TAB 2: CONTENT CALENDAR */}
       {subTab === 'calendar' && (
-        <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-4 space-y-4">
+        <div className="os-panel p-4 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <button
@@ -1549,7 +1530,7 @@ export function SocialMediaManager({
                   )
                 }
                 aria-label="Previous month"
-                className="p-1.5 rounded-lg bg-[#07080D] border border-white/10 text-slate-300 hover:text-white cursor-pointer"
+                className="pd-btn-secondary p-1.5 rounded-lg cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -1559,7 +1540,7 @@ export function SocialMediaManager({
                   const now = new Date();
                   setMonthCursor(new Date(now.getFullYear(), now.getMonth(), 1));
                 }}
-                className="px-3 py-1 rounded-lg bg-[#07080D] border border-white/10 text-xs font-medium text-slate-200 hover:bg-white/[0.06] cursor-pointer"
+                className="pd-btn-secondary px-3 py-1 rounded-lg text-xs font-medium cursor-pointer"
               >
                 Today
               </button>
@@ -1571,11 +1552,11 @@ export function SocialMediaManager({
                   )
                 }
                 aria-label="Next month"
-                className="p-1.5 rounded-lg bg-[#07080D] border border-white/10 text-slate-300 hover:text-white cursor-pointer"
+                className="pd-btn-secondary p-1.5 rounded-lg cursor-pointer"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
-              <h3 className="font-display text-sm font-bold text-slate-100 ml-2">
+              <h3 className="font-display text-sm font-bold tracking-[-0.02em] text-slate-100 ml-2">
                 {monthCursor.toLocaleDateString('en-US', {
                   month: 'long',
                   year: 'numeric',
@@ -1587,11 +1568,11 @@ export function SocialMediaManager({
             </p>
           </div>
 
-          <div className="grid grid-cols-7 border-t border-l border-white/10 rounded-xl overflow-hidden">
+          <div className="grid grid-cols-7 border-t border-l border-white/[0.07] rounded-xl overflow-hidden">
             {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
               <div
                 key={d}
-                className="bg-[#07080D]/80 border-r border-b border-white/10 px-2 py-2 text-[10px] font-mono-num uppercase text-slate-400 text-center"
+                className="bg-[#090B10] border-r border-b border-white/[0.07] px-2 py-2 text-[10px] font-mono-num uppercase text-slate-400 text-center"
               >
                 {d}
               </div>
@@ -1609,15 +1590,15 @@ export function SocialMediaManager({
                     setScheduledFor(`${key}T11:30`);
                     setSubTab('composer');
                   }}
-                  className={`min-h-[96px] border-r border-b border-white/10 p-1.5 transition cursor-pointer hover:bg-white/[0.03] ${
-                    inMonth ? 'bg-[#0B0D16]' : 'bg-[#07080D]/60 opacity-50'
+                  className={`min-h-[96px] border-r border-b border-white/[0.07] p-1.5 transition cursor-pointer hover:bg-white/[0.025] ${
+                    inMonth ? 'bg-[#0B0D14]' : 'bg-[#06070A]/70 opacity-50'
                   }`}
                 >
                   <div className="flex items-center justify-between mb-1">
                     <span
                       className={`w-6 h-6 rounded-full inline-flex items-center justify-center font-mono-num text-[11px] ${
                         isToday
-                          ? 'bg-violet-600 text-white font-bold'
+                          ? 'bg-sky-400 text-slate-950 font-bold'
                           : 'text-slate-300'
                       }`}
                     >
@@ -1663,7 +1644,7 @@ export function SocialMediaManager({
           </div>
 
           {selectedCalendarPost && (
-            <div className="rounded-xl bg-[#07080D] border border-violet-500/35 p-4 flex flex-wrap items-start justify-between gap-4">
+            <div className="rounded-xl bg-[#090B10] border border-sky-400/30 p-4 flex flex-wrap items-start justify-between gap-4">
               <div className="space-y-1.5 max-w-2xl">
                 <div className="flex flex-wrap items-center gap-2">
                   <span
@@ -1703,7 +1684,7 @@ export function SocialMediaManager({
                 <button
                   type="button"
                   onClick={() => handleCopyPostText(selectedCalendarPost)}
-                  className="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-xs text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                  className="pd-btn-secondary px-2.5 py-1.5 rounded-lg text-xs inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Copy className="w-3.5 h-3.5" />
                   Copy
@@ -1714,7 +1695,7 @@ export function SocialMediaManager({
                     loadPostIntoComposer(selectedCalendarPost);
                     setSelectedCalendarPost(null);
                   }}
-                  className="px-2.5 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-500 text-xs text-white inline-flex items-center gap-1 cursor-pointer"
+                  className="os-btn-primary px-2.5 py-1.5 rounded-lg text-xs inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
                   Edit
@@ -1749,32 +1730,21 @@ export function SocialMediaManager({
 
       {/* TAB 3: POST QUEUE & ENGAGEMENT ANALYTICS */}
       {subTab === 'queue' && (
-        <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-4 space-y-4">
+        <div className="os-panel p-4 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-1.5">
-              {(
-                [
-                  { id: 'all', label: 'All' },
-                  { id: 'draft', label: 'Drafts' },
-                  { id: 'needs_approval', label: 'Needs Approval' },
-                  { id: 'scheduled', label: 'Scheduled' },
-                  { id: 'published', label: 'Published' },
-                ] as const
-              ).map((st) => (
-                <button
-                  key={st.id}
-                  type="button"
-                  onClick={() => setStatusFilter(st.id)}
-                  className={`px-3 py-1 rounded-lg text-xs border cursor-pointer ${
-                    statusFilter === st.id
-                      ? 'bg-violet-600 text-white border-violet-500'
-                      : 'bg-[#07080D] text-slate-400 border-white/10 hover:text-slate-200'
-                  }`}
-                >
-                  {st.label}
-                </button>
-              ))}
-            </div>
+            <Tabs
+              layoutId="hqSocialQueueStatus"
+              size="sm"
+              value={statusFilter}
+              onChange={setStatusFilter}
+              items={[
+                { id: 'all' as const, label: 'All' },
+                { id: 'draft' as const, label: 'Drafts' },
+                { id: 'needs_approval' as const, label: 'Needs Approval' },
+                { id: 'scheduled' as const, label: 'Scheduled' },
+                { id: 'published' as const, label: 'Published' },
+              ]}
+            />
 
             <div className="flex flex-wrap items-center gap-2">
               <select
@@ -1785,7 +1755,7 @@ export function SocialMediaManager({
                   )
                 }
                 aria-label="Filter by platform"
-                className="bg-[#07080D] border border-white/10 rounded-xl px-2.5 py-1.5 text-xs text-slate-200"
+                className="os-input px-2.5 py-1.5 text-xs"
               >
                 <option value="all">All Platforms</option>
                 {PLATFORMS.map((p) => (
@@ -1799,31 +1769,30 @@ export function SocialMediaManager({
                 value={queueSearch}
                 onChange={(e) => setQueueSearch(e.target.value)}
                 placeholder="Search posts..."
-                className="bg-[#07080D] border border-white/10 rounded-xl px-3 py-1.5 text-xs text-slate-100"
+                className="os-input px-3 py-1.5 text-xs"
               />
             </div>
           </div>
 
           {filteredQueuePosts.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-white/10 bg-[#07080D]/50 p-8 text-center space-y-2.5">
-              <p className="text-sm font-semibold text-slate-200">
-                No social posts match this filter yet
-              </p>
-              <p className="text-xs text-slate-400 max-w-md mx-auto">
-                Use the AI Social Content Generator or write a post manually to schedule content across Instagram, TikTok, LinkedIn, Facebook, YouTube Shorts, X, and Google Business.
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  resetComposer();
-                  setSubTab('composer');
-                }}
-                className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                Create Your First Post
-              </button>
-            </div>
+            <EmptyState
+              icon={<Sparkles className="w-5 h-5" />}
+              title="No social posts match this filter yet"
+              description="Use the AI Social Content Generator or write a post manually to schedule content across Instagram, TikTok, LinkedIn, Facebook, YouTube Shorts, X, and Google Business."
+              action={
+                <button
+                  type="button"
+                  onClick={() => {
+                    resetComposer();
+                    setSubTab('composer');
+                  }}
+                  className="os-btn-primary px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  Create Your First Post
+                </button>
+              }
+            />
           ) : (
             <div className="space-y-3">
               {filteredQueuePosts.map((post) => {
@@ -1831,7 +1800,7 @@ export function SocialMediaManager({
                 return (
                   <div
                     key={post.id}
-                    className="rounded-xl bg-[#07080D]/80 border border-white/10 p-4 space-y-3"
+                    className="rounded-xl bg-[#090B10] border border-white/[0.07] hover:border-white/[0.14] transition-colors p-4 space-y-3"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="space-y-1.5 flex-1 min-w-[240px]">
@@ -1877,7 +1846,7 @@ export function SocialMediaManager({
                           {post.caption}
                         </p>
                         {post.hashtags.length > 0 && (
-                          <p className="text-[11px] text-violet-300">
+                          <p className="text-[11px] text-sky-400">
                             {post.hashtags.join(' ')}
                           </p>
                         )}
@@ -1887,7 +1856,7 @@ export function SocialMediaManager({
                         <button
                           type="button"
                           onClick={() => handleCopyPostText(post)}
-                          className="px-2.5 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-[11px] text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                          className="pd-btn-secondary px-2.5 py-1.5 rounded-lg text-[11px] inline-flex items-center gap-1 cursor-pointer"
                         >
                           {copiedId === post.id ? (
                             <Check className="w-3 h-3 text-emerald-400" />
@@ -1899,7 +1868,7 @@ export function SocialMediaManager({
                         <button
                           type="button"
                           onClick={() => loadPostIntoComposer(post, false)}
-                          className="px-2.5 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-[11px] text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                          className="pd-btn-secondary px-2.5 py-1.5 rounded-lg text-[11px] inline-flex items-center gap-1 cursor-pointer"
                         >
                           <Edit3 className="w-3 h-3" />
                           Edit
@@ -1907,7 +1876,7 @@ export function SocialMediaManager({
                         <button
                           type="button"
                           onClick={() => loadPostIntoComposer(post, true)}
-                          className="px-2.5 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-[11px] text-slate-300 cursor-pointer"
+                          className="pd-btn-secondary px-2.5 py-1.5 rounded-lg text-[11px] cursor-pointer"
                         >
                           Duplicate
                         </button>
@@ -1918,7 +1887,7 @@ export function SocialMediaManager({
                               dataService.publishSocialPost(post.id);
                               pushToast({ title: 'Post marked published' });
                             }}
-                            className="px-2.5 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/30 text-[11px] text-emerald-300 inline-flex items-center gap-1 cursor-pointer"
+                            className="px-2.5 py-1.5 rounded-lg bg-emerald-500/12 hover:bg-emerald-500/20 border border-emerald-500/30 text-[11px] text-emerald-300 inline-flex items-center gap-1 cursor-pointer"
                           >
                             <Send className="w-3 h-3" />
                             Publish
@@ -1929,7 +1898,7 @@ export function SocialMediaManager({
                           onClick={() =>
                             setEditingMetricsId(metricsOpen ? null : post.id)
                           }
-                          className="px-2.5 py-1.5 rounded-lg bg-violet-500/15 hover:bg-violet-500/25 border border-violet-500/30 text-[11px] text-violet-300 inline-flex items-center gap-1 cursor-pointer"
+                          className="px-2.5 py-1.5 rounded-lg bg-sky-500/12 hover:bg-sky-500/20 border border-sky-400/30 text-[11px] text-sky-300 inline-flex items-center gap-1 cursor-pointer"
                         >
                           <BarChart3 className="w-3 h-3" />
                           Metrics
@@ -1949,7 +1918,7 @@ export function SocialMediaManager({
                     </div>
 
                     {/* Tracked Real Metrics Summary / Inline Editor */}
-                    <div className="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
+                    <div className="pt-2.5 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-3">
                       <div className="flex flex-wrap gap-4 text-[11px] font-mono-num text-slate-400">
                         <span>
                           Impressions:{' '}
@@ -1971,7 +1940,7 @@ export function SocialMediaManager({
                         </span>
                         <span>
                           Clicks:{' '}
-                          <strong className="text-emerald-300">
+                          <strong className="text-emerald-400">
                             {post.metrics.clicks.toLocaleString()}
                           </strong>
                         </span>
@@ -1999,7 +1968,7 @@ export function SocialMediaManager({
                                 onChange={(e) =>
                                   updateMetric(post, m.key, e.target.value)
                                 }
-                                className="w-16 bg-[#11131D] border border-white/15 rounded px-1.5 py-0.5 text-xs text-slate-100"
+                                className="os-input w-16 rounded px-1.5 py-0.5 text-xs"
                               />
                             </label>
                           ))}

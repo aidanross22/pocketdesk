@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { usePocketDesk } from '@/components/providers/PocketDeskProvider';
+import { ToggleSwitch } from '@/components/ui';
 import { dataService } from '@/services/dataService';
 import {
   APP_DOMAIN,
@@ -48,7 +49,7 @@ const DEPARTMENT_META: Record<
   },
   general: {
     label: 'General',
-    className: 'bg-violet-500/15 border-violet-500/35 text-violet-300',
+    className: 'bg-white/[0.05] border-white/[0.12] text-slate-300',
     defaultTags: ['General', 'Email'],
   },
 };
@@ -309,11 +310,11 @@ export function InboundEmailRoutingPanel({
   return (
     <div className="space-y-5">
       {/* Header Summary */}
-      <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-5 space-y-4">
+      <div className="os-panel p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="font-display text-sm font-bold text-slate-100 flex items-center gap-2">
-              <Mail className="w-4 h-4 text-violet-400" />
+            <h2 className="font-display text-sm font-bold text-slate-100 tracking-[-0.02em] flex items-center gap-2">
+              <Mail className="w-4 h-4 text-sky-400" />
               Inbound Email Routing List
             </h2>
             <p className="text-xs text-slate-400 mt-1 max-w-2xl">
@@ -325,7 +326,7 @@ export function InboundEmailRoutingPanel({
               type="button"
               onClick={() => void handleSyncFromGmail()}
               disabled={syncing}
-              className="px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-xs font-semibold text-slate-100 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+              className="pd-btn-secondary px-3 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
             >
               <RefreshCw
                 className={`w-3.5 h-3.5 text-emerald-400 ${
@@ -337,7 +338,7 @@ export function InboundEmailRoutingPanel({
             <button
               type="button"
               onClick={() => setAdding((v) => !v)}
-              className="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
+              className="os-btn-primary px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               Add Email Address
@@ -354,7 +355,7 @@ export function InboundEmailRoutingPanel({
           ].map((stat) => (
             <div
               key={stat.label}
-              className="rounded-xl bg-[#07080D]/80 border border-white/10 px-3.5 py-2.5"
+              className="rounded-xl bg-[#090B10] border border-white/[0.07] px-3.5 py-2.5"
             >
               <p className="text-[10px] font-mono-num uppercase tracking-wider text-slate-500">
                 {stat.label}
@@ -370,10 +371,10 @@ export function InboundEmailRoutingPanel({
         {adding && (
           <form
             onSubmit={handleCreateRoute}
-            className="rounded-2xl bg-[#07080D]/90 border border-violet-500/35 p-4 space-y-3"
+            className="rounded-2xl bg-[#090B10] border border-sky-400/25 p-4 space-y-3"
           >
             <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold text-violet-200">
+              <p className="text-xs font-semibold text-sky-300">
                 New Routed Email Address
               </p>
               <button
@@ -397,12 +398,12 @@ export function InboundEmailRoutingPanel({
                     value={localPart}
                     onChange={(e) => setLocalPart(e.target.value)}
                     placeholder="support, sales, partners..."
-                    className="flex-1 min-w-0 bg-[#11131D] border border-white/15 rounded-l-xl px-3 py-2 text-xs text-slate-100 font-mono-num focus:border-violet-500 focus:outline-none"
+                    className="flex-1 min-w-0 bg-[#0E1117] border border-white/[0.1] rounded-l-xl px-3 py-2 text-xs text-slate-100 font-mono-num focus:border-sky-400/60 focus:outline-none"
                   />
                   <select
                     value={domain}
                     onChange={(e) => setDomain(e.target.value)}
-                    className="bg-[#11131D] border border-l-0 border-white/15 rounded-r-xl px-2.5 py-2 text-xs text-violet-200 font-mono-num focus:outline-none cursor-pointer"
+                    className="bg-[#0E1117] border border-l-0 border-white/[0.1] rounded-r-xl px-2.5 py-2 text-xs text-sky-300 font-mono-num focus:outline-none cursor-pointer"
                   >
                     <option value={SITE_DOMAIN}>@{SITE_DOMAIN}</option>
                     <option value={APP_DOMAIN}>@{APP_DOMAIN}</option>
@@ -421,7 +422,7 @@ export function InboundEmailRoutingPanel({
                       e.target.value as InboundEmailDepartment
                     )
                   }
-                  className="w-full bg-[#11131D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none cursor-pointer"
+                  className="os-input w-full px-3 py-2 text-xs cursor-pointer"
                 >
                   <option value="support">Support</option>
                   <option value="sales">Sales</option>
@@ -439,7 +440,7 @@ export function InboundEmailRoutingPanel({
                   value={label}
                   onChange={(e) => setLabel(e.target.value)}
                   placeholder="Customer Support"
-                  className="w-full bg-[#11131D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none"
+                  className="os-input w-full px-3 py-2 text-xs"
                 />
               </div>
 
@@ -454,7 +455,7 @@ export function InboundEmailRoutingPanel({
                       e.target.value as 'normal' | 'high' | 'urgent'
                     )
                   }
-                  className="w-full bg-[#11131D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none cursor-pointer"
+                  className="os-input w-full px-3 py-2 text-xs cursor-pointer"
                 >
                   <option value="normal">Normal</option>
                   <option value="high">High</option>
@@ -469,7 +470,7 @@ export function InboundEmailRoutingPanel({
                 <select
                   value={autoAssignTo}
                   onChange={(e) => setAutoAssignTo(e.target.value)}
-                  className="w-full bg-[#11131D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none cursor-pointer"
+                  className="os-input w-full px-3 py-2 text-xs cursor-pointer"
                 >
                   <option value="">Unassigned (Queue)</option>
                   {assignees.map((name) => (
@@ -489,7 +490,7 @@ export function InboundEmailRoutingPanel({
                   value={tagsInput}
                   onChange={(e) => setTagsInput(e.target.value)}
                   placeholder="Support, Email"
-                  className="w-full bg-[#11131D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none"
+                  className="os-input w-full px-3 py-2 text-xs"
                 />
               </div>
 
@@ -502,32 +503,32 @@ export function InboundEmailRoutingPanel({
                   value={forwardToEmail}
                   onChange={(e) => setForwardToEmail(e.target.value)}
                   placeholder="direct.aidanross@gmail.com"
-                  className="w-full bg-[#11131D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100 font-mono-num focus:outline-none"
+                  className="os-input w-full px-3 py-2 text-xs font-mono-num"
                 />
               </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <label className="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
-                <input
-                  type="checkbox"
+              <div className="inline-flex items-center gap-2.5 text-xs text-slate-300">
+                <ToggleSwitch
                   checked={autoCreateContact}
-                  onChange={(e) => setAutoCreateContact(e.target.checked)}
-                  className="rounded accent-violet-500"
+                  onChange={setAutoCreateContact}
+                  label="Automatically create or tag contact on arrival"
+                  accent="sky"
                 />
-                Automatically create / tag contact on arrival
-              </label>
+                <span>Automatically create / tag contact on arrival</span>
+              </div>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setAdding(false)}
-                  className="px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs text-slate-300 cursor-pointer"
+                  className="pd-btn-secondary px-3 py-1.5 rounded-xl text-xs cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white cursor-pointer"
+                  className="os-btn-primary px-4 py-1.5 rounded-xl text-xs font-semibold cursor-pointer"
                 >
                   Save Route
                 </button>
@@ -538,7 +539,7 @@ export function InboundEmailRoutingPanel({
 
         {/* Routing Rules List */}
         {routes.length === 0 ? (
-          <div className="rounded-xl bg-[#07080D]/80 border border-white/10 p-6 text-center space-y-2">
+          <div className="rounded-xl bg-[#090B10] border border-white/[0.07] p-6 text-center space-y-2">
             <Inbox className="w-6 h-6 text-slate-500 mx-auto" />
             <p className="text-xs text-slate-300 font-medium">
               No email routes configured yet
@@ -557,8 +558,8 @@ export function InboundEmailRoutingPanel({
                   key={route.id}
                   className={`rounded-xl border p-4 transition-colors ${
                     route.enabled
-                      ? 'bg-[#07080D]/85 border-white/10'
-                      : 'bg-[#07080D]/40 border-white/5 opacity-70'
+                      ? 'bg-[#090B10] border-white/[0.08] hover:border-white/[0.14]'
+                      : 'bg-[#090B10]/50 border-white/[0.05] opacity-70'
                   }`}
                 >
                   <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -605,7 +606,7 @@ export function InboundEmailRoutingPanel({
 
                       <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-400">
                         <span className="inline-flex items-center gap-1">
-                          <Inbox className="w-3 h-3 text-violet-400" />
+                          <Inbox className="w-3 h-3 text-sky-400" />
                           Inbox Queue: {route.label}
                         </span>
                         <span className="inline-flex items-center gap-1">
@@ -623,7 +624,7 @@ export function InboundEmailRoutingPanel({
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                       <div className="inline-flex items-center gap-1.5">
                         <UserCheck className="w-3.5 h-3.5 text-slate-500" />
                         <select
@@ -636,7 +637,7 @@ export function InboundEmailRoutingPanel({
                               title: `Updated assignee for ${route.address}`,
                             });
                           }}
-                          className="bg-[#11131D] border border-white/10 rounded-lg px-2 py-1 text-[11px] text-slate-200 focus:outline-none cursor-pointer"
+                          className="os-input rounded-lg px-2 py-1 text-[11px] cursor-pointer"
                         >
                           <option value="">Unassigned</option>
                           {assignees.map((name) => (
@@ -653,27 +654,22 @@ export function InboundEmailRoutingPanel({
                           setTestRoute(route);
                           setTestSubject(`${route.label} question`);
                         }}
-                        className="px-2.5 py-1.5 rounded-lg bg-white/[0.05] hover:bg-violet-500/20 border border-white/10 text-[11px] font-medium text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                        className="pd-btn-secondary px-2.5 py-1.5 rounded-lg text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer"
                       >
-                        <Send className="w-3 h-3 text-violet-300" />
+                        <Send className="w-3 h-3 text-sky-400" />
                         Route Message
                       </button>
 
-                      <button
-                        type="button"
-                        onClick={() =>
+                      <ToggleSwitch
+                        checked={route.enabled}
+                        onChange={(checked) =>
                           dataService.updateInboundEmailRoute(route.id, {
-                            enabled: !route.enabled,
+                            enabled: checked,
                           })
                         }
-                        className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold cursor-pointer ${
-                          route.enabled
-                            ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
-                            : 'bg-white/[0.04] border-white/10 text-slate-400'
-                        }`}
-                      >
-                        {route.enabled ? 'ON' : 'OFF'}
-                      </button>
+                        label={`Toggle route ${route.address}`}
+                        accent="emerald"
+                      />
 
                       {isConfirming ? (
                         <div className="inline-flex items-center gap-1">
@@ -693,7 +689,7 @@ export function InboundEmailRoutingPanel({
                           <button
                             type="button"
                             onClick={() => setDeleteConfirmId(null)}
-                            className="px-2 py-1 rounded-lg bg-white/[0.06] text-[10px] text-slate-300 cursor-pointer"
+                            className="px-2 py-1 rounded-lg bg-[#161B22] border border-white/10 text-[10px] text-slate-300 cursor-pointer"
                           >
                             Cancel
                           </button>
@@ -718,10 +714,10 @@ export function InboundEmailRoutingPanel({
       </div>
 
       {/* Webhook & Free Forwarding Setup */}
-      <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-5 space-y-4">
+      <div className="os-panel p-5 space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h3 className="font-display text-sm font-bold text-slate-100 flex items-center gap-2">
+            <h3 className="font-display text-sm font-bold tracking-[-0.02em] text-slate-100 flex items-center gap-2">
               <Webhook className="w-4 h-4 text-emerald-400" />
               Connect Real Inbound Mail
             </h3>
@@ -732,7 +728,7 @@ export function InboundEmailRoutingPanel({
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">
-          <div className="rounded-xl bg-[#07080D]/80 border border-white/10 p-4 space-y-2">
+          <div className="rounded-xl bg-[#090B10] border border-white/[0.07] p-4 space-y-2">
             <p className="font-semibold text-slate-100">
               Option A — Free Forwarding → Gmail Sync (Easiest)
             </p>
@@ -747,12 +743,12 @@ export function InboundEmailRoutingPanel({
             </ol>
           </div>
 
-          <div className="rounded-xl bg-[#07080D]/80 border border-white/10 p-4 space-y-2.5">
+          <div className="rounded-xl bg-[#090B10] border border-white/[0.07] p-4 space-y-2.5">
             <p className="font-semibold text-slate-100">
               Option B — Direct Inbound Webhook URL
             </p>
             <div className="flex items-center gap-2">
-              <code className="flex-1 min-w-0 truncate rounded-lg bg-[#11131D] border border-white/10 px-2.5 py-1.5 text-[11px] font-mono-num text-emerald-300">
+              <code className="flex-1 min-w-0 truncate rounded-lg bg-[#06070A] border border-white/[0.08] px-3 py-2 text-[11px] font-mono-num text-emerald-400">
                 {webhookUrl}
               </code>
               <button
@@ -760,14 +756,19 @@ export function InboundEmailRoutingPanel({
                 onClick={() =>
                   handleCopy(webhookUrl, 'webhook', 'Webhook URL copied')
                 }
-                className="px-2.5 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[11px] text-slate-100 inline-flex items-center gap-1 cursor-pointer shrink-0"
+                className="pd-btn-secondary px-2.5 py-2 rounded-lg text-[11px] inline-flex items-center gap-1.5 cursor-pointer shrink-0"
               >
                 {copiedKey === 'webhook' ? (
-                  <Check className="w-3.5 h-3.5 text-emerald-400" />
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-400" />
+                    <span className="text-emerald-300">Copied</span>
+                  </>
                 ) : (
-                  <Copy className="w-3.5 h-3.5" />
+                  <>
+                    <Copy className="w-3.5 h-3.5" />
+                    Copy
+                  </>
                 )}
-                Copy
               </button>
             </div>
             <p className="text-[11px] text-slate-500">
@@ -776,11 +777,18 @@ export function InboundEmailRoutingPanel({
           </div>
         </div>
 
-        <div className="rounded-xl bg-[#07080D] border border-white/10 p-3.5 space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-semibold text-slate-300">
-              Cloudflare Email Worker Snippet (Optional Push Routing)
-            </p>
+        {/* Monospace Code Well for Cloudflare Email Worker */}
+        <div className="rounded-xl bg-[#090B10] border border-white/[0.08] overflow-hidden">
+          <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-[#06070A] border-b border-white/[0.06]">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-emerald-400/80" />
+              <p className="text-[11px] font-mono-num font-medium text-slate-300">
+                cloudflare-email-worker.js
+              </p>
+              <span className="text-[10px] text-slate-500 hidden sm:inline">
+                Optional Push Routing
+              </span>
+            </div>
             <button
               type="button"
               onClick={() =>
@@ -790,17 +798,22 @@ export function InboundEmailRoutingPanel({
                   'Cloudflare Worker snippet copied'
                 )
               }
-              className="px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[11px] text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+              className="pd-btn-secondary px-2.5 py-1 rounded-lg text-[11px] inline-flex items-center gap-1.5 cursor-pointer"
             >
               {copiedKey === 'cf_worker' ? (
-                <Check className="w-3 h-3 text-emerald-400" />
+                <>
+                  <Check className="w-3 h-3 text-emerald-400" />
+                  <span className="text-emerald-300">Copied</span>
+                </>
               ) : (
-                <Copy className="w-3 h-3" />
+                <>
+                  <Copy className="w-3 h-3" />
+                  Copy Snippet
+                </>
               )}
-              Copy Snippet
             </button>
           </div>
-          <pre className="text-[10px] font-mono-num text-slate-400 overflow-x-auto leading-relaxed">
+          <pre className="p-4 text-[11px] font-mono-num text-slate-300 overflow-x-auto leading-relaxed">
             {cloudflareSnippet}
           </pre>
         </div>
@@ -811,14 +824,14 @@ export function InboundEmailRoutingPanel({
         <div className="fixed inset-0 z-[80] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
           <form
             onSubmit={handleSendTestInbound}
-            className="w-full max-w-md rounded-2xl bg-[#11131D] border border-white/15 p-5 space-y-3"
+            className="w-full max-w-md rounded-2xl hq-glass-popover p-5 space-y-3"
           >
             <div className="flex items-center justify-between">
               <div>
-                <p className="font-display text-sm font-bold text-slate-100">
+                <p className="font-display text-sm font-bold tracking-[-0.02em] text-slate-100">
                   Log Inbound Email to {testRoute.label}
                 </p>
-                <p className="text-[11px] font-mono-num text-violet-300">
+                <p className="text-[11px] font-mono-num text-sky-400">
                   To: {testRoute.address}
                 </p>
               </div>
@@ -838,14 +851,14 @@ export function InboundEmailRoutingPanel({
                 value={testFrom}
                 onChange={(e) => setTestFrom(e.target.value)}
                 placeholder="Sender email (e.g. customer@domain.com)"
-                className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100 focus:border-violet-500 focus:outline-none"
+                className="os-input w-full px-3 py-2 text-xs"
               />
               <input
                 type="text"
                 value={testName}
                 onChange={(e) => setTestName(e.target.value)}
                 placeholder="Sender name (optional)"
-                className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100 focus:border-violet-500 focus:outline-none"
+                className="os-input w-full px-3 py-2 text-xs"
               />
               <input
                 type="text"
@@ -853,7 +866,7 @@ export function InboundEmailRoutingPanel({
                 value={testSubject}
                 onChange={(e) => setTestSubject(e.target.value)}
                 placeholder="Subject line"
-                className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100 focus:border-violet-500 focus:outline-none"
+                className="os-input w-full px-3 py-2 text-xs"
               />
               <textarea
                 rows={3}
@@ -861,7 +874,7 @@ export function InboundEmailRoutingPanel({
                 value={testBody}
                 onChange={(e) => setTestBody(e.target.value)}
                 placeholder="Email message body..."
-                className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100 focus:border-violet-500 focus:outline-none resize-none"
+                className="os-input w-full px-3 py-2 text-xs resize-none"
               />
             </div>
 
@@ -869,13 +882,13 @@ export function InboundEmailRoutingPanel({
               <button
                 type="button"
                 onClick={() => setTestRoute(null)}
-                className="px-3 py-1.5 rounded-xl bg-white/[0.05] text-xs text-slate-300 cursor-pointer"
+                className="pd-btn-secondary px-3 py-1.5 rounded-xl text-xs cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-4 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer"
+                className="os-btn-primary px-4 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Send className="w-3.5 h-3.5" />
                 Route to Inbox

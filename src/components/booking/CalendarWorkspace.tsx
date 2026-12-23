@@ -852,16 +852,16 @@ export function CalendarWorkspace({
         {/* LEFT: MAIN CALENDAR PANEL */}
         <div className="xl:col-span-8 2xl:col-span-9 os-panel overflow-hidden flex flex-col">
           {/* Calendar Panel Top Header: Title + Segmented Switcher */}
-          <div className="px-4 py-3 border-b border-white/[0.08] bg-[#0B0D14]/85 flex flex-wrap items-center justify-between gap-3">
+          <div className="px-4 py-3 border-b border-white/[0.06] bg-[#090B10] flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 min-w-0">
-              <CalendarIcon className="w-4 h-4 text-sky-400 shrink-0" />
-              <h1 className="font-display text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-100 truncate">
+              <CalendarIcon className="w-4 h-4 text-[#38BDF8] shrink-0" />
+              <h1 className="font-display text-xs sm:text-sm font-semibold uppercase tracking-[0.1em] text-slate-100 truncate">
                 Smart Calendar ({viewTitleLabel})
               </h1>
             </div>
 
             {/* Segmented Switcher: Day | Week | Month | Agenda */}
-            <div className="inline-flex p-1 rounded-xl bg-[#07080D]/90 border border-white/[0.08]">
+            <div className="inline-flex p-1 rounded-xl bg-[#06070A] border border-white/[0.07]">
               {(['day', 'week', 'month', 'agenda'] as const).map((mode) => {
                 const active = viewMode === mode;
                 return (
@@ -869,7 +869,7 @@ export function CalendarWorkspace({
                     key={mode}
                     type="button"
                     onClick={() => setViewMode(mode)}
-                    className={`relative px-3 py-1 rounded-lg text-xs font-semibold capitalize cursor-pointer transition-colors ${
+                    className={`relative px-3 py-1 rounded-lg text-xs font-medium capitalize cursor-pointer transition-colors ${
                       active
                         ? 'text-white'
                         : 'text-slate-400 hover:text-slate-200'
@@ -883,7 +883,7 @@ export function CalendarWorkspace({
                           stiffness: 420,
                           damping: 32,
                         }}
-                        className="absolute inset-0 rounded-lg bg-gradient-to-b from-sky-500 to-blue-600 border border-sky-300/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_4px_14px_-2px_rgba(37,99,235,0.5)]"
+                        className="absolute inset-0 rounded-lg bg-[#161B22] border border-sky-400/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
                       />
                     )}
                     <span className="relative z-10">{mode}</span>
@@ -894,13 +894,13 @@ export function CalendarWorkspace({
           </div>
 
           {/* Calendar Controls Bar: Date Range + Prev/Next/Today + Filters & Tools */}
-          <div className="px-4 py-2.5 border-b border-white/[0.08] bg-[#0B0D14]/60 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="px-4 py-2.5 border-b border-white/[0.06] bg-[#090B10]/65 flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h2 className="font-display text-sm sm:text-base font-bold tracking-tight text-slate-50">
+              <h2 className="font-display text-sm sm:text-base font-semibold tracking-[-0.02em] text-slate-50">
                 {rangeLabel}
               </h2>
 
-              <div className="inline-flex items-center rounded-xl bg-[#07080D]/90 border border-white/[0.08] p-0.5">
+              <div className="inline-flex items-center rounded-xl bg-[#06070A] border border-white/[0.07] p-0.5">
                 <button
                   type="button"
                   onClick={() => navigatePeriod(-1)}

@@ -12,6 +12,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { usePocketDesk } from '@/components/providers/PocketDeskProvider';
+import { EmptyState } from '@/components/ui';
 import { dataService } from '@/services/dataService';
 import { ExecutionLog, ExecutionLogCategory } from '@/types/pocketdesk';
 
@@ -34,17 +35,17 @@ function statusStyle(status: ExecutionLog['status']): {
   switch (status) {
     case 'error':
       return {
-        pill: 'bg-red-500/15 border-red-500/30 text-red-300',
+        pill: 'bg-red-500/12 border-red-500/30 text-red-300',
         icon: XCircle,
       };
     case 'warning':
       return {
-        pill: 'bg-amber-500/15 border-amber-500/30 text-amber-300',
+        pill: 'bg-amber-500/12 border-amber-500/30 text-amber-300',
         icon: AlertTriangle,
       };
     default:
       return {
-        pill: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300',
+        pill: 'bg-emerald-500/12 border-emerald-500/30 text-emerald-400',
         icon: CheckCircle2,
       };
   }
@@ -99,11 +100,11 @@ export function ExecutionLogsPanel() {
   }
 
   return (
-    <div className="rounded-2xl bg-[#11131D]/90 border border-white/10 p-5 space-y-4">
+    <div className="os-panel p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-base font-bold text-slate-50 flex items-center gap-2">
-            <Activity className="w-4 h-4 text-violet-400" />
+          <h2 className="font-display text-base font-bold tracking-[-0.02em] text-slate-50 flex items-center gap-2">
+            <Activity className="w-4 h-4 text-sky-400" />
             Agency Execution Logs & Telemetry
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">
@@ -116,7 +117,7 @@ export function ExecutionLogsPanel() {
             <button
               type="button"
               onClick={handleExportJson}
-              className="px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs text-slate-200 inline-flex items-center gap-1.5 cursor-pointer"
+              className="pd-btn-secondary px-3 py-1.5 rounded-xl text-xs inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               Export JSON
@@ -140,7 +141,7 @@ export function ExecutionLogsPanel() {
                 <button
                   type="button"
                   onClick={() => setConfirmClear(false)}
-                  className="px-2.5 py-1.5 rounded-xl bg-white/10 text-xs text-slate-200 cursor-pointer"
+                  className="pd-btn-secondary px-2.5 py-1.5 rounded-xl text-xs cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -149,7 +150,7 @@ export function ExecutionLogsPanel() {
               <button
                 type="button"
                 onClick={() => setConfirmClear(true)}
-                className="px-3 py-1.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-xs text-red-200 inline-flex items-center gap-1 cursor-pointer"
+                className="px-3 py-1.5 rounded-xl bg-red-500/12 hover:bg-red-500/20 border border-red-500/30 text-xs text-red-300 inline-flex items-center gap-1 cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 Clear
@@ -167,7 +168,7 @@ export function ExecutionLogsPanel() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search action, actor, summary..."
-            className="w-full bg-[#07080D] border border-white/10 rounded-xl pl-8 pr-3 py-2 text-xs text-slate-100"
+            className="os-input w-full pl-8 pr-3 py-2 text-xs"
           />
         </div>
         <select
@@ -176,7 +177,7 @@ export function ExecutionLogsPanel() {
             setCatFilter(e.target.value as ExecutionLogCategory | 'all')
           }
           aria-label="Filter by category"
-          className="bg-[#07080D] border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-200"
+          className="os-input px-3 py-2 text-xs"
         >
           {CATEGORIES.map((c) => (
             <option key={c.id} value={c.id}>
@@ -190,7 +191,7 @@ export function ExecutionLogsPanel() {
             setStatusFilter(e.target.value as ExecutionLog['status'] | 'all')
           }
           aria-label="Filter by status"
-          className="bg-[#07080D] border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-200"
+          className="os-input px-3 py-2 text-xs"
         >
           <option value="all">All Statuses</option>
           <option value="success">Success</option>
@@ -201,7 +202,7 @@ export function ExecutionLogsPanel() {
           value={tenantFilter}
           onChange={(e) => setTenantFilter(e.target.value)}
           aria-label="Filter by workspace"
-          className="bg-[#07080D] border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-200"
+          className="os-input px-3 py-2 text-xs"
         >
           <option value="all">All Workspaces</option>
           {db.tenants.map((t) => (
@@ -214,21 +215,17 @@ export function ExecutionLogsPanel() {
 
       {/* Log Stream Table */}
       {filtered.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-white/10 bg-[#07080D]/40 p-8 text-center space-y-2">
-          <Terminal className="w-7 h-7 text-slate-500 mx-auto" />
-          <p className="text-sm font-semibold text-slate-200">
-            No Execution Logs Recorded Yet
-          </p>
-          <p className="text-xs text-slate-400 max-w-md mx-auto">
-            Run an Antigravity AI agent test, execute a workflow, publish a website or social post, or connect a payment gateway to capture real-time execution traces here.
-          </p>
-        </div>
+        <EmptyState
+          icon={<Terminal className="w-5 h-5" />}
+          title="No Execution Logs Recorded Yet"
+          description="Run an Antigravity AI agent test, execute a workflow, publish a website or social post, or connect a payment gateway to capture real-time execution traces here."
+        />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <div
             className={`${
               selectedLog ? 'lg:col-span-7' : 'lg:col-span-12'
-            } divide-y divide-white/10 rounded-xl border border-white/10 bg-[#07080D]/70 max-h-[520px] overflow-y-auto`}
+            } divide-y divide-white/[0.06] rounded-xl border border-white/[0.07] bg-[#090B10] max-h-[520px] overflow-y-auto`}
           >
             {filtered.map((log) => {
               const st = statusStyle(log.status);
@@ -243,7 +240,7 @@ export function ExecutionLogsPanel() {
                   type="button"
                   onClick={() => setSelectedLog(isSelected ? null : log)}
                   className={`w-full text-left px-4 py-3 flex flex-wrap items-start justify-between gap-2 transition cursor-pointer ${
-                    isSelected ? 'bg-violet-600/15' : 'hover:bg-white/[0.03]'
+                    isSelected ? 'bg-sky-500/10' : 'hover:bg-white/[0.025]'
                   }`}
                 >
                   <div className="space-y-1 min-w-[200px] flex-1">
@@ -254,7 +251,7 @@ export function ExecutionLogsPanel() {
                         <Icon className="w-3 h-3" />
                         {log.status}
                       </span>
-                      <span className="px-2 py-0.5 rounded bg-white/[0.06] text-[10px] font-mono-num text-slate-300 uppercase">
+                      <span className="px-2 py-0.5 rounded bg-white/[0.05] text-[10px] font-mono-num text-slate-300 uppercase">
                         {log.category}
                       </span>
                       <span className="text-xs font-semibold text-slate-100">
@@ -276,9 +273,9 @@ export function ExecutionLogsPanel() {
           </div>
 
           {selectedLog && (
-            <div className="lg:col-span-5 rounded-xl border border-violet-500/35 bg-[#07080D] p-4 space-y-3">
-              <div className="flex items-center justify-between border-b border-white/10 pb-2">
-                <p className="text-xs font-bold text-violet-200">
+            <div className="lg:col-span-5 rounded-xl border border-sky-400/30 bg-[#090B10] p-4 space-y-3">
+              <div className="flex items-center justify-between border-b border-white/[0.06] pb-2">
+                <p className="text-xs font-bold text-sky-400">
                   Trace Details
                 </p>
                 <button
@@ -293,12 +290,12 @@ export function ExecutionLogsPanel() {
                 <p className="text-slate-200 font-semibold">
                   {selectedLog.action}
                 </p>
-                <p className="text-slate-400 text-[11px]">
+                <p className="font-mono-num text-slate-400 text-[11px]">
                   {new Date(selectedLog.timestamp).toLocaleString()}
                 </p>
                 <p className="text-slate-300">{selectedLog.summary}</p>
               </div>
-              <pre className="rounded-lg bg-[#11131D] border border-white/10 p-3 text-[11px] font-mono-num text-emerald-300 overflow-x-auto max-h-[320px] whitespace-pre-wrap">
+              <pre className="rounded-lg bg-[#06070A] border border-white/[0.08] p-3 text-[11px] font-mono-num text-emerald-400 overflow-x-auto max-h-[320px] whitespace-pre-wrap">
                 {selectedLog.payloadJson ||
                   JSON.stringify(
                     {

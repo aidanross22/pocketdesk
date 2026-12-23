@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { motion } from 'motion/react';
 import {
   Brain,
   Check,
@@ -109,48 +110,46 @@ export function ConversionCoPilotPanel({
     savedPage?.headline || `${tenant.name} — Fast Quotes & Booked Jobs`;
 
   return (
-    <aside className="w-full xl:w-[315px] shrink-0 rounded-2xl bg-[#11131D]/95 border border-white/10 p-4 flex flex-col gap-4 overflow-y-auto xl:max-h-[820px]">
+    <aside className="w-full xl:w-[315px] shrink-0 os-panel p-4 flex flex-col gap-4 overflow-y-auto xl:max-h-[820px]">
       {/* Top Mode Switcher */}
-      <div className="grid grid-cols-3 gap-1 rounded-xl bg-[#07080D] border border-white/10 p-1 text-[10px] font-semibold">
-        <button
-          type="button"
-          onClick={() => onChangeTab('copilot')}
-          className={`py-1.5 rounded-lg inline-flex items-center justify-center gap-1 cursor-pointer transition-colors ${
-            activeTab === 'copilot'
-              ? 'bg-violet-600 text-white'
-              : 'text-slate-400 hover:text-slate-100'
-          }`}
-        >
-          <Brain className="w-3 h-3" />
-          Co-Pilot
-        </button>
-        <button
-          type="button"
-          onClick={() => onChangeTab('editor')}
-          className={`py-1.5 rounded-lg inline-flex items-center justify-center gap-1 cursor-pointer transition-colors ${
-            activeTab === 'editor'
-              ? 'bg-violet-600 text-white'
-              : 'text-slate-400 hover:text-slate-100'
-          }`}
-        >
-          <SlidersHorizontal className="w-3 h-3" />
-          Block
-          {editingSection && (
-            <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
-          )}
-        </button>
-        <button
-          type="button"
-          onClick={() => onChangeTab('seo')}
-          className={`py-1.5 rounded-lg inline-flex items-center justify-center gap-1 cursor-pointer transition-colors ${
-            activeTab === 'seo'
-              ? 'bg-violet-600 text-white'
-              : 'text-slate-400 hover:text-slate-100'
-          }`}
-        >
-          <Settings className="w-3 h-3" />
-          SEO
-        </button>
+      <div className="grid grid-cols-3 gap-1 rounded-xl bg-[#090B10] border border-white/[0.08] p-1 text-[10px] font-semibold">
+        {(
+          [
+            { id: 'copilot' as RightPanelTab, label: 'Co-Pilot', icon: Brain },
+            { id: 'editor' as RightPanelTab, label: 'Block', icon: SlidersHorizontal },
+            { id: 'seo' as RightPanelTab, label: 'SEO', icon: Settings },
+          ] as const
+        ).map((tab) => {
+          const Icon = tab.icon;
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => onChangeTab(tab.id)}
+              className={`relative py-1.5 rounded-lg inline-flex items-center justify-center gap-1 cursor-pointer transition-colors ${
+                isActive ? 'text-white' : 'text-slate-400 hover:text-slate-100'
+              }`}
+            >
+              {isActive && (
+                <motion.span
+                  layoutId="hqLandingRightTab"
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  className="absolute inset-0 rounded-lg bg-[#161B22] border border-sky-400/35"
+                />
+              )}
+              <Icon
+                className={`relative z-10 w-3 h-3 ${
+                  isActive ? 'text-sky-400' : 'text-slate-500'
+                }`}
+              />
+              <span className="relative z-10">{tab.label}</span>
+              {tab.id === 'editor' && editingSection && (
+                <span className="relative z-10 w-1.5 h-1.5 rounded-full bg-sky-400" />
+              )}
+            </button>
+          );
+        })}
       </div>
 
       {/* TAB 1: AI CONVERSION CO-PILOT */}
@@ -158,8 +157,8 @@ export function ConversionCoPilotPanel({
         <div className="space-y-4">
           {/* Header */}
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-600/30 via-cyan-500/20 to-emerald-500/15 border border-violet-400/35 flex items-center justify-center shrink-0">
-              <Brain className="w-4 h-4 text-violet-300" />
+            <div className="w-9 h-9 rounded-xl bg-[#161B22] border border-sky-400/25 flex items-center justify-center shrink-0">
+              <Brain className="w-4 h-4 text-sky-400" />
             </div>
             <div className="min-w-0">
               <h2 className="font-display text-xs font-bold tracking-wider uppercase text-slate-100">
@@ -173,7 +172,7 @@ export function ConversionCoPilotPanel({
           </div>
 
           {/* Conversion Predictor Card */}
-          <div className="rounded-xl bg-[#07080D] border border-white/10 p-3.5 space-y-2">
+          <div className="rounded-xl bg-[#090B10] border border-white/[0.07] p-3.5 space-y-2">
             <p className="text-[10px] font-mono-num uppercase tracking-wider text-slate-400">
               Conversion Predictor
             </p>
@@ -186,7 +185,7 @@ export function ConversionCoPilotPanel({
                   Est. CVR
                 </span>
               </div>
-              <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 font-mono-num text-[10px] font-semibold text-emerald-300">
+              <span className="px-2 py-0.5 rounded-full bg-emerald-500/12 border border-emerald-500/30 font-mono-num text-[10px] font-semibold text-emerald-400">
                 {analysis.aiUpliftPct} AI uplift
               </span>
             </div>
@@ -196,7 +195,7 @@ export function ConversionCoPilotPanel({
                   analysis.score >= 80
                     ? 'bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.8)]'
                     : analysis.score >= 55
-                    ? 'bg-cyan-400'
+                    ? 'bg-sky-400'
                     : 'bg-amber-400'
                 }`}
               />
@@ -213,19 +212,19 @@ export function ConversionCoPilotPanel({
                 <Flame className="w-3 h-3 text-amber-400" />
                 Attention Heatmap Preview
               </p>
-              <span className="text-[9px] font-mono-num text-cyan-300">
+              <span className="text-[9px] font-mono-num text-sky-400">
                 LIVE
               </span>
             </div>
 
-            <div className="relative rounded-xl border border-white/12 bg-[#07080D] overflow-hidden p-3 h-[116px] flex flex-col justify-between select-none">
+            <div className="relative rounded-xl border border-white/[0.08] bg-[#090B10] overflow-hidden p-3 h-[116px] flex flex-col justify-between select-none">
               {/* Mini wireframe of current page */}
               <div className="relative z-10 space-y-1.5 text-center">
                 <div className="flex items-center justify-between text-[7px] text-slate-400 px-1">
                   <span className="font-bold text-slate-200 truncate max-w-[90px]">
                     {tenant.name}
                   </span>
-                  <span className="px-1.5 py-0.5 rounded bg-violet-500/30 text-violet-200">
+                  <span className="px-1.5 py-0.5 rounded bg-sky-500/25 text-sky-200">
                     Book Now
                   </span>
                 </div>
@@ -233,7 +232,7 @@ export function ConversionCoPilotPanel({
                   {heroHeadlinePreview}
                 </p>
                 <div className="flex items-center justify-center gap-1.5 pt-0.5">
-                  <span className="px-2 py-0.5 rounded bg-cyan-400/90 text-[7px] font-bold text-slate-950">
+                  <span className="px-2 py-0.5 rounded bg-sky-400/90 text-[7px] font-bold text-slate-950">
                     {savedPage?.primaryCtaLabel?.slice(0, 18) || 'Get Quote'}
                   </span>
                   <span className="px-2 py-0.5 rounded bg-white/15 text-[7px] font-medium text-white">
@@ -258,7 +257,7 @@ export function ConversionCoPilotPanel({
                       ? 'radial-gradient(ellipse 32% 28% at 42% 68%, rgba(250, 204, 21, 0.78) 0%, rgba(16, 185, 129, 0.42) 55%, transparent 100%)'
                       : '',
                     analysis.hasForm
-                      ? 'radial-gradient(ellipse 52% 24% at 52% 92%, rgba(6, 182, 212, 0.5) 0%, rgba(124, 58, 237, 0.3) 60%, transparent 100%)'
+                      ? 'radial-gradient(ellipse 52% 24% at 52% 92%, rgba(56, 189, 248, 0.52) 0%, rgba(37, 99, 235, 0.32) 60%, transparent 100%)'
                       : '',
                   ]
                     .filter(Boolean)
@@ -276,7 +275,7 @@ export function ConversionCoPilotPanel({
           </div>
 
           {/* One-Click CRO Suggestions */}
-          <div className="space-y-2 pt-1 border-t border-white/8">
+          <div className="space-y-2 pt-2 border-t border-white/[0.06]">
             <div className="flex items-center justify-between">
               <p className="text-[10px] font-mono-num uppercase tracking-wider text-slate-400">
                 One-Click CRO Suggestions
@@ -288,7 +287,7 @@ export function ConversionCoPilotPanel({
             </div>
 
             {!savedPage ? (
-              <div className="rounded-xl bg-[#07080D] border border-white/10 p-3 text-[11px] text-slate-400">
+              <div className="rounded-xl bg-[#090B10] border border-white/[0.07] p-3 text-[11px] text-slate-400">
                 Generate your page first to unlock live 1-click CRO optimizations.
               </div>
             ) : (
@@ -296,7 +295,7 @@ export function ConversionCoPilotPanel({
                 {visibleSuggestions.map((item) => (
                   <div
                     key={item.id}
-                    className="rounded-xl bg-[#07080D] border border-white/10 p-2.5 flex items-center justify-between gap-2.5"
+                    className="rounded-xl bg-[#090B10] border border-white/[0.07] p-2.5 flex items-center justify-between gap-2.5"
                   >
                     <div className="min-w-0">
                       <p className="text-[11px] font-medium text-slate-100 leading-snug">
@@ -307,7 +306,7 @@ export function ConversionCoPilotPanel({
                       </p>
                     </div>
                     {item.applied ? (
-                      <span className="px-2 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-[10px] font-semibold text-emerald-300 inline-flex items-center gap-1 shrink-0">
+                      <span className="px-2 py-1 rounded-lg bg-emerald-500/12 border border-emerald-500/30 text-[10px] font-semibold text-emerald-400 inline-flex items-center gap-1 shrink-0">
                         <Check className="w-3 h-3" />
                         Done
                       </span>
@@ -315,7 +314,7 @@ export function ConversionCoPilotPanel({
                       <button
                         type="button"
                         onClick={() => onApplyCroSuggestion(item.actionType)}
-                        className="px-2.5 py-1 rounded-lg bg-white/[0.08] hover:bg-violet-600 border border-white/15 hover:border-violet-400/50 text-[11px] font-semibold text-white shrink-0 cursor-pointer transition-colors"
+                        className="px-2.5 py-1 rounded-lg bg-[#161B22] hover:bg-sky-500/20 border border-white/[0.1] hover:border-sky-400/40 text-[11px] font-semibold text-white shrink-0 cursor-pointer transition-colors"
                       >
                         Apply
                       </button>
@@ -334,7 +333,7 @@ export function ConversionCoPilotPanel({
           </div>
 
           {/* Live CRM Sync Status List */}
-          <div className="space-y-2 pt-2 border-t border-white/8">
+          <div className="space-y-2 pt-2 border-t border-white/[0.06]">
             <p className="text-[10px] font-mono-num uppercase tracking-wider text-slate-400">
               Live CRM Sync
             </p>
@@ -361,14 +360,14 @@ export function ConversionCoPilotPanel({
                 <span className="inline-flex items-center gap-2 text-slate-300">
                   <span
                     className={`w-2 h-2 rounded-full ${
-                      instantSmsActive ? 'bg-emerald-400' : 'bg-cyan-400'
+                      instantSmsActive ? 'bg-emerald-400' : 'bg-sky-400'
                     }`}
                   />
                   Instant SMS Follow-Up:
                 </span>
                 <span
                   className={`font-mono-num text-[10px] font-bold uppercase ${
-                    instantSmsActive ? 'text-emerald-400' : 'text-cyan-300'
+                    instantSmsActive ? 'text-emerald-400' : 'text-sky-400'
                   }`}
                 >
                   {instantSmsActive ? 'ON' : 'READY'}
@@ -399,9 +398,9 @@ export function ConversionCoPilotPanel({
             <button
               type="button"
               onClick={() => onChangeTab('seo')}
-              className="w-full mt-1 rounded-xl bg-[#07080D] hover:bg-white/[0.04] border border-white/10 px-3 py-2 flex items-center gap-2 text-[10px] text-slate-400 hover:text-slate-200 cursor-pointer transition-colors"
+              className="w-full mt-1 rounded-xl bg-[#090B10] hover:bg-white/[0.04] border border-white/[0.08] px-3 py-2 flex items-center gap-2 text-[10px] text-slate-400 hover:text-slate-200 cursor-pointer transition-colors"
             >
-              <Globe className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
+              <Globe className="w-3.5 h-3.5 text-sky-400 shrink-0" />
               <span className="truncate">
                 {analysis.hasSeo
                   ? 'AI SEO & Meta Tags optimized for Local Search'
@@ -416,7 +415,7 @@ export function ConversionCoPilotPanel({
       {activeTab === 'editor' && (
         <div className="space-y-4">
           {!editingSection || !savedPage ? (
-            <div className="rounded-xl bg-[#07080D] border border-white/10 p-4 text-center space-y-2">
+            <div className="rounded-xl bg-[#090B10] border border-white/[0.07] p-4 text-center space-y-2">
               <p className="text-xs font-semibold text-slate-200">
                 No Block Selected
               </p>
@@ -426,19 +425,23 @@ export function ConversionCoPilotPanel({
             </div>
           ) : (
             <>
-              <div className="pb-2 border-b border-white/10">
-                <p className="text-[10px] font-mono-num uppercase text-cyan-300">
+              <div className="pb-2 border-b border-white/[0.06]">
+                <p className="text-[10px] font-mono-num uppercase text-sky-400">
                   Block Inspector
                 </p>
-                <h3 className="font-display text-sm font-bold text-white">
+                <h3 className="font-display text-sm font-bold tracking-[-0.02em] text-white">
                   {editingSection.title}
                 </h3>
               </div>
 
               {/* Inline Gemini Section Rewrite */}
-              <div className="rounded-xl bg-violet-600/10 border border-violet-400/30 p-3 space-y-2">
-                <p className="text-[11px] font-semibold text-violet-200 inline-flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5" />
+              <div
+                className={`rounded-xl bg-[#090B10] border border-sky-400/25 p-3 space-y-2 ${
+                  rewritingSection ? 'hq-ai-breathing' : ''
+                }`}
+              >
+                <p className="text-[11px] font-semibold text-sky-300 inline-flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-sky-400" />
                   AI Block Copy Rewrite
                 </p>
                 <input
@@ -446,13 +449,13 @@ export function ConversionCoPilotPanel({
                   value={sectionAiPrompt}
                   onChange={(e) => onChangeSectionAiPrompt(e.target.value)}
                   placeholder="e.g. Make headline urgent for same-day service..."
-                  className="w-full rounded-lg bg-[#07080D] border border-white/15 px-2.5 py-1.5 text-xs text-slate-100"
+                  className="os-input w-full rounded-lg px-2.5 py-1.5 text-xs"
                 />
                 <button
                   type="button"
                   disabled={rewritingSection}
                   onClick={onRewriteSection}
-                  className="w-full py-2 rounded-lg bg-violet-600 hover:bg-violet-500 disabled:opacity-60 text-xs font-semibold text-white cursor-pointer"
+                  className="os-btn-primary w-full py-2 rounded-lg disabled:opacity-60 text-xs font-semibold cursor-pointer"
                 >
                   {rewritingSection ? 'Rewriting...' : 'Rewrite Block with AI'}
                 </button>
@@ -472,7 +475,7 @@ export function ConversionCoPilotPanel({
                         badge: e.target.value,
                       })
                     }
-                    className="w-full rounded-xl bg-[#07080D] border border-white/15 px-3 py-2 text-xs text-slate-100"
+                    className="os-input w-full px-3 py-2 text-xs"
                   />
                 </div>
 
@@ -488,7 +491,7 @@ export function ConversionCoPilotPanel({
                         headline: e.target.value,
                       })
                     }
-                    className="w-full rounded-xl bg-[#07080D] border border-white/15 px-3 py-2 text-xs text-slate-100"
+                    className="os-input w-full px-3 py-2 text-xs"
                   />
                 </div>
 
@@ -504,13 +507,13 @@ export function ConversionCoPilotPanel({
                         subheadline: e.target.value,
                       })
                     }
-                    className="w-full rounded-xl bg-[#07080D] border border-white/15 px-3 py-2 text-xs text-slate-100 resize-none"
+                    className="os-input w-full px-3 py-2 text-xs resize-none"
                   />
                 </div>
               </div>
 
               {/* Quick Insert Element */}
-              <div className="space-y-1.5 pt-2 border-t border-white/10">
+              <div className="space-y-1.5 pt-2 border-t border-white/[0.06]">
                 <p className="text-[10px] font-mono-num uppercase text-slate-400">
                   Quick Add Element
                 </p>
@@ -530,7 +533,7 @@ export function ConversionCoPilotPanel({
                       onClick={() =>
                         onInsertElement(item.type, editingSection.id)
                       }
-                      className="px-2 py-1 rounded-lg bg-[#07080D] hover:bg-violet-600/20 border border-white/10 text-[10px] font-medium text-slate-300 hover:text-white cursor-pointer"
+                      className="pd-btn-secondary px-2 py-1 rounded-lg text-[10px] font-medium cursor-pointer"
                     >
                       {item.label}
                     </button>
@@ -539,7 +542,7 @@ export function ConversionCoPilotPanel({
               </div>
 
               {/* Elements inside this block */}
-              <div className="space-y-2.5 pt-2 border-t border-white/10">
+              <div className="space-y-2.5 pt-2 border-t border-white/[0.06]">
                 <p className="text-[10px] font-mono-num uppercase text-slate-400">
                   Elements in Block ({editingSection.elements.length})
                 </p>
@@ -547,10 +550,10 @@ export function ConversionCoPilotPanel({
                 {editingSection.elements.map((el) => (
                   <div
                     key={el.id}
-                    className="rounded-xl bg-[#07080D] border border-white/10 p-2.5 space-y-2"
+                    className="rounded-xl bg-[#090B10] border border-white/[0.07] p-2.5 space-y-2"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-mono-num uppercase text-violet-300">
+                      <span className="text-[10px] font-mono-num uppercase text-sky-400">
                         {el.label || el.type}
                       </span>
                       <button
@@ -572,7 +575,7 @@ export function ConversionCoPilotPanel({
                           content: e.target.value,
                         })
                       }
-                      className="w-full rounded-lg bg-[#11131D] border border-white/10 px-2.5 py-1.5 text-xs text-slate-100"
+                      className="os-input w-full rounded-lg px-2.5 py-1.5 text-xs"
                     />
 
                     {(el.type === 'image' || el.type === 'video') && (
@@ -589,7 +592,7 @@ export function ConversionCoPilotPanel({
                             ? 'YouTube or Vimeo URL...'
                             : 'Image URL...'
                         }
-                        className="w-full rounded-lg bg-[#11131D] border border-white/10 px-2.5 py-1.5 font-mono-num text-[11px] text-slate-200"
+                        className="os-input w-full rounded-lg px-2.5 py-1.5 font-mono-num text-[11px]"
                       />
                     )}
 
@@ -602,7 +605,7 @@ export function ConversionCoPilotPanel({
                               .value as PageElement['buttonAction'],
                           })
                         }
-                        className="w-full rounded-lg bg-[#11131D] border border-white/10 px-2.5 py-1.5 text-xs text-slate-200"
+                        className="os-input w-full rounded-lg px-2.5 py-1.5 text-xs"
                       >
                         <option value="scroll_quote">
                           Scroll to Quote Form
@@ -625,7 +628,7 @@ export function ConversionCoPilotPanel({
                           })
                         }
                         placeholder="One item per line..."
-                        className="w-full rounded-lg bg-[#11131D] border border-white/10 p-2 text-[11px] text-slate-200 resize-none"
+                        className="os-input w-full rounded-lg p-2 text-[11px] resize-none"
                       />
                     )}
 
@@ -638,7 +641,7 @@ export function ConversionCoPilotPanel({
                               formId: e.target.value || undefined,
                             })
                           }
-                          className="w-full rounded-lg bg-[#11131D] border border-white/10 px-2.5 py-1.5 text-xs text-slate-200"
+                          className="os-input w-full rounded-lg px-2.5 py-1.5 text-xs"
                         >
                           <option value="">Auto (First Custom Form)</option>
                           {targetForms.map((f) => (
@@ -650,7 +653,7 @@ export function ConversionCoPilotPanel({
                         <button
                           type="button"
                           onClick={() => onOpenFormsStudio('forms')}
-                          className="text-[11px] text-violet-300 hover:text-violet-200 cursor-pointer"
+                          className="text-[11px] text-sky-400 hover:text-sky-300 cursor-pointer"
                         >
                           Open Custom Forms Builder →
                         </button>
@@ -666,7 +669,7 @@ export function ConversionCoPilotPanel({
                               surveyId: e.target.value || undefined,
                             })
                           }
-                          className="w-full rounded-lg bg-[#11131D] border border-white/10 px-2.5 py-1.5 text-xs text-slate-200"
+                          className="os-input w-full rounded-lg px-2.5 py-1.5 text-xs"
                         >
                           <option value="">Auto (First Custom Survey)</option>
                           {targetSurveys.map((s) => (
@@ -678,7 +681,7 @@ export function ConversionCoPilotPanel({
                         <button
                           type="button"
                           onClick={() => onOpenFormsStudio('surveys')}
-                          className="text-[11px] text-violet-300 hover:text-violet-200 cursor-pointer"
+                          className="text-[11px] text-sky-400 hover:text-sky-300 cursor-pointer"
                         >
                           Open Custom Surveys Builder →
                         </button>
@@ -696,27 +699,27 @@ export function ConversionCoPilotPanel({
       {activeTab === 'seo' && (
         <div className="space-y-4">
           {!savedPage ? (
-            <div className="rounded-xl bg-[#07080D] border border-white/10 p-4 text-center text-xs text-slate-400">
+            <div className="rounded-xl bg-[#090B10] border border-white/[0.07] p-4 text-center text-xs text-slate-400">
               Generate your website first to manage SEO tags and share links.
             </div>
           ) : (
             <>
               <div className="grid grid-cols-3 gap-2">
-                <div className="rounded-xl bg-[#07080D] border border-white/10 p-2.5">
+                <div className="rounded-xl bg-[#090B10] border border-white/[0.07] p-2.5">
                   <p className="text-[10px] text-slate-400">Views</p>
                   <p className="font-mono-num text-base font-bold text-slate-100">
                     {savedPage.pageViews}
                   </p>
                 </div>
-                <div className="rounded-xl bg-[#07080D] border border-white/10 p-2.5">
+                <div className="rounded-xl bg-[#090B10] border border-white/[0.07] p-2.5">
                   <p className="text-[10px] text-slate-400">Requests</p>
                   <p className="font-mono-num text-base font-bold text-emerald-400">
                     {savedPage.quoteSubmissions}
                   </p>
                 </div>
-                <div className="rounded-xl bg-[#07080D] border border-white/10 p-2.5">
+                <div className="rounded-xl bg-[#090B10] border border-white/[0.07] p-2.5">
                   <p className="text-[10px] text-slate-400">Conv.</p>
-                  <p className="font-mono-num text-base font-bold text-violet-300">
+                  <p className="font-mono-num text-base font-bold text-sky-400">
                     {conversionRate}
                   </p>
                 </div>
@@ -731,12 +734,12 @@ export function ConversionCoPilotPanel({
                     type="text"
                     readOnly
                     value={liveUrl}
-                    className="flex-1 min-w-0 rounded-lg bg-[#07080D] border border-white/10 px-2.5 py-1.5 font-mono-num text-[11px] text-slate-300"
+                    className="os-input flex-1 min-w-0 rounded-lg px-2.5 py-1.5 font-mono-num text-[11px]"
                   />
                   <button
                     type="button"
                     onClick={onCopyLiveUrl}
-                    className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-xs text-white cursor-pointer"
+                    className="pd-btn-secondary px-2.5 py-1.5 rounded-lg text-xs cursor-pointer"
                   >
                     {copiedUrl ? (
                       <Check className="w-3.5 h-3.5 text-emerald-400" />
@@ -750,13 +753,13 @@ export function ConversionCoPilotPanel({
               <button
                 type="button"
                 onClick={onCopyPortableUrl}
-                className="w-full py-2 rounded-xl bg-violet-600/25 hover:bg-violet-600/40 border border-violet-400/40 text-xs font-semibold text-violet-100 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                className="pd-btn-secondary w-full py-2 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                <Send className="w-3.5 h-3.5" />
+                <Send className="w-3.5 h-3.5 text-sky-400" />
                 Copy Portable Share Link
               </button>
 
-              <div className="space-y-2.5 pt-2 border-t border-white/10">
+              <div className="space-y-2.5 pt-2 border-t border-white/[0.06]">
                 <div>
                   <label className="block text-[10px] font-mono-num uppercase text-slate-400 mb-1">
                     SEO Title
@@ -765,7 +768,7 @@ export function ConversionCoPilotPanel({
                     type="text"
                     value={savedPage.seoTitle}
                     onChange={(e) => onUpdateSeo({ seoTitle: e.target.value })}
-                    className="w-full rounded-xl bg-[#07080D] border border-white/15 px-3 py-2 text-xs text-slate-100"
+                    className="os-input w-full px-3 py-2 text-xs"
                   />
                 </div>
                 <div>
@@ -778,7 +781,7 @@ export function ConversionCoPilotPanel({
                     onChange={(e) =>
                       onUpdateSeo({ seoDescription: e.target.value })
                     }
-                    className="w-full rounded-xl bg-[#07080D] border border-white/15 px-3 py-2 text-xs text-slate-100 resize-none"
+                    className="os-input w-full px-3 py-2 text-xs resize-none"
                   />
                 </div>
               </div>

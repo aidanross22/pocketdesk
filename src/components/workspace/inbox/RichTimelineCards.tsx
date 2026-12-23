@@ -178,10 +178,10 @@ export function RichSystemEventCard({
 
     return (
       <div
-        className={`mx-auto w-full max-w-2xl rounded-2xl border p-3.5 text-xs space-y-2.5 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05),0_10px_28px_-14px_rgba(0,0,0,0.65)] ${
+        className={`mx-auto w-full max-w-2xl rounded-2xl border p-3.5 text-xs space-y-2.5 ${
           isMissed
-            ? 'bg-red-500/[0.08] border-red-500/30 text-red-100'
-            : 'bg-[#121521]/90 border-sky-400/25 text-zinc-100'
+            ? 'bg-red-500/[0.06] border-red-500/25 text-red-100'
+            : 'bg-[#0E1117] border-white/[0.08] text-slate-100'
         }`}
       >
         <div className="flex items-start justify-between gap-2">
@@ -189,8 +189,8 @@ export function RichSystemEventCard({
             <span
               className={`w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 ${
                 isMissed
-                  ? 'bg-red-500/15 border-red-400/30 text-red-300'
-                  : 'bg-sky-500/15 border-sky-400/30 text-sky-300'
+                  ? 'bg-red-500/12 border-red-400/25 text-red-400'
+                  : 'bg-sky-500/12 border-sky-400/25 text-[#38BDF8]'
               }`}
             >
               {isMissed ? (
@@ -200,12 +200,12 @@ export function RichSystemEventCard({
               )}
             </span>
             <div className="min-w-0">
-              <p className="font-semibold text-[12px] text-zinc-50 leading-snug">
+              <p className="font-semibold text-[12px] text-slate-50 leading-snug">
                 {m.body}
               </p>
-              <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[10px] font-mono-num text-zinc-400 tabular-nums">
+              <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[10px] font-mono-num text-slate-400 tabular-nums">
                 {durationSecs > 0 && (
-                  <span className="px-1.5 py-0.5 rounded bg-white/[0.06] border border-white/[0.08] text-zinc-200">
+                  <span className="px-1.5 py-0.5 rounded bg-[#161B22] border border-white/[0.08] text-slate-200">
                     {formatSecs(durationSecs)}
                   </span>
                 )}
@@ -216,9 +216,9 @@ export function RichSystemEventCard({
           <button
             type="button"
             onClick={() => setTranscriptOpen((v) => !v)}
-            className="px-2 py-1 rounded-lg bg-gradient-to-r from-sky-500/10 to-violet-500/15 hover:from-sky-500/20 hover:to-violet-500/25 border border-sky-400/25 text-[10px] font-medium text-violet-200 inline-flex items-center gap-1 shrink-0 cursor-pointer"
+            className="px-2.5 py-1 rounded-lg pd-btn-secondary text-[10px] font-medium text-sky-300 inline-flex items-center gap-1 shrink-0 cursor-pointer"
           >
-            <FileText className="w-3 h-3 text-violet-300" />
+            <FileText className="w-3 h-3 text-[#38BDF8]" />
             AI Recap
             {transcriptOpen ? (
               <ChevronUp className="w-3 h-3" />
@@ -228,8 +228,8 @@ export function RichSystemEventCard({
           </button>
         </div>
 
-        {/* Inline Waveform / Audio Player */}
-        <div className="rounded-xl bg-[#090B12]/90 border border-white/[0.07] px-2.5 py-2 flex items-center gap-2.5">
+        {/* Sleek Dark-Glass Audio Media Bar + Scrubber */}
+        <div className="rounded-xl bg-[#06070A] border border-white/[0.07] px-3 py-2.5 flex items-center gap-3">
           {m.recordingUrl ? (
             <audio
               ref={audioRef}
@@ -254,7 +254,7 @@ export function RichSystemEventCard({
               }
             }}
             aria-label={playing ? 'Pause call audio' : 'Play call audio'}
-            className="w-7 h-7 rounded-full bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/35 text-sky-200 flex items-center justify-center shrink-0 cursor-pointer"
+            className="w-8 h-8 rounded-full bg-gradient-to-br from-[#38BDF8] to-[#2563EB] text-white flex items-center justify-center shrink-0 cursor-pointer shadow-[0_4px_14px_-4px_rgba(56,189,248,0.6)] hover:brightness-110 transition-all"
           >
             {playing ? (
               <Pause className="w-3.5 h-3.5" />
@@ -263,36 +263,45 @@ export function RichSystemEventCard({
             )}
           </button>
 
-          <div className="flex-1 flex items-center gap-[3px] h-6 overflow-hidden">
-            {WAVEFORM_BARS.map((height, idx) => (
-              <span
-                key={idx}
-                style={{ height: `${height}%` }}
-                className={`w-1 rounded-full transition-colors ${
-                  playing && idx < 10
-                    ? 'bg-sky-400'
-                    : m.recordingUrl
-                    ? 'bg-sky-400/45'
-                    : 'bg-white/15'
+          <div className="flex-1 space-y-1.5 min-w-0">
+            <div className="flex items-center gap-[3px] h-5 overflow-hidden">
+              {WAVEFORM_BARS.map((height, idx) => (
+                <span
+                  key={idx}
+                  style={{ height: `${height}%` }}
+                  className={`flex-1 max-w-[4px] rounded-full transition-colors ${
+                    playing && idx < 11
+                      ? 'bg-[#38BDF8]'
+                      : m.recordingUrl
+                      ? 'bg-sky-400/40'
+                      : 'bg-white/[0.14]'
+                  }`}
+                />
+              ))}
+            </div>
+            <div className="h-[2px] w-full rounded-full bg-white/[0.08] overflow-hidden">
+              <div
+                className={`h-full rounded-full bg-gradient-to-r from-[#38BDF8] to-[#2563EB] transition-all duration-500 ${
+                  playing ? 'w-1/2' : 'w-0'
                 }`}
               />
-            ))}
+            </div>
           </div>
 
-          <span className="font-mono-num text-[10px] text-zinc-400 tabular-nums shrink-0">
+          <span className="font-mono-num text-[10px] text-slate-400 tabular-nums shrink-0">
             {m.recordingUrl ? formatSecs(durationSecs || 15) : 'No Audio'}
           </span>
         </div>
 
         {/* Expandable AI Call Transcript & Key Takeaways */}
         {transcriptOpen && (
-          <div className="rounded-xl bg-gradient-to-br from-sky-500/[0.06] to-violet-500/[0.07] border border-sky-400/20 p-3 space-y-2 text-[11px]">
-            <p className="pd-eyebrow text-violet-300">AI Call Transcript &amp; Takeaways</p>
-            <p className="text-zinc-200 leading-relaxed">{summaryText}</p>
-            <ul className="space-y-1 text-zinc-300">
+          <div className="rounded-xl bg-[#090B10] border border-sky-400/20 p-3 space-y-2 text-[11px]">
+            <p className="pd-eyebrow text-[#38BDF8]">AI Call Transcript &amp; Takeaways</p>
+            <p className="text-slate-200 leading-relaxed">{summaryText}</p>
+            <ul className="space-y-1 text-slate-300">
               {aiTakeaways.map((item, idx) => (
                 <li key={idx} className="flex items-start gap-1.5">
-                  <Sparkles className="w-3 h-3 text-violet-300 mt-0.5 shrink-0" />
+                  <Sparkles className="w-3 h-3 text-[#38BDF8] mt-0.5 shrink-0" />
                   <span>{item}</span>
                 </li>
               ))}
@@ -300,21 +309,21 @@ export function RichSystemEventCard({
           </div>
         )}
 
-        <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-white/[0.07]">
+        <div className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-white/[0.06]">
           <button
             type="button"
             onClick={() => onAddCallNote(m)}
-            className="px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-[11px] font-medium text-zinc-200 inline-flex items-center gap-1 cursor-pointer"
+            className="px-2.5 py-1 rounded-lg pd-btn-secondary text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer"
           >
-            <Lock className="w-3 h-3 text-amber-300" />
+            <Lock className="w-3 h-3 text-amber-400" />
             Add Call Note
           </button>
           <button
             type="button"
             onClick={() => onFollowUpSms(m)}
-            className="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/35 text-[11px] font-medium text-sky-100 inline-flex items-center gap-1 cursor-pointer"
+            className="px-2.5 py-1 rounded-lg bg-sky-500/12 hover:bg-sky-500/20 border border-sky-400/30 text-[11px] font-medium text-sky-200 inline-flex items-center gap-1 cursor-pointer transition-colors"
           >
-            <MessageSquareReply className="w-3 h-3" />
+            <MessageSquareReply className="w-3 h-3 text-[#38BDF8]" />
             Follow-Up SMS
           </button>
         </div>
@@ -533,7 +542,7 @@ export function RichMessageBubble({
       >
         <div className="flex items-center gap-2 mb-1 px-1">
           <span className="text-[11px] font-medium text-zinc-400 inline-flex items-center gap-1">
-            {isAI && <Sparkles className="w-3 h-3 text-violet-300" />}
+            {isAI && <Sparkles className="w-3 h-3 text-sky-400" />}
             {isEmail && <Mail className="w-3 h-3 text-sky-300" />}
             {isNote && <Lock className="w-3 h-3 text-amber-300" />}
             {isNote
@@ -559,7 +568,7 @@ export function RichMessageBubble({
         <div className="relative">
           {/* Hover Action Bar */}
           <div
-            className={`opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity absolute -top-7 z-10 flex items-center gap-0.5 rounded-lg bg-[#161926] border border-white/[0.12] px-1 py-0.5 shadow-xl ${
+            className={`opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity absolute -top-7 z-10 flex items-center gap-0.5 rounded-lg bg-[#161B22] border border-white/[0.1] px-1 py-0.5 shadow-xl ${
               isInbound ? 'left-0' : 'right-0'
             }`}
           >
@@ -607,9 +616,9 @@ export function RichMessageBubble({
                 : isEmail
                 ? 'bg-sky-600/20 border-sky-400/35 text-slate-50'
                 : isInbound
-                ? 'bg-[#151824] border-white/[0.09] text-slate-100'
+                ? 'bg-[#0E1117] border-white/[0.08] text-slate-100'
                 : isAI
-                ? 'bg-gradient-to-b from-sky-600/85 via-blue-600/85 to-violet-600/90 border-sky-400/40 text-white'
+                ? 'bg-gradient-to-b from-sky-500/85 to-blue-600/90 border-sky-400/40 text-white'
                 : 'bg-emerald-600/20 border-emerald-400/35 text-slate-50'
             }`}
           >
@@ -650,9 +659,9 @@ export function RichMessageBubble({
                     type="button"
                     disabled={photoQuoting}
                     onClick={() => onPhotoQuote(m)}
-                    className="px-2.5 py-1 rounded-lg bg-gradient-to-r from-sky-500/25 to-violet-500/30 hover:from-sky-500/35 hover:to-violet-500/40 border border-sky-400/35 text-[11px] font-medium text-sky-100 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                    className="px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-[11px] font-medium text-sky-200 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                   >
-                    <Sparkles className="w-3 h-3 text-violet-300" />
+                    <Sparkles className="w-3 h-3 text-sky-400" />
                     {photoQuoting ? 'Analyzing...' : 'Run Photo-to-Quote AI'}
                   </button>
                 )}
@@ -686,7 +695,7 @@ export function RichMessageBubble({
         <div
           className={`w-7 h-7 rounded-full border flex items-center justify-center shrink-0 mb-4 ${
             isAI
-              ? 'bg-gradient-to-br from-sky-500/25 to-violet-600/30 border-sky-400/40 text-sky-100'
+              ? 'bg-sky-500/15 border-sky-400/35 text-sky-300'
               : isNote
               ? 'bg-amber-500/20 border-amber-400/40 text-amber-200'
               : 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200'

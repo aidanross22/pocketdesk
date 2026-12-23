@@ -379,9 +379,9 @@ export function AppointmentInspectorCard({
           <button
             type="button"
             onClick={onOpenPrep}
-            className="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-sky-500/15 to-violet-500/15 hover:from-sky-500/25 hover:to-violet-500/25 border border-sky-400/30 text-xs font-medium text-sky-100 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            className="w-full py-2 px-3 rounded-xl bg-sky-500/12 hover:bg-sky-500/20 border border-sky-400/30 text-xs font-medium text-sky-200 inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
           >
-            <Sparkles className="w-3.5 h-3.5 text-violet-300" />
+            <Sparkles className="w-3.5 h-3.5 text-sky-400" />
             {tenant.id === 'hq' ? 'Open Meeting Prep Brief' : 'Open Job Prep Checklist'}
           </button>
         )}

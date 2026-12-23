@@ -382,17 +382,17 @@ export function PocketDeskProvider({
                   : t.tone === 'warning'
                   ? 'text-amber-400'
                   : t.tone === 'info'
-                  ? 'text-violet-400'
+                  ? 'text-sky-400'
                   : 'text-emerald-400';
 
               return (
                 <motion.div
                   key={t.id}
-                  initial={{ opacity: 0, y: 18, scale: 0.96 }}
+                  initial={{ opacity: 0, y: 14, scale: 0.96 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 10, scale: 0.96 }}
+                  exit={{ opacity: 0, y: 8, scale: 0.96 }}
                   transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                  className="pointer-events-auto rounded-2xl bg-[#11131D]/95 backdrop-blur-xl border border-white/15 px-4 py-3 shadow-[0_18px_45px_rgba(0,0,0,0.65)] flex items-start gap-3"
+                  className="pointer-events-auto rounded-2xl hq-glass-popover px-4 py-3 flex items-start gap-3"
                 >
                   <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${iconColor}`} />
                   <div className="flex-1 min-w-0">
@@ -411,7 +411,7 @@ export function PocketDeskProvider({
                           t.action?.onClick();
                           dismissToast(t.id);
                         }}
-                        className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-violet-300 hover:text-violet-200 transition-colors cursor-pointer"
+                        className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-sky-400 hover:text-sky-300 transition-colors cursor-pointer"
                       >
                         <RotateCcw className="w-3 h-3" />
                         {t.action.label}

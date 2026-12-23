@@ -67,8 +67,8 @@ const STATUS_STYLE: Record<AppointmentStatus, string> = {
   confirmed: 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300',
   pending: 'bg-amber-500/15 border-amber-500/35 text-amber-300',
   on_my_way: 'bg-emerald-500/20 border-emerald-400/45 text-emerald-200',
-  in_progress: 'bg-violet-500/20 border-violet-400/45 text-violet-200',
-  completed: 'bg-violet-500/15 border-violet-500/35 text-violet-300',
+  in_progress: 'bg-sky-500/15 border-sky-400/35 text-sky-300',
+  completed: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300',
   no_show: 'bg-red-500/15 border-red-500/35 text-red-300',
   cancelled: 'bg-slate-500/15 border-slate-500/35 text-slate-400',
 };
@@ -857,7 +857,7 @@ export function AppointmentBookingHub({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/[0.06]">
-          <div className="inline-flex flex-wrap p-1 rounded-xl bg-[#07080D]/90 border border-white/[0.08]">
+          <div className="inline-flex flex-wrap p-1 rounded-xl bg-[#090B10] border border-white/[0.07]">
             {subPages.map((p) => {
               const Icon = p.icon;
               const active = subPage === p.id;
@@ -874,13 +874,17 @@ export function AppointmentBookingHub({
                     <motion.span
                       layoutId="booking-hub-subpage-pill"
                       transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                      className="absolute inset-0 rounded-lg bg-gradient-to-b from-sky-500 to-blue-600 border border-sky-300/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_4px_14px_-2px_rgba(37,99,235,0.5)]"
+                      className="absolute inset-0 rounded-lg bg-[#161B22] border border-sky-400/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
                     />
                   )}
-                  <Icon className="w-3.5 h-3.5 relative z-10" />
+                  <Icon
+                    className={`w-3.5 h-3.5 relative z-10 ${
+                      active ? 'text-[#38BDF8]' : 'text-slate-500'
+                    }`}
+                  />
                   <span className="relative z-10">{p.label}</span>
                   {typeof p.badge === 'number' && p.badge > 0 && (
-                    <span className="relative z-10 px-1.5 py-0.2 rounded-full bg-black/30 font-mono-num text-[10px] tabular-nums">
+                    <span className="relative z-10 px-1.5 py-0.2 rounded-full bg-white/[0.07] font-mono-num text-[10px] tabular-nums text-slate-300">
                       {p.badge}
                     </span>
                   )}
@@ -888,7 +892,7 @@ export function AppointmentBookingHub({
               );
             })}
           </div>
-          <span className="text-[11px] font-mono-num text-slate-400 hidden sm:inline">
+          <span className="text-[11px] font-mono-num text-slate-500 hidden sm:inline">
             {rule.bufferMins}m buffer · {rule.timezone}
           </span>
         </div>
@@ -1114,8 +1118,10 @@ export function AppointmentBookingHub({
 
               <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
                 {dateChoices.map((d) => (
-                  <button
+                  <motion.button
                     key={d.dateStr}
+                    whileTap={{ scale: 0.96 }}
+                    transition={{ type: 'spring', stiffness: 460, damping: 30 }}
                     type="button"
                     onClick={() => {
                       setBookDate(d.dateStr);
@@ -1123,20 +1129,20 @@ export function AppointmentBookingHub({
                     }}
                     className={`rounded-xl p-2 text-center border transition-colors cursor-pointer ${
                       bookDate === d.dateStr
-                        ? 'bg-sky-500/20 border-sky-400/50 text-white shadow-[0_0_14px_-6px_rgba(56,189,248,0.5)]'
-                        : 'bg-[#090B12]/70 border-white/[0.08] text-slate-400 hover:text-slate-200'
+                        ? 'bg-sky-500/15 border-[#38BDF8]/55 text-white'
+                        : 'bg-[#090B10] border-white/[0.07] text-slate-400 hover:border-white/[0.15] hover:text-slate-200'
                     }`}
                   >
                     <p className="text-[11px] font-semibold">{d.label}</p>
                     <p className="font-mono-num text-[10px] opacity-80 tabular-nums">
                       {d.sub}
                     </p>
-                  </button>
+                  </motion.button>
                 ))}
               </div>
 
               {openSlots.length === 0 ? (
-                <div className="rounded-xl bg-[#07080D]/80 border border-dashed border-white/10 p-6 text-center space-y-2">
+                <div className="rounded-xl bg-[#090B10] border border-white/[0.06] p-6 text-center space-y-2">
                   <p className="text-xs text-slate-400">
                     No open slots available on {bookDate}.
                   </p>
@@ -1153,18 +1159,20 @@ export function AppointmentBookingHub({
                   {openSlots.map((slot) => {
                     const active = pickedSlot?.startsAt === slot.startsAt;
                     return (
-                      <button
+                      <motion.button
                         key={slot.startsAt}
+                        whileTap={{ scale: 0.96 }}
+                        transition={{ type: 'spring', stiffness: 460, damping: 30 }}
                         type="button"
                         onClick={() => setPickedSlot(slot)}
                         className={`py-2.5 px-2 rounded-xl border font-mono-num text-xs tabular-nums transition-colors cursor-pointer ${
                           active
-                            ? 'bg-emerald-500/20 border-emerald-400/55 text-emerald-200 font-semibold'
-                            : 'bg-[#090B12]/80 border-white/[0.08] text-slate-200 hover:border-sky-400/40'
+                            ? 'bg-emerald-500/15 border-emerald-400/50 text-emerald-300 font-semibold'
+                            : 'bg-[#090B10] border-white/[0.07] text-slate-200 hover:border-[#38BDF8]/40'
                         }`}
                       >
                         {slot.label}
-                      </button>
+                      </motion.button>
                     );
                   })}
                 </div>
@@ -1845,12 +1853,16 @@ export function AppointmentBookingHub({
                 </div>
 
                 {/* AI Appointment Brief */}
-                <div className="rounded-2xl bg-gradient-to-br from-sky-950/35 via-[#11131D]/90 to-violet-950/30 border border-sky-400/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] p-5 space-y-3">
+                <div
+                  className={`os-panel p-5 space-y-3 transition-all ${
+                    generatingBrief ? 'hq-ai-breathing' : ''
+                  }`}
+                >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h3 className="font-display text-sm font-bold text-slate-100 flex items-center gap-1.5">
-                        <Sparkles className="w-4 h-4 text-violet-300" />
-                        AI Pre-Appointment Brief & Talking Points
+                      <h3 className="font-display text-sm font-semibold tracking-[-0.02em] text-slate-100 flex items-center gap-1.5">
+                        <Sparkles className="w-4 h-4 text-[#38BDF8]" />
+                        AI Pre-Appointment Brief &amp; Talking Points
                       </h3>
                       <p className="text-[11px] text-slate-400">
                         Generates a structured call/job game plan from your booking details and chat history.
@@ -1860,7 +1872,7 @@ export function AppointmentBookingHub({
                       type="button"
                       disabled={generatingBrief}
                       onClick={() => void handleGeneratePrepBrief(activePrepApt)}
-                      className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-sky-500/80 to-violet-600/90 hover:brightness-110 disabled:opacity-50 border border-white/20 text-xs font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer transition"
+                      className="px-3.5 py-2 rounded-xl os-btn-primary disabled:opacity-50 text-xs inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
                       {generatingBrief ? 'Generating...' : 'Generate Prep Brief'}
@@ -1868,7 +1880,7 @@ export function AppointmentBookingHub({
                   </div>
 
                   {activePrepApt.prepBrief && (
-                    <pre className="whitespace-pre-wrap font-sans text-xs text-slate-200 bg-[#07080D]/80 border border-white/10 rounded-xl p-4 leading-relaxed">
+                    <pre className="whitespace-pre-wrap font-sans text-xs text-slate-200 bg-[#090B10] border border-white/[0.07] rounded-xl p-4 leading-relaxed">
                       {activePrepApt.prepBrief}
                     </pre>
                   )}

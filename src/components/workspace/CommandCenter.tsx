@@ -993,9 +993,9 @@ export function CommandCenter({
           <button
             type="button"
             onClick={refreshBriefing}
-            className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-sky-500/12 to-violet-500/12 hover:from-sky-500/20 hover:to-violet-500/20 border border-sky-400/25 text-[11px] font-medium text-sky-100 transition-colors cursor-pointer"
+            className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-sky-500/10 hover:bg-sky-500/18 border border-sky-400/25 text-[11px] font-medium text-sky-200 transition-colors cursor-pointer"
           >
-            <Activity className="w-3 h-3 text-sky-300" />
+            <Activity className="w-3 h-3 text-[#38BDF8]" />
             {activeAgentsCount > 0
               ? `AI Agents: ${activeAgentsCount}`
               : 'AI Co-Pilot'}
@@ -1018,10 +1018,10 @@ export function CommandCenter({
             aria-label="Open live notifications"
             className="relative inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg pd-btn-secondary text-xs font-medium cursor-pointer"
           >
-            <Bell className="w-3.5 h-3.5 text-sky-300" />
+            <Bell className="w-3.5 h-3.5 text-[#38BDF8]" />
             <span className="hidden sm:inline">Alerts</span>
             {unreadNotifCount > 0 && (
-              <span className="font-mono-num tabular-nums text-[10px] font-semibold px-1.5 rounded-full bg-blue-600 text-white">
+              <span className="font-mono-num tabular-nums text-[10px] font-semibold px-1.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30">
                 {unreadNotifCount}
               </span>
             )}
@@ -1058,76 +1058,94 @@ export function CommandCenter({
         </div>
       </header>
 
-      {/* DISMISSIBLE QUICK START STRIP */}
+      {/* SLIM DISMISSIBLE DARK-GLASS QUICKSTART PROGRESS STRIP */}
       <AnimatePresence>
         {!quickStartDismissed && (
           <motion.div
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, height: 0, marginBottom: 0 }}
-            className="rounded-2xl bg-gradient-to-r from-sky-950/45 via-[#11131D]/90 to-emerald-950/25 border border-white/[0.09] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
+            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+            className="relative overflow-hidden rounded-xl bg-[#0E1117] border border-white/[0.07] px-3.5 py-2.5"
           >
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-8 h-8 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center shrink-0">
-                <Rocket className="w-4 h-4 text-sky-300" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs font-semibold text-slate-100 truncate">
-                  {isHQ
-                    ? 'Founder HQ Quick Start — Provision Your First Client'
-                    : `Quick Start for ${tenant.name}`}
-                </p>
-                <p className="text-[11px] text-slate-400 truncate">
-                  {isHQ
-                    ? 'Create a client sub-account, configure Google Workspace OAuth, or start outreach.'
-                    : 'Log a new job request, connect Google Calendar & Gmail in Settings, or share your booking link.'}
-                </p>
-              </div>
+            {/* Thin #38BDF8 top progress hairline */}
+            <div className="absolute inset-x-0 top-0 h-[2px] bg-white/[0.05]">
+              <div
+                className="h-full bg-gradient-to-r from-[#38BDF8] to-[#2563EB] transition-all duration-300"
+                style={{
+                  width: `${Math.min(
+                    100,
+                    25 +
+                      (clientTenants.length > 0 ? 25 : 0) +
+                      (conversations.length > 0 ? 25 : 0) +
+                      (appointments.length > 0 ? 25 : 0)
+                  )}%`,
+                }}
+              />
             </div>
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              {isHQ ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={onOpenNewSubAccountDrawer}
-                    className="px-2.5 py-1 rounded-lg os-btn-primary text-[11px] font-medium transition-all cursor-pointer"
-                  >
-                    + Create Sub-Account
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('settings')}
-                    className="px-2.5 py-1 rounded-lg pd-btn-secondary text-[11px] font-medium text-slate-200 transition-colors cursor-pointer"
-                  >
-                    Agency Settings
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={onNewRequest}
-                    className="px-2.5 py-1 rounded-lg os-btn-primary text-[11px] font-medium transition-all cursor-pointer"
-                  >
-                    + New Job Request
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('calendar')}
-                    className="px-2.5 py-1 rounded-lg pd-btn-secondary text-[11px] font-medium text-slate-200 transition-colors cursor-pointer"
-                  >
-                    Open Calendar
-                  </button>
-                </>
-              )}
-              <button
-                type="button"
-                onClick={() => setQuickStartDismissed(true)}
-                aria-label="Dismiss quick start"
-                className="p-1 text-slate-500 hover:text-slate-300 transition-colors cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-6 h-6 rounded-lg bg-sky-500/12 border border-sky-400/25 flex items-center justify-center shrink-0">
+                  <Rocket className="w-3.5 h-3.5 text-[#38BDF8]" />
+                </span>
+                <p className="text-xs text-slate-200 truncate">
+                  <strong className="font-semibold text-white">
+                    {isHQ ? 'HQ Quickstart' : `${tenant.name} Setup`}
+                  </strong>{' '}
+                  <span className="text-slate-400">
+                    —{' '}
+                    {isHQ
+                      ? 'Provision a client sub-account, connect Google Workspace, or log outreach.'
+                      : 'Log a job request, sync Google Calendar, or share your booking link.'}
+                  </span>
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                {isHQ ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={onOpenNewSubAccountDrawer}
+                      className="px-2.5 py-1 rounded-lg os-btn-primary text-[11px] cursor-pointer"
+                    >
+                      + Sub-Account
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('settings')}
+                      className="px-2.5 py-1 rounded-lg pd-btn-secondary text-[11px] font-medium cursor-pointer"
+                    >
+                      Settings
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={onNewRequest}
+                      className="px-2.5 py-1 rounded-lg os-btn-primary text-[11px] cursor-pointer"
+                    >
+                      + Job Request
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('calendar')}
+                      className="px-2.5 py-1 rounded-lg pd-btn-secondary text-[11px] font-medium cursor-pointer"
+                    >
+                      Calendar
+                    </button>
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setQuickStartDismissed(true)}
+                  aria-label="Dismiss quick start"
+                  className="p-1 text-slate-500 hover:text-slate-200 transition-colors cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
           </motion.div>
         )}
@@ -1250,11 +1268,15 @@ export function CommandCenter({
               </div>
 
               {clientTenants.length === 0 ? (
-                <div className="rounded-xl bg-[#07080D]/60 border border-dashed border-white/15 p-5 text-center space-y-2">
-                  <p className="text-xs font-medium text-slate-300">
+                <div className="relative overflow-hidden rounded-xl bg-[#090B10] border border-white/[0.06] p-6 text-center space-y-2">
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 -top-10 h-24 bg-[radial-gradient(ellipse_at_center,rgba(245,158,11,0.1),transparent_70%)]"
+                  />
+                  <p className="relative text-xs font-semibold text-slate-200 tracking-[-0.02em]">
                     No client sub-accounts to monitor yet
                   </p>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="relative text-[11px] text-slate-500 max-w-md mx-auto">
                     Once you provision client accounts, Churn Radar flags accounts with &lt;1 booking or 14+ days of inactivity so you can step in early.
                   </p>
                 </div>

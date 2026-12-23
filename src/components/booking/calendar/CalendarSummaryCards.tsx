@@ -232,7 +232,7 @@ export function CalendarSummaryCards({
       <div className="os-panel p-4 flex items-center justify-between gap-3 hover:border-sky-400/35 transition-colors">
         <div className="min-w-0 space-y-1">
           <div className="flex items-center gap-1.5 text-[10px] font-mono-num uppercase tracking-wider text-slate-400">
-            <Sparkles className="w-3.5 h-3.5 text-violet-300 shrink-0" />
+            <Sparkles className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />
             <span>{isHQ ? 'Meeting Prep' : 'Job Prep'}</span>
           </div>
           <p className="font-display text-sm sm:text-[15px] font-bold text-slate-50 truncate">

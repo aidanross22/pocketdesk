@@ -2,6 +2,13 @@
 
 import React, { useEffect, useMemo, useRef } from 'react';
 import { motion, useSpring, useTransform } from 'motion/react';
+import {
+  Activity,
+  CalendarCheck2,
+  DollarSign,
+  MessageSquare,
+  Users,
+} from 'lucide-react';
 import { buildSparklineGeometry } from './dashboardUtils';
 
 export interface DashboardKpiItem {
@@ -27,45 +34,56 @@ const ACCENT_MAP: Record<
     stroke: string;
     gradStart: string;
     barClass: string;
-    deltaClass: string;
-    borderHover: string;
-    glowClass: string;
+    pillClass: string;
+    iconClass: string;
   }
 > = {
   emerald: {
     stroke: '#10B981',
-    gradStart: 'rgba(16, 185, 129, 0.36)',
-    barClass: 'from-emerald-500 to-teal-300',
-    deltaClass: 'text-emerald-400',
-    borderHover: 'hover:border-emerald-500/40',
-    glowClass: 'bg-emerald-500/12',
+    gradStart: 'rgba(16, 185, 129, 0.28)',
+    barClass: 'from-emerald-500 to-emerald-400',
+    pillClass: 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400',
+    iconClass: 'text-emerald-400',
   },
   violet: {
-    // Primary OS brand slot aligned with Sky Blue -> Royal Blue (subtle violet sheen reserved for AI)
     stroke: '#38BDF8',
-    gradStart: 'rgba(37, 99, 235, 0.38)',
-    barClass: 'from-blue-600 to-sky-400',
-    deltaClass: 'text-sky-300',
-    borderHover: 'hover:border-sky-400/40',
-    glowClass: 'bg-blue-500/12',
+    gradStart: 'rgba(56, 189, 248, 0.26)',
+    barClass: 'from-sky-400 to-blue-600',
+    pillClass: 'bg-[#161B22] border-white/[0.08] text-slate-300',
+    iconClass: 'text-[#38BDF8]',
   },
   cyan: {
     stroke: '#38BDF8',
-    gradStart: 'rgba(56, 189, 248, 0.34)',
-    barClass: 'from-sky-400 to-emerald-400',
-    deltaClass: 'text-sky-300',
-    borderHover: 'hover:border-sky-400/40',
-    glowClass: 'bg-sky-500/12',
+    gradStart: 'rgba(56, 189, 248, 0.24)',
+    barClass: 'from-sky-400 to-blue-500',
+    pillClass: 'bg-[#161B22] border-white/[0.08] text-slate-300',
+    iconClass: 'text-[#38BDF8]',
   },
   amber: {
     stroke: '#F59E0B',
-    gradStart: 'rgba(245, 158, 11, 0.32)',
-    barClass: 'from-amber-500 to-emerald-400',
-    deltaClass: 'text-amber-300',
-    borderHover: 'hover:border-amber-400/40',
-    glowClass: 'bg-amber-500/10',
+    gradStart: 'rgba(245, 158, 11, 0.24)',
+    barClass: 'from-amber-400 to-amber-500',
+    pillClass: 'bg-amber-500/10 border-amber-500/20 text-amber-300',
+    iconClass: 'text-amber-400',
   },
 };
+
+function getKpiIcon(label: string) {
+  const lower = label.toLowerCase();
+  if (lower.includes('revenue') || lower.includes('mrr') || lower.includes('value')) {
+    return DollarSign;
+  }
+  if (lower.includes('client') || lower.includes('account')) {
+    return Users;
+  }
+  if (lower.includes('book') || lower.includes('appointment') || lower.includes('job')) {
+    return CalendarCheck2;
+  }
+  if (lower.includes('reply') || lower.includes('call') || lower.includes('outreach')) {
+    return MessageSquare;
+  }
+  return Activity;
+}
 
 function parseKpiValue(raw: string): {
   numeric: number | null;
@@ -95,8 +113,8 @@ function parseKpiValue(raw: string): {
 function SpringKpiValue({ value }: { value: string }) {
   const parsed = useMemo(() => parseKpiValue(value), [value]);
   const spring = useSpring(parsed.numeric ?? 0, {
-    stiffness: 115,
-    damping: 22,
+    stiffness: 140,
+    damping: 24,
     mass: 0.7,
   });
 
@@ -137,17 +155,19 @@ export function DashboardKpiRow({ items, compact = false }: DashboardKpiRowProps
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
       {items.map((item, index) => {
         const theme = ACCENT_MAP[item.accent];
-        const geo = buildSparklineGeometry(item.sparkline, 86, 32);
+        const Icon = getKpiIcon(item.label);
+        const geo = buildSparklineGeometry(item.sparkline, 72, 26);
         const gradId = `kpi-spark-${item.id}`;
         const clampedProgress = Math.max(0, Math.min(100, Math.round(item.progressPct)));
+        const isMoneyValue = item.value.includes('$');
 
         return (
           <motion.button
             key={item.id}
             type="button"
-            initial={{ opacity: 0, y: 8 }}
+            initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.18, delay: index * 0.04, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.16, delay: index * 0.03, ease: [0.22, 1, 0.36, 1] }}
             onClick={item.onClick}
             onMouseMove={(e) => {
               if (!canHoverRef.current) return;
@@ -160,57 +180,54 @@ export function DashboardKpiRow({ items, compact = false }: DashboardKpiRowProps
               if (!canHoverRef.current) return;
               e.currentTarget.style.setProperty('--specular-active', '0');
             }}
-            className={`mkt-specular-card group relative text-left os-panel pd-card-hover ${theme.borderHover} ${
+            className={`mkt-specular-card group relative text-left os-panel pd-card-hover ${
               compact ? 'p-3.5' : 'p-4'
             } cursor-pointer`}
           >
-            {/* Inner clipped glow + cursor-tracking specular surface */}
             <div className="pointer-events-none absolute inset-0 rounded-[inherit] overflow-hidden">
               <div className="mkt-specular-surface absolute inset-0" />
-              <div
-                className={`absolute -top-10 -right-10 w-24 h-24 rounded-full blur-2xl opacity-55 group-hover:opacity-90 transition-opacity ${theme.glowClass}`}
-              />
             </div>
 
-            <div className="relative z-10">
-              <p className="pd-eyebrow">{item.label}</p>
+            <div className="relative z-10 flex flex-col justify-between h-full min-w-0">
+              {/* Top Row: Eyebrow + Subtle Micro-Icon */}
+              <div className="flex items-start justify-between gap-2 min-w-0">
+                <p className="pd-eyebrow !text-[10px] !tracking-[0.07em] leading-snug min-w-0">
+                  {item.label}
+                </p>
+                <span className="w-6 h-6 rounded-lg bg-[#161B22] border border-white/[0.06] flex items-center justify-center shrink-0">
+                  <Icon className={`w-3.5 h-3.5 ${theme.iconClass}`} />
+                </span>
+              </div>
 
-              <div className="mt-1.5 flex items-end justify-between gap-2">
-                <p className="font-mono-num tabular-nums text-2xl font-bold text-slate-50 tracking-tight truncate">
+              {/* Oversized JetBrains Mono Value + Subtle Sparkline */}
+              <div className="mt-2.5 flex items-end justify-between gap-2 min-w-0">
+                <p
+                  className={`font-mono-num tabular-nums text-[24px] xl:text-[26px] leading-none font-bold tracking-tight truncate min-w-0 ${
+                    isMoneyValue ? 'text-emerald-400' : 'text-slate-50'
+                  }`}
+                >
                   <SpringKpiValue value={item.value} />
                 </p>
 
-                {/* Mini Glowing Sparkline */}
                 <svg
-                  width="76"
-                  height="28"
-                  viewBox="0 0 86 32"
-                  className="shrink-0 overflow-visible"
+                  width="64"
+                  height="24"
+                  viewBox="0 0 72 26"
+                  className="shrink-0 overflow-visible opacity-85"
                   aria-hidden="true"
                 >
                   <defs>
                     <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor={theme.gradStart} />
-                      <stop offset="100%" stopColor="rgba(17, 19, 29, 0)" />
+                      <stop offset="100%" stopColor="rgba(14, 17, 23, 0)" />
                     </linearGradient>
                   </defs>
                   <path d={geo.areaPath} fill={`url(#${gradId})`} />
-                  {geo.hasData && (
-                    <path
-                      d={geo.linePath}
-                      fill="none"
-                      stroke={theme.stroke}
-                      strokeOpacity="0.25"
-                      strokeWidth="5.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  )}
                   <path
                     d={geo.linePath}
                     fill="none"
-                    stroke={geo.hasData ? theme.stroke : 'rgba(148,163,184,0.3)'}
-                    strokeWidth="2"
+                    stroke={geo.hasData ? theme.stroke : 'rgba(148,163,184,0.25)'}
+                    strokeWidth="1.75"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   />
@@ -218,30 +235,38 @@ export function DashboardKpiRow({ items, compact = false }: DashboardKpiRowProps
                     <circle
                       cx={geo.endPoint.x}
                       cy={geo.endPoint.y}
-                      r="3"
+                      r="2.5"
                       fill={theme.stroke}
-                      stroke="#11131D"
+                      stroke="#0E1117"
                       strokeWidth="1.2"
                     />
                   )}
                 </svg>
               </div>
 
-              <p className={`text-[11px] font-medium mt-1 tabular-nums leading-snug ${theme.deltaClass}`}>
-                {item.deltaText}
-              </p>
+              {/* Clean Emerald / Zinc Delta Pill */}
+              <div className="mt-2.5 min-w-0">
+                <span
+                  title={item.deltaText}
+                  className={`inline-block max-w-full truncate align-middle px-2 py-0.5 rounded-full border text-[10px] font-mono-num font-medium ${theme.pillClass}`}
+                >
+                  {item.deltaText}
+                </span>
+              </div>
 
-              {/* Progress bar */}
-              <div className="mt-2.5 h-1.5 w-full rounded-full bg-white/[0.06] overflow-hidden">
+              {/* Minimal Progress Hairline */}
+              <div className="mt-2.5 h-1 w-full rounded-full bg-white/[0.05] overflow-hidden">
                 <motion.div
                   initial={{ width: 0 }}
                   animate={{ width: `${clampedProgress}%` }}
-                  transition={{ duration: 0.45, delay: index * 0.05, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{ duration: 0.4, delay: index * 0.04, ease: [0.22, 1, 0.36, 1] }}
                   className={`h-full rounded-full bg-gradient-to-r ${theme.barClass}`}
                 />
               </div>
 
-              <p className="mt-2 text-[11px] text-slate-400 leading-snug">{item.caption}</p>
+              <p className="mt-2 text-[11px] text-slate-500 leading-snug line-clamp-2">
+                {item.caption}
+              </p>
             </div>
           </motion.button>
         );
