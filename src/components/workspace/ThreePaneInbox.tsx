@@ -197,6 +197,7 @@ export function ThreePaneInbox({
   const [inspectorOpen, setInspectorOpen] = useState(true);
   const [composerChannel, setComposerChannel] = useState<MessageChannel>('SMS');
   const [emailSubject, setEmailSubject] = useState('');
+  const [selectedFromEmail, setSelectedFromEmail] = useState('');
   const [sendingEmail, setSendingEmail] = useState(false);
   const [syncingVoice, setSyncingVoice] = useState(false);
   const [syncingEmail, setSyncingEmail] = useState(false);
@@ -358,6 +359,98 @@ export function ThreePaneInbox({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [db, tenant.id]
   );
+
+  const emailSenderOptions = useMemo(() => {
+    const routes = dataService
+      .getInboundEmailRoutes(tenant.id)
+      .filter((r) => r.enabled);
+    const seen = new Set<string>();
+    const list: { email: string; label: string; fromName: string }[] = [];
+
+    for (const r of routes) {
+      const addr = r.address.trim().toLowerCase();
+      if (!addr || seen.has(addr)) continue;
+      seen.add(addr);
+      const baseName = integration.gmail.fromName || tenant.name;
+      const fromName =
+        r.department === 'general' ? baseName : `${baseName} ${r.label}`;
+      list.push({
+        email: addr,
+        label: `${r.label} (${addr})`,
+        fromName,
+      });
+    }
+
+    const connectedGmail = integration.gmail.connectedEmail?.trim().toLowerCase();
+    if (connectedGmail && !seen.has(connectedGmail)) {
+      seen.add(connectedGmail);
+      list.push({
+        email: connectedGmail,
+        label: `Primary Gmail (${connectedGmail})`,
+        fromName: integration.gmail.fromName || tenant.name,
+      });
+    }
+
+    const fallbackTenantEmail = tenant.email?.trim().toLowerCase();
+    if (fallbackTenantEmail && !seen.has(fallbackTenantEmail)) {
+      seen.add(fallbackTenantEmail);
+      list.push({
+        email: fallbackTenantEmail,
+        label: `${tenant.name} (${fallbackTenantEmail})`,
+        fromName: integration.gmail.fromName || tenant.name,
+      });
+    }
+
+    return list;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [db.inboundEmailRoutes, tenant.id, tenant.name, tenant.email, integration.gmail.connectedEmail, integration.gmail.fromName]);
+
+  const smartDefaultFromEmail = useMemo(() => {
+    if (emailSenderOptions.length === 0) return '';
+    // 1. Match latest inbound message's routed emailTo (e.g. support@getpocketdesk.ca or sales@getpocketdesk.ca)
+    for (let i = messages.length - 1; i >= 0; i--) {
+      const toAddr = messages[i].emailTo?.trim().toLowerCase();
+      if (toAddr) {
+        const match = emailSenderOptions.find((o) => o.email === toAddr);
+        if (match) return match.email;
+      }
+    }
+    // 2. Match conversation's requestedService label (e.g. Support / Sales)
+    const serviceLower = (activeConv?.requestedService || '').toLowerCase();
+    if (serviceLower) {
+      const match = emailSenderOptions.find(
+        (o) =>
+          o.label.toLowerCase().startsWith(serviceLower) ||
+          o.email.startsWith(`${serviceLower}@`)
+      );
+      if (match) return match.email;
+    }
+    return emailSenderOptions[0].email;
+  }, [emailSenderOptions, messages, activeConv?.requestedService]);
+
+  const effectiveFromOption = useMemo(() => {
+    const chosen = selectedFromEmail
+      ? emailSenderOptions.find((o) => o.email === selectedFromEmail)
+      : undefined;
+    if (chosen) return chosen;
+    const smart = emailSenderOptions.find((o) => o.email === smartDefaultFromEmail);
+    return (
+      smart ||
+      emailSenderOptions[0] || {
+        email: integration.gmail.connectedEmail || tenant.email || '',
+        label: integration.gmail.connectedEmail || tenant.email || 'Default',
+        fromName: integration.gmail.fromName || tenant.name,
+      }
+    );
+  }, [
+    selectedFromEmail,
+    emailSenderOptions,
+    smartDefaultFromEmail,
+    integration.gmail.connectedEmail,
+    integration.gmail.fromName,
+    tenant.email,
+    tenant.name,
+  ]);
 
   const quoteToCashEnabled = dataService.isFeatureEnabled(
     tenant.id,
@@ -959,53 +1052,107 @@ export function ThreePaneInbox({
         emailSubject.trim() ||
         `${activeConv.requestedService} — ${tenant.name}`;
       const fromEmail =
-        integration.gmail.connectedEmail || tenant.email || '';
+        effectiveFromOption.email ||
+        integration.gmail.connectedEmail ||
+        tenant.email ||
+        '';
+      const fromName =
+        effectiveFromOption.fromName || integration.gmail.fromName || tenant.name;
       const signature = integration.gmail.signature || '';
       const fullBody = signature
         ? `${interpolated}\n\n${signature}`
         : interpolated;
 
       try {
-        const res = await fetch('/api/integrations/gmail/send', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            tenantId: tenant.id,
-            to: activeConv.contactEmail,
-            fromEmail,
-            fromName: integration.gmail.fromName || tenant.name,
-            subject,
-            bodyText: fullBody,
-          }),
-        });
-        const json = (await res.json().catch(() => ({}))) as {
-          ok?: boolean;
-          error?: string;
-          fromEmail?: string;
-          deliveryStatus?: string;
+        const doSend = async () => {
+          const r = await fetch('/api/integrations/gmail/send', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              tenantId: tenant.id,
+              to: activeConv.contactEmail,
+              fromEmail,
+              fromName,
+              replyTo: fromEmail || undefined,
+              subject,
+              bodyText: fullBody,
+            }),
+          });
+          const j = (await r.json().catch(() => ({}))) as {
+            ok?: boolean;
+            error?: string;
+            fromEmail?: string;
+            deliveryStatus?: string;
+          };
+          return { r, j };
         };
+
+        let { r: res, j: json } = await doSend();
+
+        if (res.status === 401) {
+          const auth = await connectGoogleWorkspaceWithPopup('gmail');
+          if (!auth.ok) {
+            pushToast({
+              tone: 'warning',
+              title: 'Gmail OAuth Required',
+              description: auth.message,
+            });
+            return;
+          }
+          const sessionRes = await fetch('/api/integrations/google/session', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              tenantId: tenant.id,
+              accessToken: auth.accessToken,
+              email: auth.email,
+            }),
+          });
+          const sessionJson = (await sessionRes.json().catch(() => null)) as {
+            ok?: boolean;
+            email?: string;
+            error?: string;
+          } | null;
+          if (!sessionRes.ok || !sessionJson?.ok) {
+            pushToast({
+              tone: 'warning',
+              title: 'Unable to Verify Google Session',
+              description:
+                sessionJson?.error || 'Please try authorizing your Google account again.',
+            });
+            return;
+          }
+          dataService.connectGoogleWorkspace(tenant.id, {
+            email: sessionJson.email || auth.email,
+            mode: 'oauth',
+            scope: 'gmail',
+          });
+          ({ r: res, j: json } = await doSend());
+        }
+
         if (!res.ok || !json.ok) {
           pushToast({
             tone: 'warning',
-            title: 'Gmail Not Connected',
+            title: 'Email Could Not Be Sent',
             description:
               json.error ||
               'Connect Gmail via Google OAuth in Settings to send emails.',
           });
           return;
         }
+        const finalFrom = json.fromEmail || fromEmail;
         dataService.sendEmailMessage(tenant.id, activeConv.id, {
           subject,
           body: fullBody,
-          fromEmail: json.fromEmail || fromEmail,
-          deliveryStatus: json.deliveryStatus || 'Sent via Gmail',
+          fromEmail: finalFrom,
+          deliveryStatus: json.deliveryStatus || `Sent from ${finalFrom}`,
         });
         setComposerText('');
         setEmailSubject('');
         setShowSnippetPicker(false);
         setQuotedMessage(null);
         pushToast({
-          title: 'Email Sent via Gmail',
+          title: `Email Sent from ${finalFrom}`,
           description: `To ${activeConv.contactName} · "${subject}"`,
         });
       } finally {
@@ -2930,13 +3077,38 @@ export function ThreePaneInbox({
                   className="space-y-2.5"
                 >
                   {composerChannel === 'Email' && (
-                    <input
-                      type="text"
-                      value={emailSubject}
-                      onChange={(e) => setEmailSubject(e.target.value)}
-                      placeholder={`Email Subject (e.g. ${activeConv.requestedService} — ${tenant.name})`}
-                      className="os-input !py-2 !text-xs w-full border-sky-400/30 focus:border-sky-400"
-                    />
+                    <div className="space-y-2">
+                      {emailSenderOptions.length > 0 && (
+                        <div className="flex items-center gap-2 rounded-xl bg-[#090B10] border border-white/[0.08] px-3 py-1.5 text-xs">
+                          <span className="text-[11px] font-medium text-zinc-400 shrink-0">
+                            From:
+                          </span>
+                          <select
+                            aria-label="Send email from address"
+                            value={effectiveFromOption.email}
+                            onChange={(e) => setSelectedFromEmail(e.target.value)}
+                            className="flex-1 bg-transparent text-xs text-sky-200 font-mono-num focus:outline-none cursor-pointer"
+                          >
+                            {emailSenderOptions.map((opt) => (
+                              <option
+                                key={opt.email}
+                                value={opt.email}
+                                className="bg-[#090B10] text-slate-100"
+                              >
+                                {opt.label}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
+                      <input
+                        type="text"
+                        value={emailSubject}
+                        onChange={(e) => setEmailSubject(e.target.value)}
+                        placeholder={`Email Subject (e.g. ${activeConv.requestedService} — ${tenant.name})`}
+                        className="os-input !py-2 !text-xs w-full border-sky-400/30 focus:border-sky-400"
+                      />
+                    </div>
                   )}
 
                   <textarea

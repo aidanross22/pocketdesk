@@ -6,6 +6,7 @@ interface GmailSendBody {
   to: string;
   fromEmail: string;
   fromName: string;
+  replyTo?: string;
   subject: string;
   bodyText: string;
 }
@@ -14,6 +15,7 @@ function buildRawMimeEmail(input: {
   to: string;
   fromEmail: string;
   fromName: string;
+  replyTo?: string;
   subject: string;
   bodyText: string;
 }): string {
@@ -23,6 +25,7 @@ function buildRawMimeEmail(input: {
   const lines = [
     `From: ${safeFrom}`,
     `To: ${input.to}`,
+    ...(input.replyTo ? [`Reply-To: ${input.replyTo.replace(/[\r\n]/g, '')}`] : []),
     `Subject: ${input.subject.replace(/[\r\n]/g, ' ')}`,
     'MIME-Version: 1.0',
     'Content-Type: text/plain; charset="UTF-8"',
@@ -44,6 +47,47 @@ export async function POST(request: NextRequest) {
     }
 
     const tenantId = body.tenantId || 'hq';
+    const requestedFrom = body.fromEmail?.trim().toLowerCase() || '';
+    const fromName = body.fromName?.trim() || 'Pocket Desk';
+
+    // Optional native custom-domain sending via Resend when RESEND_API_KEY is configured
+    const resendApiKey = process.env.RESEND_API_KEY?.trim();
+    if (
+      resendApiKey &&
+      requestedFrom &&
+      requestedFrom.includes('@') &&
+      !requestedFrom.endsWith('@gmail.com') &&
+      !requestedFrom.endsWith('@googlemail.com')
+    ) {
+      const resendRes = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${resendApiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: `${fromName.replace(/[\r\n"]/g, '')} <${requestedFrom}>`,
+          to: [body.to],
+          reply_to: body.replyTo?.trim() || requestedFrom,
+          subject: body.subject,
+          text: body.bodyText,
+        }),
+      });
+      if (resendRes.ok) {
+        const sent = (await resendRes.json().catch(() => ({}))) as {
+          id?: string;
+        };
+        return NextResponse.json({
+          ok: true,
+          mode: 'resend',
+          messageId: sent.id || `resend-${Date.now().toString(36)}`,
+          fromEmail: requestedFrom,
+          deliveryStatus: `Sent from ${requestedFrom}`,
+        });
+      }
+      // Fall through to Gmail OAuth if Resend rejects the domain/key
+    }
+
     const token = await getValidAccessToken(request, tenantId);
     if (!token) {
       return NextResponse.json(
@@ -55,11 +99,18 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const senderEmail = token.email || body.fromEmail;
+    const senderEmail = requestedFrom || token.email;
+    const replyTo =
+      body.replyTo?.trim() ||
+      (requestedFrom && requestedFrom !== token.email?.toLowerCase()
+        ? requestedFrom
+        : undefined);
+
     const raw = buildRawMimeEmail({
       to: body.to,
       fromEmail: senderEmail,
-      fromName: body.fromName || 'Pocket Desk',
+      fromName,
+      replyTo,
       subject: body.subject,
       bodyText: body.bodyText,
     });
@@ -89,7 +140,7 @@ export async function POST(request: NextRequest) {
       mode: 'oauth',
       messageId: sent.id || `gmail-${Date.now().toString(36)}`,
       fromEmail: senderEmail,
-      deliveryStatus: 'Sent via Gmail',
+      deliveryStatus: `Sent via Gmail (${senderEmail})`,
     });
   } catch {
     return NextResponse.json(

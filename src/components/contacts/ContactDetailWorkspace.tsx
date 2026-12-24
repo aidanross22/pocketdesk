@@ -39,6 +39,7 @@ import {
 import { usePocketDesk } from '@/components/providers/PocketDeskProvider';
 import { useOptionalWorkspaceRoute } from '@/components/workspace/WorkspaceRouteContext';
 import { dataService } from '@/services/dataService';
+import { connectGoogleWorkspaceWithPopup } from '@/lib/firebase';
 import {
   ContactDocument,
   ContactRecord,
@@ -349,6 +350,7 @@ export function ContactDetailWorkspace({
   const [emailSort, setEmailSort] = useState<'newest' | 'oldest'>('newest');
   const [composeEmailOpen, setComposeEmailOpen] = useState(false);
   const [emailSubject, setEmailSubject] = useState('');
+  const [selectedFromEmail, setSelectedFromEmail] = useState('');
   const [emailBody, setEmailBody] = useState('');
   const [sendingEmail, setSendingEmail] = useState(false);
   const [expandedEmailId, setExpandedEmailId] = useState<string | null>(null);
@@ -373,6 +375,95 @@ export function ContactDetailWorkspace({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [db.workspaceIntegrations, tenant.id]
   );
+
+  const emailSenderOptions = useMemo(() => {
+    const routes = dataService
+      .getInboundEmailRoutes(tenant.id)
+      .filter((r) => r.enabled);
+    const seen = new Set<string>();
+    const list: { email: string; label: string; fromName: string }[] = [];
+
+    for (const r of routes) {
+      const addr = r.address.trim().toLowerCase();
+      if (!addr || seen.has(addr)) continue;
+      seen.add(addr);
+      const baseName = integration.gmail.fromName || tenant.name;
+      const fromName =
+        r.department === 'general' ? baseName : `${baseName} ${r.label}`;
+      list.push({
+        email: addr,
+        label: `${r.label} (${addr})`,
+        fromName,
+      });
+    }
+
+    const connectedGmail = integration.gmail.connectedEmail?.trim().toLowerCase();
+    if (connectedGmail && !seen.has(connectedGmail)) {
+      seen.add(connectedGmail);
+      list.push({
+        email: connectedGmail,
+        label: `Primary Gmail (${connectedGmail})`,
+        fromName: integration.gmail.fromName || tenant.name,
+      });
+    }
+
+    const fallbackEmail = (
+      db.agencySettings.supportEmail ||
+      tenant.email ||
+      ''
+    )
+      .trim()
+      .toLowerCase();
+    if (fallbackEmail && !seen.has(fallbackEmail)) {
+      seen.add(fallbackEmail);
+      list.push({
+        email: fallbackEmail,
+        label: `${tenant.name} (${fallbackEmail})`,
+        fromName: integration.gmail.fromName || tenant.name,
+      });
+    }
+
+    return list;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    db.inboundEmailRoutes,
+    db.agencySettings.supportEmail,
+    tenant.id,
+    tenant.name,
+    tenant.email,
+    integration.gmail.connectedEmail,
+    integration.gmail.fromName,
+  ]);
+
+  const effectiveFromOption = useMemo(() => {
+    const chosen = selectedFromEmail
+      ? emailSenderOptions.find((o) => o.email === selectedFromEmail)
+      : undefined;
+    return (
+      chosen ||
+      emailSenderOptions[0] || {
+        email:
+          integration.gmail.connectedEmail ||
+          db.agencySettings.supportEmail ||
+          tenant.email ||
+          'support@getpocketdesk.ca',
+        label:
+          integration.gmail.connectedEmail ||
+          db.agencySettings.supportEmail ||
+          tenant.email ||
+          'support@getpocketdesk.ca',
+        fromName: integration.gmail.fromName || tenant.name,
+      }
+    );
+  }, [
+    selectedFromEmail,
+    emailSenderOptions,
+    integration.gmail.connectedEmail,
+    integration.gmail.fromName,
+    db.agencySettings.supportEmail,
+    tenant.email,
+    tenant.name,
+  ]);
 
   // Unified chronological activity stream
   const unifiedActivities = useMemo(() => {
@@ -602,48 +693,117 @@ export function ContactDetailWorkspace({
     if (!convId) return;
 
     setSendingEmail(true);
-    let deliveryStatus = 'Logged in Contact Thread';
     const fromAddress =
+      effectiveFromOption.email ||
       integration.gmail.connectedEmail ||
       db.agencySettings.supportEmail ||
       tenant.email ||
       'support@getpocketdesk.ca';
+    const fromName =
+      effectiveFromOption.fromName || integration.gmail.fromName || tenant.name;
+    const signature = integration.gmail.signature || '';
+    const fullBody = signature
+      ? `${emailBody.trim()}\n\n${signature}`
+      : emailBody.trim();
 
-    if (integration.gmail.connected) {
-      try {
-        const res = await fetch('/api/integrations/gmail/send', {
+    try {
+      const doSend = async () => {
+        const r = await fetch('/api/integrations/gmail/send', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             tenantId: tenant.id,
             to: contact.email,
+            fromEmail: fromAddress,
+            fromName,
+            replyTo: fromAddress,
             subject: emailSubject.trim(),
-            body: emailBody.trim(),
-            fromName: integration.gmail.fromName || tenant.name,
-            signature: integration.gmail.signature,
+            bodyText: fullBody,
           }),
         });
-        if (res.ok) deliveryStatus = 'Sent via Gmail';
-      } catch {
-        deliveryStatus = 'Logged (Gmail fallback)';
+        const j = (await r.json().catch(() => ({}))) as {
+          ok?: boolean;
+          error?: string;
+          fromEmail?: string;
+          deliveryStatus?: string;
+        };
+        return { r, j };
+      };
+
+      let { r: res, j: json } = await doSend();
+
+      if (res.status === 401) {
+        const auth = await connectGoogleWorkspaceWithPopup('gmail');
+        if (!auth.ok) {
+          pushToast({
+            tone: 'warning',
+            title: 'Gmail OAuth Required',
+            description: auth.message,
+          });
+          return;
+        }
+        const sessionRes = await fetch('/api/integrations/google/session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            tenantId: tenant.id,
+            accessToken: auth.accessToken,
+            email: auth.email,
+          }),
+        });
+        const sessionJson = (await sessionRes.json().catch(() => null)) as {
+          ok?: boolean;
+          email?: string;
+          error?: string;
+        } | null;
+        if (!sessionRes.ok || !sessionJson?.ok) {
+          pushToast({
+            tone: 'warning',
+            title: 'Unable to Verify Google Session',
+            description:
+              sessionJson?.error || 'Please try authorizing your Google account again.',
+          });
+          return;
+        }
+        dataService.connectGoogleWorkspace(tenant.id, {
+          email: sessionJson.email || auth.email,
+          mode: 'oauth',
+          scope: 'gmail',
+        });
+        ({ r: res, j: json } = await doSend());
       }
+
+      if (!res.ok || !json.ok) {
+        pushToast({
+          tone: 'warning',
+          title: 'Email Could Not Be Sent',
+          description:
+            json.error ||
+            'Connect Gmail via Google OAuth in Settings to send emails.',
+        });
+        return;
+      }
+
+      const finalFrom = json.fromEmail || fromAddress;
+      const deliveryStatus = json.deliveryStatus || `Sent from ${finalFrom}`;
+
+      dataService.sendEmailMessage(tenant.id, convId, {
+        subject: emailSubject.trim(),
+        body: fullBody,
+        fromEmail: finalFrom,
+        deliveryStatus,
+      });
+
+      setEmailSubject('');
+      setEmailBody('');
+      setComposeEmailOpen(false);
+      pushToast({
+        title: `Email Sent from ${finalFrom}`,
+        description: `To ${contact.email}`,
+      });
+    } finally {
+      setSendingEmail(false);
     }
-
-    dataService.sendEmailMessage(tenant.id, convId, {
-      subject: emailSubject.trim(),
-      body: emailBody.trim(),
-      fromEmail: fromAddress,
-      deliveryStatus,
-    });
-
-    setSendingEmail(false);
-    setEmailSubject('');
-    setEmailBody('');
-    setComposeEmailOpen(false);
-    pushToast({
-      title: `Email ${deliveryStatus}`,
-      description: `To ${contact.email}`,
-    });
   }
 
   function handleSendQuickSms(e: React.FormEvent) {
@@ -1669,6 +1829,29 @@ export function ContactDetailWorkspace({
                           : 'Logs directly to Contact Email Thread'}
                       </span>
                     </div>
+                    {emailSenderOptions.length > 0 && (
+                      <div className="flex items-center gap-2 rounded-xl bg-[#090B10] border border-white/[0.08] px-3 py-1.5 text-xs">
+                        <span className="text-[11px] font-medium text-slate-400 shrink-0">
+                          From:
+                        </span>
+                        <select
+                          aria-label="Send email from address"
+                          value={effectiveFromOption.email}
+                          onChange={(e) => setSelectedFromEmail(e.target.value)}
+                          className="flex-1 bg-transparent text-xs text-sky-200 font-mono-num focus:outline-none cursor-pointer"
+                        >
+                          {emailSenderOptions.map((opt) => (
+                            <option
+                              key={opt.email}
+                              value={opt.email}
+                              className="bg-[#090B10] text-slate-100"
+                            >
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
                     <input
                       type="text"
                       required
