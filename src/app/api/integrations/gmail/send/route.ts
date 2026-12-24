@@ -50,15 +50,19 @@ export async function POST(request: NextRequest) {
     const requestedFrom = body.fromEmail?.trim().toLowerCase() || '';
     const fromName = body.fromName?.trim() || 'Pocket Desk';
 
-    // Optional native custom-domain sending via Resend when RESEND_API_KEY is configured
+    // Native custom-domain sending via Resend when RESEND_API_KEY is configured
     const resendApiKey = process.env.RESEND_API_KEY?.trim();
-    if (
-      resendApiKey &&
-      requestedFrom &&
+    const isCustomDomain =
+      Boolean(requestedFrom) &&
       requestedFrom.includes('@') &&
       !requestedFrom.endsWith('@gmail.com') &&
-      !requestedFrom.endsWith('@googlemail.com')
-    ) {
+      !requestedFrom.endsWith('@googlemail.com');
+    const isPocketDeskDomain =
+      requestedFrom.endsWith('@getpocketdesk.ca') ||
+      requestedFrom.endsWith('.getpocketdesk.ca');
+
+    let resendError: string | null = null;
+    if (resendApiKey && isCustomDomain) {
       const resendRes = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: {
@@ -67,9 +71,9 @@ export async function POST(request: NextRequest) {
         },
         body: JSON.stringify({
           from: `${fromName.replace(/[\r\n"]/g, '')} <${requestedFrom}>`,
-          to: [body.to],
+          to: [body.to.trim()],
           reply_to: body.replyTo?.trim() || requestedFrom,
-          subject: body.subject,
+          subject: body.subject.replace(/[\r\n]/g, ' '),
           text: body.bodyText,
         }),
       });
@@ -85,11 +89,29 @@ export async function POST(request: NextRequest) {
           deliveryStatus: `Sent from ${requestedFrom}`,
         });
       }
-      // Fall through to Gmail OAuth if Resend rejects the domain/key
+      const errJson = (await resendRes.json().catch(() => ({}))) as {
+        message?: string;
+        error?: string;
+      };
+      resendError =
+        errJson.message ||
+        errJson.error ||
+        `Resend refused to send from ${requestedFrom} (HTTP ${resendRes.status}).`;
+
+      // Never silently fall back to personal Gmail for @getpocketdesk.ca addresses
+      if (isPocketDeskDomain) {
+        return NextResponse.json(
+          { error: resendError },
+          { status: resendRes.status >= 400 && resendRes.status < 500 ? resendRes.status : 502 }
+        );
+      }
     }
 
     const token = await getValidAccessToken(request, tenantId);
     if (!token) {
+      if (resendError) {
+        return NextResponse.json({ error: resendError }, { status: 502 });
+      }
       return NextResponse.json(
         {
           error:
@@ -100,6 +122,7 @@ export async function POST(request: NextRequest) {
     }
 
     const senderEmail = requestedFrom || token.email;
+    const actualGmailFrom = token.email || senderEmail;
     const replyTo =
       body.replyTo?.trim() ||
       (requestedFrom && requestedFrom !== token.email?.toLowerCase()
@@ -107,7 +130,7 @@ export async function POST(request: NextRequest) {
         : undefined);
 
     const raw = buildRawMimeEmail({
-      to: body.to,
+      to: body.to.replace(/[\r\n]/g, '').trim(),
       fromEmail: senderEmail,
       fromName,
       replyTo,
@@ -139,12 +162,12 @@ export async function POST(request: NextRequest) {
       ok: true,
       mode: 'oauth',
       messageId: sent.id || `gmail-${Date.now().toString(36)}`,
-      fromEmail: senderEmail,
-      deliveryStatus: `Sent via Gmail (${senderEmail})`,
+      fromEmail: actualGmailFrom,
+      deliveryStatus: `Sent via Gmail (${actualGmailFrom})`,
     });
   } catch {
     return NextResponse.json(
-      { error: 'Failed to send email via Gmail' },
+      { error: 'Failed to send email' },
       { status: 500 }
     );
   }
