@@ -538,6 +538,7 @@ export type WorkspaceView =
   | 'command_center'
   | 'inbox'
   | 'contacts'
+  | 'pipelines'
   | 'calendar'
   | 'booking_hub'
   | 'landing_page'
@@ -1290,6 +1291,63 @@ export interface SaaSRebillingCharge {
   createdAt: string;
 }
 
+export type PipelineStageColor =
+  | 'sky'
+  | 'blue'
+  | 'emerald'
+  | 'amber'
+  | 'rose'
+  | 'slate';
+
+export type DealStatus = 'open' | 'won' | 'lost';
+
+export interface PipelineStage {
+  id: string;
+  name: string;
+  probability: number;
+  color: PipelineStageColor;
+  isWonStage?: boolean;
+  isLostStage?: boolean;
+}
+
+export interface SalesPipeline {
+  id: string;
+  tenantId: string;
+  name: string;
+  description?: string;
+  currency: string;
+  stages: PipelineStage[];
+  isDefault?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PipelineDeal {
+  id: string;
+  tenantId: string;
+  pipelineId: string;
+  stageId: string;
+  title: string;
+  companyName?: string;
+  contactId?: string;
+  contactName?: string;
+  contactPhone?: string;
+  contactEmail?: string;
+  conversationId?: string;
+  value: number;
+  status: DealStatus;
+  source?: string;
+  assignedTo?: string;
+  expectedCloseDate?: string;
+  tags?: string[];
+  notes?: string;
+  priority?: 'low' | 'normal' | 'high';
+  lostReason?: string;
+  stageEnteredAt: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface PocketDeskDatabase {
   schemaVersion?: number;
   tenants: Tenant[];
@@ -1326,6 +1384,8 @@ export interface PocketDeskDatabase {
   saasCharges: SaaSRebillingCharge[];
   inboundEmailRoutes?: InboundEmailRoute[];
   marketingSiteOverrides?: MarketingSiteOverrides;
+  salesPipelines?: SalesPipeline[];
+  pipelineDeals?: PipelineDeal[];
 }
 
 export interface PhotoQuoteResult {

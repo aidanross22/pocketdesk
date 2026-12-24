@@ -6,6 +6,7 @@ import {
   FeatureFlagConfig,
   InboundEmailRoute,
   PocketDeskDatabase,
+  SalesPipeline,
   SnapshotBlueprint,
   Tenant,
   WorkspaceIntegration,
@@ -576,6 +577,8 @@ export function createEmptyProductionDatabase(): PocketDeskDatabase {
     paymentGateways: [],
     saasCharges: [],
     inboundEmailRoutes: createDefaultInboundEmailRoutes(),
+    salesPipelines: createDefaultSalesPipelines('hq'),
+    pipelineDeals: [],
   };
 }
 
@@ -639,6 +642,47 @@ export function createDefaultInboundEmailRoutes(
       priority: 'normal',
       receivedCount: 0,
       createdAt: now,
+    },
+  ];
+}
+
+export function createDefaultSalesPipelines(tenantId = 'hq'): SalesPipeline[] {
+  const now = new Date().toISOString();
+  return [
+    {
+      id: `pipe-${tenantId}-saas`,
+      tenantId,
+      name: 'Agency SaaS Sales',
+      description: 'Core outbound & inbound deals converting local trade owners into Pocket Desk subscribers.',
+      currency: 'CAD',
+      isDefault: true,
+      stages: [
+        { id: 'stg-new', name: 'New Prospect', probability: 10, color: 'slate' },
+        { id: 'stg-outreach', name: 'Outreach Sent', probability: 25, color: 'sky' },
+        { id: 'stg-demo', name: 'Demo Booked', probability: 50, color: 'blue' },
+        { id: 'stg-proposal', name: 'Trial / Proposal', probability: 75, color: 'amber' },
+        { id: 'stg-won', name: 'Closed Won', probability: 100, color: 'emerald', isWonStage: true },
+        { id: 'stg-lost', name: 'Closed Lost', probability: 0, color: 'rose', isLostStage: true },
+      ],
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: `pipe-${tenantId}-partnerships`,
+      tenantId,
+      name: 'Partnerships & Expansion',
+      description: 'High-ticket multi-location retainers, referrals, and channel partner deals.',
+      currency: 'CAD',
+      stages: [
+        { id: 'stg-p-id', name: 'Identified', probability: 15, color: 'slate' },
+        { id: 'stg-p-disc', name: 'Discovery Call', probability: 35, color: 'sky' },
+        { id: 'stg-p-pilot', name: 'Pilot Active', probability: 65, color: 'blue' },
+        { id: 'stg-p-review', name: 'Contract Review', probability: 85, color: 'amber' },
+        { id: 'stg-p-won', name: 'Signed', probability: 100, color: 'emerald', isWonStage: true },
+        { id: 'stg-p-lost', name: 'Archived / Lost', probability: 0, color: 'rose', isLostStage: true },
+      ],
+      createdAt: now,
+      updatedAt: now,
     },
   ];
 }

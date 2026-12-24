@@ -53,8 +53,12 @@ import {
   PlanTier,
   PocketDeskDatabase,
   PortalData,
+  DealStatus,
+  PipelineDeal,
+  PipelineStage,
   ReactivationContact,
   SaaSRebillingCharge,
+  SalesPipeline,
   SnapshotBlueprint,
   SocialAccount,
   SocialPlatform,
@@ -72,6 +76,7 @@ import {
 import {
   createDefaultAgencySettings,
   createDefaultInboundEmailRoutes,
+  createDefaultSalesPipelines,
   createDefaultWeeklyHours,
   createDefaultWorkspaceIntegration,
   createEmptyProductionDatabase,
@@ -361,6 +366,11 @@ function normalizeDatabase(raw: PocketDeskDatabase): PocketDeskDatabase {
       : createDefaultInboundEmailRoutes(
           raw.agencySettings?.routingTargetEmail || 'direct.aidanross@gmail.com'
         ),
+    salesPipelines:
+      Array.isArray(raw.salesPipelines) && raw.salesPipelines.length > 0
+        ? raw.salesPipelines
+        : createDefaultSalesPipelines('hq'),
+    pipelineDeals: Array.isArray(raw.pipelineDeals) ? raw.pipelineDeals : [],
   };
 }
 
@@ -1172,6 +1182,39 @@ export const dataService = {
         c.tenantId === tenantId && idSet.has(c.id) ? { ...c, ...patch } : c
       ),
     });
+  },
+
+  deleteConversation(tenantId: string, conversationId: string): boolean {
+    const count = this.deleteConversations(tenantId, [conversationId]);
+    return count > 0;
+  },
+
+  deleteConversations(tenantId: string, conversationIds: string[]): number {
+    if (conversationIds.length === 0) return 0;
+    const idSet = new Set(conversationIds);
+    const db = loadDatabase();
+    const removed = db.conversations.filter(
+      (c) => c.tenantId === tenantId && idSet.has(c.id)
+    ).length;
+    if (removed === 0) return 0;
+    saveDatabase({
+      ...db,
+      conversations: db.conversations.filter(
+        (c) => !(c.tenantId === tenantId && idSet.has(c.id))
+      ),
+      messages: db.messages.filter(
+        (m) => !(m.tenantId === tenantId && idSet.has(m.conversationId))
+      ),
+      notifications: db.notifications.filter(
+        (n) => !(n.tenantId === tenantId && n.targetId && idSet.has(n.targetId))
+      ),
+      pipelineDeals: (db.pipelineDeals || []).map((d) =>
+        d.tenantId === tenantId && d.conversationId && idSet.has(d.conversationId)
+          ? { ...d, conversationId: undefined }
+          : d
+      ),
+    });
+    return removed;
   },
 
   toggleConversationWorkflow(
@@ -6550,5 +6593,319 @@ export const dataService = {
     }
 
     return { addedBookings, addedLeads };
+  },
+
+  // --- MULTI-PIPELINE SALES PIPELINES & DEALS (Tenant-Scoped) ---
+  getSalesPipelines(tenantId: string): SalesPipeline[] {
+    const list = (loadDatabase().salesPipelines || []).filter(
+      (p) => p.tenantId === tenantId
+    );
+    return list;
+  },
+
+  createSalesPipeline(
+    tenantId: string,
+    input: {
+      name: string;
+      description?: string;
+      currency?: string;
+      stages?: PipelineStage[];
+      isDefault?: boolean;
+    }
+  ): SalesPipeline {
+    const db = loadDatabase();
+    const now = new Date().toISOString();
+    const existing = (db.salesPipelines || []).filter(
+      (p) => p.tenantId === tenantId
+    );
+    const defaultStages: PipelineStage[] =
+      input.stages && input.stages.length > 0
+        ? input.stages
+        : [
+            { id: uid('stg'), name: 'New Prospect', probability: 15, color: 'slate' },
+            { id: uid('stg'), name: 'Qualified', probability: 40, color: 'sky' },
+            { id: uid('stg'), name: 'Proposal Sent', probability: 75, color: 'amber' },
+            { id: uid('stg'), name: 'Closed Won', probability: 100, color: 'emerald', isWonStage: true },
+            { id: uid('stg'), name: 'Closed Lost', probability: 0, color: 'rose', isLostStage: true },
+          ];
+
+    const created: SalesPipeline = {
+      id: uid('pipe'),
+      tenantId,
+      name: input.name.trim() || 'New Sales Pipeline',
+      description: input.description?.trim() || undefined,
+      currency: input.currency || 'CAD',
+      stages: defaultStages,
+      isDefault: input.isDefault ?? existing.length === 0,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    const nextPipelines = input.isDefault
+      ? (db.salesPipelines || []).map((p) =>
+          p.tenantId === tenantId ? { ...p, isDefault: false } : p
+        )
+      : [...(db.salesPipelines || [])];
+
+    saveDatabase({
+      ...db,
+      salesPipelines: [...nextPipelines, created],
+    });
+    return created;
+  },
+
+  updateSalesPipeline(
+    tenantId: string,
+    pipelineId: string,
+    patch: Partial<
+      Pick<
+        SalesPipeline,
+        'name' | 'description' | 'currency' | 'stages' | 'isDefault'
+      >
+    >
+  ): void {
+    const db = loadDatabase();
+    const now = new Date().toISOString();
+    const nextPipelines = (db.salesPipelines || []).map((p) => {
+      if (p.tenantId !== tenantId) return p;
+      if (p.id === pipelineId) {
+        return {
+          ...p,
+          ...patch,
+          updatedAt: now,
+        };
+      }
+      if (patch.isDefault) {
+        return { ...p, isDefault: false };
+      }
+      return p;
+    });
+
+    // If stages were updated, move any orphaned deals to the first available stage
+    const targetPipeline = nextPipelines.find(
+      (p) => p.tenantId === tenantId && p.id === pipelineId
+    );
+    const validStageIds = new Set(
+      (targetPipeline?.stages || []).map((s) => s.id)
+    );
+    const fallbackStageId = targetPipeline?.stages[0]?.id;
+
+    const nextDeals =
+      patch.stages && fallbackStageId
+        ? (db.pipelineDeals || []).map((d) => {
+            if (
+              d.tenantId === tenantId &&
+              d.pipelineId === pipelineId &&
+              !validStageIds.has(d.stageId)
+            ) {
+              const stage = targetPipeline?.stages[0];
+              return {
+                ...d,
+                stageId: fallbackStageId,
+                status: stage?.isWonStage
+                  ? ('won' as DealStatus)
+                  : stage?.isLostStage
+                  ? ('lost' as DealStatus)
+                  : d.status,
+                stageEnteredAt: now,
+                updatedAt: now,
+              };
+            }
+            return d;
+          })
+        : db.pipelineDeals || [];
+
+    saveDatabase({
+      ...db,
+      salesPipelines: nextPipelines,
+      pipelineDeals: nextDeals,
+    });
+  },
+
+  deleteSalesPipeline(tenantId: string, pipelineId: string): boolean {
+    const db = loadDatabase();
+    const tenantPipelines = (db.salesPipelines || []).filter(
+      (p) => p.tenantId === tenantId
+    );
+    if (!tenantPipelines.some((p) => p.id === pipelineId)) return false;
+
+    const remaining = (db.salesPipelines || []).filter(
+      (p) => !(p.tenantId === tenantId && p.id === pipelineId)
+    );
+    const hasDefault = remaining.some(
+      (p) => p.tenantId === tenantId && p.isDefault
+    );
+    let promoted = false;
+    const normalizedRemaining = remaining.map((p) => {
+      if (!hasDefault && !promoted && p.tenantId === tenantId) {
+        promoted = true;
+        return { ...p, isDefault: true };
+      }
+      return p;
+    });
+
+    saveDatabase({
+      ...db,
+      salesPipelines: normalizedRemaining,
+      pipelineDeals: (db.pipelineDeals || []).filter(
+        (d) => !(d.tenantId === tenantId && d.pipelineId === pipelineId)
+      ),
+    });
+    return true;
+  },
+
+  getPipelineDeals(tenantId: string, pipelineId?: string): PipelineDeal[] {
+    return (loadDatabase().pipelineDeals || [])
+      .filter(
+        (d) =>
+          d.tenantId === tenantId && (!pipelineId || d.pipelineId === pipelineId)
+      )
+      .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1));
+  },
+
+  createPipelineDeal(
+    tenantId: string,
+    input: {
+      pipelineId: string;
+      stageId: string;
+      title: string;
+      companyName?: string;
+      contactId?: string;
+      contactName?: string;
+      contactPhone?: string;
+      contactEmail?: string;
+      conversationId?: string;
+      value: number;
+      status?: DealStatus;
+      source?: string;
+      assignedTo?: string;
+      expectedCloseDate?: string;
+      tags?: string[];
+      notes?: string;
+      priority?: 'low' | 'normal' | 'high';
+    }
+  ): PipelineDeal {
+    const db = loadDatabase();
+    const now = new Date().toISOString();
+    const pipeline = (db.salesPipelines || []).find(
+      (p) => p.tenantId === tenantId && p.id === input.pipelineId
+    );
+    const stage = pipeline?.stages.find((s) => s.id === input.stageId);
+    const derivedStatus: DealStatus =
+      input.status ||
+      (stage?.isWonStage ? 'won' : stage?.isLostStage ? 'lost' : 'open');
+
+    const deal: PipelineDeal = {
+      id: uid('deal'),
+      tenantId,
+      pipelineId: input.pipelineId,
+      stageId: input.stageId,
+      title: input.title.trim() || 'Untitled Deal',
+      companyName: input.companyName?.trim() || undefined,
+      contactId: input.contactId || undefined,
+      contactName: input.contactName?.trim() || undefined,
+      contactPhone: input.contactPhone?.trim() || undefined,
+      contactEmail: input.contactEmail?.trim() || undefined,
+      conversationId: input.conversationId || undefined,
+      value: Math.max(0, Number(input.value) || 0),
+      status: derivedStatus,
+      source: input.source?.trim() || 'Outbound',
+      assignedTo: input.assignedTo?.trim() || undefined,
+      expectedCloseDate: input.expectedCloseDate || undefined,
+      tags: input.tags || [],
+      notes: input.notes?.trim() || undefined,
+      priority: input.priority || 'normal',
+      stageEnteredAt: now,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    saveDatabase({
+      ...db,
+      pipelineDeals: [deal, ...(db.pipelineDeals || [])],
+    });
+    return deal;
+  },
+
+  updatePipelineDeal(
+    tenantId: string,
+    dealId: string,
+    patch: Partial<PipelineDeal>
+  ): void {
+    const db = loadDatabase();
+    const now = new Date().toISOString();
+    saveDatabase({
+      ...db,
+      pipelineDeals: (db.pipelineDeals || []).map((d) => {
+        if (d.tenantId !== tenantId || d.id !== dealId) return d;
+        const stageChanged = patch.stageId && patch.stageId !== d.stageId;
+        return {
+          ...d,
+          ...patch,
+          stageEnteredAt: stageChanged ? now : d.stageEnteredAt,
+          updatedAt: now,
+        };
+      }),
+    });
+  },
+
+  movePipelineDeal(
+    tenantId: string,
+    dealId: string,
+    targetStageId: string,
+    targetPipelineId?: string
+  ): void {
+    const db = loadDatabase();
+    const now = new Date().toISOString();
+    const existing = (db.pipelineDeals || []).find(
+      (d) => d.tenantId === tenantId && d.id === dealId
+    );
+    if (!existing) return;
+    const nextPipelineId = targetPipelineId || existing.pipelineId;
+    const pipeline = (db.salesPipelines || []).find(
+      (p) => p.tenantId === tenantId && p.id === nextPipelineId
+    );
+    const stage = pipeline?.stages.find((s) => s.id === targetStageId);
+    const nextStatus: DealStatus = stage?.isWonStage
+      ? 'won'
+      : stage?.isLostStage
+      ? 'lost'
+      : 'open';
+
+    saveDatabase({
+      ...db,
+      pipelineDeals: (db.pipelineDeals || []).map((d) =>
+        d.tenantId === tenantId && d.id === dealId
+          ? {
+              ...d,
+              pipelineId: nextPipelineId,
+              stageId: targetStageId,
+              status: nextStatus,
+              lostReason: nextStatus === 'lost' ? d.lostReason : undefined,
+              stageEnteredAt: now,
+              updatedAt: now,
+            }
+          : d
+      ),
+    });
+  },
+
+  deletePipelineDeal(tenantId: string, dealId: string): boolean {
+    return this.deletePipelineDeals(tenantId, [dealId]) > 0;
+  },
+
+  deletePipelineDeals(tenantId: string, dealIds: string[]): number {
+    if (dealIds.length === 0) return 0;
+    const idSet = new Set(dealIds);
+    const db = loadDatabase();
+    const before = (db.pipelineDeals || []).length;
+    const next = (db.pipelineDeals || []).filter(
+      (d) => !(d.tenantId === tenantId && idSet.has(d.id))
+    );
+    const removed = before - next.length;
+    if (removed > 0) {
+      saveDatabase({ ...db, pipelineDeals: next });
+    }
+    return removed;
   },
 };

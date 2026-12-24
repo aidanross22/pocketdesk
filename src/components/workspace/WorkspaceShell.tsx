@@ -38,6 +38,7 @@ import {
   Settings,
   Phone,
   Globe,
+  Kanban,
 } from 'lucide-react';
 import { PocketDeskLogo, PocketDeskWordmark } from '@/components/ui/PocketDeskLogo';
 import { usePocketDesk } from '@/components/providers/PocketDeskProvider';
@@ -71,6 +72,7 @@ import {
   SnapshotsManager,
 } from '@/components/hq/FounderHQModules';
 import { AgencySettingsView } from '@/components/hq/AgencySettingsView';
+import { SalesPipelinesWorkspace } from '@/components/hq/SalesPipelinesWorkspace';
 import {
   CrewDispatchView,
   DatabaseReactivationView,
@@ -113,6 +115,7 @@ function viewFromPathname(pathname: string, isHQ: boolean): WorkspaceView {
   if (isHQ) {
     if (pathname.startsWith('/hq/outreach')) return 'inbox';
     if (pathname.startsWith('/hq/contacts')) return 'contacts';
+    if (pathname.startsWith('/hq/pipelines')) return 'pipelines';
     if (pathname.startsWith('/hq/calendar')) return 'calendar';
     if (pathname.startsWith('/hq/booking')) return 'booking_hub';
     if (pathname.startsWith('/hq/landing-pages')) return 'landing_page';
@@ -156,6 +159,9 @@ function pathForView(
         break;
       case 'contacts':
         base = '/hq/contacts';
+        break;
+      case 'pipelines':
+        base = '/hq/pipelines';
         break;
       case 'calendar':
         base = '/hq/calendar';
@@ -445,6 +451,7 @@ export function WorkspaceShell({
           group: 'CORE',
         },
         { id: 'contacts', label: 'Contacts', icon: Users, group: 'CORE' },
+        { id: 'pipelines', label: 'Sales Pipelines', icon: Kanban, group: 'CORE' },
         { id: 'calendar', label: 'Calendar', icon: Calendar, group: 'OPERATIONS' },
         {
           id: 'booking_hub',
@@ -1431,6 +1438,10 @@ export function WorkspaceShell({
                       tenant={tenant}
                       onNavigate={handleNavigate}
                     />
+                  )}
+
+                  {activeView === 'pipelines' && isHQ && (
+                    <SalesPipelinesWorkspace tenant={tenant} />
                   )}
 
                   {activeView === 'calendar' && (

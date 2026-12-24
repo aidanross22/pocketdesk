@@ -35,6 +35,7 @@ import {
   Slash,
   Smartphone,
   Sparkles,
+  Trash2,
   Users,
   Wand2,
   X,
@@ -193,6 +194,9 @@ export function ThreePaneInbox({
   const [bulkSelectedIds, setBulkSelectedIds] = useState<string[]>([]);
   const [bulkTagInput, setBulkTagInput] = useState('');
   const [bulkAssignValue, setBulkAssignValue] = useState('');
+  const [pendingDeleteConvs, setPendingDeleteConvs] = useState<
+    Conversation[] | null
+  >(null);
 
   const [inspectorOpen, setInspectorOpen] = useState(true);
   const [composerChannel, setComposerChannel] = useState<MessageChannel>('SMS');
@@ -905,6 +909,23 @@ export function ThreePaneInbox({
     setBulkSelectedIds([]);
   }
 
+  function handleConfirmDeleteChats() {
+    if (!pendingDeleteConvs || pendingDeleteConvs.length === 0) return;
+    const ids = pendingDeleteConvs.map((c) => c.id);
+    const idSet = new Set(ids);
+    const removed = dataService.deleteConversations(tenant.id, ids);
+    setBulkSelectedIds((prev) => prev.filter((id) => !idSet.has(id)));
+    if (activeConv && idSet.has(activeConv.id)) {
+      const nextThread = filteredConvs.find((c) => !idSet.has(c.id));
+      setSelectedId(nextThread ? nextThread.id : '');
+    }
+    setPendingDeleteConvs(null);
+    pushToast({
+      title: `Deleted ${removed} chat${removed === 1 ? '' : 's'}`,
+      description: 'Conversation history removed; contacts & appointments kept.',
+    });
+  }
+
   function handleBulkAssign(assignee: string) {
     if (!assignee) return;
     dataService.bulkUpdateConversations(tenant.id, bulkSelectedIds, {
@@ -947,6 +968,11 @@ export function ThreePaneInbox({
   // Keyboard shortcuts: E resolve, H snooze, R focus reply (guarded against inputs & modifiers)
   useEffect(() => {
     const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape' && pendingDeleteConvs) {
+        setPendingDeleteConvs(null);
+        return;
+      }
+      if (pendingDeleteConvs) return;
       if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
       const target = ev.target as HTMLElement | null;
       const tag = target?.tagName || '';
@@ -974,7 +1000,7 @@ export function ThreePaneInbox({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeConv, tenant.id]);
+  }, [activeConv, tenant.id, pendingDeleteConvs]);
 
   function formatCompactAge(iso: string): string {
     const d = new Date(iso);
@@ -2104,6 +2130,19 @@ export function ThreePaneInbox({
                   </button>
                   <button
                     type="button"
+                    onClick={() => {
+                      const targets = conversations.filter((c) =>
+                        bulkSelectedIds.includes(c.id)
+                      );
+                      if (targets.length > 0) setPendingDeleteConvs(targets);
+                    }}
+                    className="px-2 py-0.5 rounded bg-red-500/20 hover:bg-red-500/30 border border-red-500/35 text-red-200 font-semibold text-[10px] inline-flex items-center gap-0.5 cursor-pointer"
+                  >
+                    <Trash2 className="w-2.5 h-2.5" />
+                    Delete
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setBulkSelectedIds([])}
                     className="px-1.5 py-0.5 rounded bg-white/10 text-zinc-200 text-[10px] cursor-pointer"
                   >
@@ -2309,9 +2348,23 @@ export function ThreePaneInbox({
                         />
                       )}
                     </div>
-                    <span className="font-mono-num text-[10px] text-zinc-500 shrink-0 tabular-nums">
-                      {formatCompactAge(c.lastMessageAt)}
-                    </span>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <span className="font-mono-num text-[10px] text-zinc-500 tabular-nums">
+                        {formatCompactAge(c.lastMessageAt)}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={`Delete chat with ${c.contactName}`}
+                        title="Delete chat"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPendingDeleteConvs([c]);
+                        }}
+                        className="p-1 rounded hover:bg-red-500/20 text-zinc-500 hover:text-red-300 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity cursor-pointer"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </div>
                   </div>
 
                   <p className="text-[11px] text-zinc-400 truncate pl-5">
@@ -2680,6 +2733,16 @@ export function ThreePaneInbox({
                   </option>
                   <option value="booked">Booked Job</option>
                 </select>
+
+                <button
+                  type="button"
+                  onClick={() => setPendingDeleteConvs([activeConv])}
+                  aria-label="Delete chat"
+                  title="Delete chat"
+                  className="p-1.5 rounded-lg border border-white/[0.08] bg-[#161B22] text-slate-400 hover:text-red-300 hover:border-red-500/40 hover:bg-red-500/12 transition-colors cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
 
                 <button
                   type="button"
@@ -3629,6 +3692,78 @@ export function ThreePaneInbox({
           onCopyText={handleCopyText}
           pushToast={pushToast}
         />
+      )}
+
+      {pendingDeleteConvs && pendingDeleteConvs.length > 0 && (
+        <div
+          className="fixed inset-0 z-[105] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setPendingDeleteConvs(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-chat-title"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-2xl hq-glass-popover border-red-500/35 p-6 space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <h3
+                id="delete-chat-title"
+                className="font-display text-base font-bold text-slate-50 flex items-center gap-2"
+              >
+                <Trash2 className="w-4 h-4 text-red-400" />
+                {pendingDeleteConvs.length === 1
+                  ? 'Delete Chat?'
+                  : `Delete ${pendingDeleteConvs.length} Chats?`}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setPendingDeleteConvs(null)}
+                aria-label="Close confirmation modal"
+                className="text-slate-400 hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              {pendingDeleteConvs.length === 1 ? (
+                <>
+                  This permanently deletes the chat thread and message history with{' '}
+                  <strong className="text-slate-100">
+                    {pendingDeleteConvs[0].contactName}
+                  </strong>
+                  . Their contact record, appointments, and estimates are kept.
+                </>
+              ) : (
+                <>
+                  This permanently deletes{' '}
+                  <strong className="text-slate-100">
+                    {pendingDeleteConvs.length} selected chat threads
+                  </strong>{' '}
+                  and their message histories. Contact records, appointments, and estimates are kept.
+                </>
+              )}
+            </p>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setPendingDeleteConvs(null)}
+                className="pd-btn-secondary px-4 py-2 rounded-xl text-xs cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDeleteChats}
+                className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-xs font-semibold text-white cursor-pointer"
+              >
+                {pendingDeleteConvs.length === 1
+                  ? 'Yes, Delete Chat'
+                  : `Yes, Delete ${pendingDeleteConvs.length} Chats`}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
