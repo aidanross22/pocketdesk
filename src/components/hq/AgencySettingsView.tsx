@@ -6,6 +6,7 @@ import {
   Activity,
   Bot,
   Building2,
+  CalendarPlus,
   Check,
   Copy,
   Globe,
@@ -14,11 +15,13 @@ import {
   Phone,
   RefreshCw,
   RotateCcw,
+  Send,
   Settings,
   ShieldCheck,
   SlidersHorizontal,
   Trash2,
   Upload,
+  User,
   Users,
   Video,
   X,
@@ -31,7 +34,10 @@ import { AgencyTeamProfilesPanel } from './AgencyTeamProfilesPanel';
 import { AntigravityAgentsPanel } from './AntigravityAgentsPanel';
 import { ExecutionLogsPanel } from './ExecutionLogsPanel';
 import { InboundEmailRoutingPanel } from './InboundEmailRoutingPanel';
-import { pullTwoWayGoogleCalendar } from '@/lib/calendarSync';
+import {
+  createDedicatedPocketDeskCalendar,
+  pullTwoWayGoogleCalendar,
+} from '@/lib/calendarSync';
 import { useRouter } from 'next/navigation';
 import {
   APP_DOMAIN,
@@ -41,18 +47,20 @@ import {
 import {
   AgencySettings,
   GoogleVoiceDialerBehavior,
+  MeetGenerationRule,
 } from '@/types/pocketdesk';
 
 type HQSettingsTab =
   | 'branding'
-  | 'email_routing'
-  | 'team'
-  | 'agents'
-  | 'logs'
   | 'google'
-  | 'telephony';
+  | 'team'
+  | 'telephony'
+  | 'email_routing'
+  | 'agents'
+  | 'logs';
 
 const REQUIRED_SCOPES = [
+  'calendar',
   'calendar.events',
   'calendar.readonly',
   'gmail.send',
@@ -78,6 +86,9 @@ export function AgencySettingsView() {
   const [syncingCalendar, setSyncingCalendar] = useState(false);
   const [checkingDns, setCheckingDns] = useState(false);
   const [wipeConfirmOpen, setWipeConfirmOpen] = useState(false);
+  const [creatingCalendar, setCreatingCalendar] = useState(false);
+  const [testEmailTo, setTestEmailTo] = useState('');
+  const [sendingTestEmail, setSendingTestEmail] = useState(false);
 
   const settings = useMemo(
     () => dataService.getAgencySettings(),
@@ -251,14 +262,21 @@ export function AgencySettingsView() {
     icon: React.ComponentType<{ className?: string }>;
     badge?: number;
   }[] = [
-    { id: 'branding', label: 'Profile & White-Label', icon: Building2 },
+    { id: 'branding', label: '1. Business Profile', icon: Building2 },
+    { id: 'google', label: '2. My Profile & Integrations', icon: User },
+    {
+      id: 'team',
+      label: '3. My Staff & Permissions',
+      icon: Users,
+      badge: db.teamMembers.filter((m) => m.tenantId === 'hq').length || undefined,
+    },
+    { id: 'telephony', label: '4. Phone Integrations', icon: Phone },
     {
       id: 'email_routing',
-      label: 'Email Routing (Support/Sales)',
+      label: '5. Email Integrations',
       icon: Mail,
       badge: (db.inboundEmailRoutes ?? []).filter((r) => r.enabled).length || undefined,
     },
-    { id: 'team', label: 'Team Profiles & Controls', icon: Users },
     {
       id: 'agents',
       label: 'Antigravity AI Agents',
@@ -271,8 +289,6 @@ export function AgencySettingsView() {
       icon: Activity,
       badge: db.executionLogs.length,
     },
-    { id: 'google', label: 'Google Workspace & OAuth', icon: Video },
-    { id: 'telephony', label: 'Phone, SMS & Google Voice', icon: Phone },
   ];
 
   return (
@@ -535,18 +551,254 @@ export function AgencySettingsView() {
                   </div>
                 </div>
               </div>
+
+              {/* Legal Entity, Address, Localization & Social Links */}
+              <div className="pt-4 border-t border-white/[0.07] space-y-4">
+                <h3 className="font-display text-sm font-bold text-slate-100">
+                  Business Address, Legal &amp; Localization
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">
+                      Legal Entity Name
+                    </label>
+                    <input
+                      type="text"
+                      value={settings.legalEntityName || ''}
+                      onChange={(e) => patchAgency({ legalEntityName: e.target.value })}
+                      placeholder="Pocket Desk Inc."
+                      className="os-input w-full px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">
+                      Tax / GST / EIN Number
+                    </label>
+                    <input
+                      type="text"
+                      value={settings.taxId || ''}
+                      onChange={(e) => patchAgency({ taxId: e.target.value })}
+                      placeholder="Optional"
+                      className="os-input w-full px-3 py-2 font-mono-num text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">
+                      Primary Business Phone
+                    </label>
+                    <input
+                      type="tel"
+                      value={settings.businessPhone || ''}
+                      onChange={(e) => patchAgency({ businessPhone: e.target.value })}
+                      placeholder="(403) 555-0100"
+                      className="os-input w-full px-3 py-2 font-mono-num text-xs"
+                    />
+                  </div>
+                  <div className="md:col-span-2">
+                    <label className="block text-[11px] text-slate-400 mb-1">
+                      Street Address
+                    </label>
+                    <input
+                      type="text"
+                      value={settings.businessAddress || ''}
+                      onChange={(e) => patchAgency({ businessAddress: e.target.value })}
+                      placeholder="123 Main St SW, Suite 400"
+                      className="os-input w-full px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">
+                      City
+                    </label>
+                    <input
+                      type="text"
+                      value={settings.businessCity || ''}
+                      onChange={(e) => patchAgency({ businessCity: e.target.value })}
+                      placeholder="Calgary"
+                      className="os-input w-full px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">
+                      Province / State
+                    </label>
+                    <input
+                      type="text"
+                      value={settings.businessRegion || ''}
+                      onChange={(e) => patchAgency({ businessRegion: e.target.value })}
+                      placeholder="AB"
+                      className="os-input w-full px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">
+                      Postal / ZIP Code
+                    </label>
+                    <input
+                      type="text"
+                      value={settings.businessPostalCode || ''}
+                      onChange={(e) => patchAgency({ businessPostalCode: e.target.value })}
+                      placeholder="T2P 1J9"
+                      className="os-input w-full px-3 py-2 font-mono-num text-xs"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-[11px] text-slate-400 mb-1">
+                        Timezone
+                      </label>
+                      <select
+                        value={settings.timezone || 'America/Edmonton'}
+                        onChange={(e) => patchAgency({ timezone: e.target.value })}
+                        className="os-input w-full px-2 py-2 text-xs"
+                      >
+                        <option value="America/Edmonton">Mountain (MT)</option>
+                        <option value="America/Vancouver">Pacific (PT)</option>
+                        <option value="America/Toronto">Eastern (ET)</option>
+                        <option value="America/Winnipeg">Central (CT)</option>
+                        <option value="America/Halifax">Atlantic (AT)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-slate-400 mb-1">
+                        Currency
+                      </label>
+                      <select
+                        value={settings.currency || 'CAD'}
+                        onChange={(e) => patchAgency({ currency: e.target.value })}
+                        className="os-input w-full px-2 py-2 font-mono-num text-xs"
+                      >
+                        <option value="CAD">CAD ($)</option>
+                        <option value="USD">USD ($)</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-2">
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">
+                      Privacy Policy URL
+                    </label>
+                    <input
+                      type="text"
+                      value={settings.privacyUrl || `https://${SITE_DOMAIN}/privacy`}
+                      onChange={(e) => patchAgency({ privacyUrl: e.target.value })}
+                      className="os-input w-full px-3 py-2 font-mono-num text-[11px]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">
+                      Terms of Service URL
+                    </label>
+                    <input
+                      type="text"
+                      value={settings.termsUrl || `https://${SITE_DOMAIN}/terms`}
+                      onChange={(e) => patchAgency({ termsUrl: e.target.value })}
+                      className="os-input w-full px-3 py-2 font-mono-num text-[11px]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">
+                      Instagram / Social URL
+                    </label>
+                    <input
+                      type="text"
+                      value={settings.socialInstagram || ''}
+                      onChange={(e) => patchAgency({ socialInstagram: e.target.value })}
+                      placeholder="https://instagram.com/getpocketdesk"
+                      className="os-input w-full px-3 py-2 font-mono-num text-[11px]"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
           )}
 
           {activeTab === 'google' && (
-            <div className="os-panel p-5 space-y-5">
+            <div className="space-y-4">
+              {/* My Personal Profile Card */}
+              <div className="os-panel p-5 space-y-4">
+                <div>
+                  <h2 className="font-display text-base font-bold tracking-[-0.02em] text-slate-50">
+                    My Founder Profile
+                  </h2>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Used for outreach attribution, execution log audit entries, and your personal email signature.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">
+                      Full Name
+                    </label>
+                    <input
+                      type="text"
+                      value={settings.founderName || ''}
+                      onChange={(e) => patchAgency({ founderName: e.target.value })}
+                      placeholder="Aidan Ross"
+                      className="os-input w-full px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">
+                      Title / Role
+                    </label>
+                    <input
+                      type="text"
+                      value={settings.founderTitle || ''}
+                      onChange={(e) => patchAgency({ founderTitle: e.target.value })}
+                      placeholder="Founder & CEO"
+                      className="os-input w-full px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">
+                      Personal / Direct Email
+                    </label>
+                    <input
+                      type="email"
+                      value={settings.founderEmail || settings.routingTargetEmail || ''}
+                      onChange={(e) => patchAgency({ founderEmail: e.target.value })}
+                      placeholder="direct.aidanross@gmail.com"
+                      className="os-input w-full px-3 py-2 font-mono-num text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">
+                      Direct Mobile Phone
+                    </label>
+                    <input
+                      type="tel"
+                      value={settings.founderPhone || settings.googleVoiceNumber || ''}
+                      onChange={(e) => patchAgency({ founderPhone: e.target.value })}
+                      placeholder="(403) 555-0199"
+                      className="os-input w-full px-3 py-2 font-mono-num text-xs"
+                    />
+                  </div>
+                  <div className="md:col-span-2">
+                    <label className="block text-[11px] text-slate-400 mb-1">
+                      Personal Signature
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={settings.founderSignature || ''}
+                      onChange={(e) => patchAgency({ founderSignature: e.target.value })}
+                      placeholder="Best,\nAidan Ross — Pocket Desk"
+                      className="os-input w-full px-3 py-2 text-xs resize-none"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="os-panel p-5 space-y-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h2 className="font-display text-base font-bold tracking-[-0.02em] text-slate-50">
-                    Google Workspace & OAuth 2.0 Configuration
+                    Google Workspace &amp; OAuth 2.0 Configuration
                   </h2>
                   <p className="text-xs text-slate-400 mt-0.5">
-                    Powers two-way Calendar busy-slot blocking, Google Meet video links, Gmail outreach, and Google Voice sync.
+                    Powers two-way Calendar busy-slot blocking, dedicated Pocket Desk Appointments calendar, Google Meet links, Gmail outreach, and Voice sync.
                   </p>
                 </div>
                 <span className="text-[10px] font-mono-num uppercase px-2.5 py-1 rounded-full border bg-emerald-500/12 border-emerald-500/30 text-emerald-400">
@@ -740,15 +992,56 @@ export function AgencySettingsView() {
                         }
                         className="os-input rounded-lg px-2.5 py-1 text-[11px] cursor-pointer"
                       >
-                        {(hqIntegration.googleCalendar.availableCalendars?.length
-                          ? hqIntegration.googleCalendar.availableCalendars
-                          : ['Primary']
+                        {(hqIntegration.googleCalendar.calendarOptions?.length
+                          ? hqIntegration.googleCalendar.calendarOptions
+                          : (hqIntegration.googleCalendar.availableCalendars?.length
+                              ? hqIntegration.googleCalendar.availableCalendars
+                              : ['primary']
+                            ).map((id) => ({
+                              id,
+                              label: id === 'primary' ? 'Primary (Personal)' : id,
+                            }))
                         ).map((cal) => (
-                          <option key={cal} value={cal}>
-                            {cal}
+                          <option key={cal.id} value={cal.id}>
+                            {cal.label}
                           </option>
                         ))}
                       </select>
+                      <button
+                        type="button"
+                        disabled={creatingCalendar}
+                        onClick={async () => {
+                          setCreatingCalendar(true);
+                          try {
+                            const res = await createDedicatedPocketDeskCalendar('hq');
+                            if (!res.ok) {
+                              pushToast({
+                                tone: 'warning',
+                                title: res.needsReconnect
+                                  ? 'Reconnect Google Account First'
+                                  : 'Could Not Create Calendar',
+                                description: res.error,
+                              });
+                              return;
+                            }
+                            pushToast({
+                              title: res.reused
+                                ? 'Linked Pocket Desk Appointments'
+                                : 'Created Pocket Desk Appointments Calendar',
+                              description:
+                                'App bookings now write here while personal events stay greyed out as Busy.',
+                            });
+                          } finally {
+                            setCreatingCalendar(false);
+                          }
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-[11px] font-semibold text-sky-200 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                      >
+                        <CalendarPlus className="w-3 h-3" />
+                        {creatingCalendar
+                          ? 'Creating...'
+                          : 'Create Separate Appointments Calendar'}
+                      </button>
                       <span className="font-mono-num text-slate-500">
                         {hqIntegration.googleCalendar.lastSyncedAt
                           ? `Last sync: ${new Date(
@@ -768,7 +1061,8 @@ export function AgencySettingsView() {
                         try {
                           const res = await pullTwoWayGoogleCalendar(
                             'hq',
-                            hqIntegration.googleCalendar.selectedCalendarId
+                            hqIntegration.googleCalendar.selectedCalendarId,
+                            hqIntegration.googleCalendar.busyCalendarIds
                           );
                           if (!res.ok) {
                             pushToast({
@@ -782,7 +1076,7 @@ export function AgencySettingsView() {
                           }
                           pushToast({
                             title: '2-Way Google Calendar Synced',
-                            description: `Imported ${res.imported}, updated ${res.updated}, cancelled ${res.cancelled} · ${res.busyCount} busy block(s).`,
+                            description: `Updated ${res.updated}, cancelled ${res.cancelled} · ${res.busyCount} personal Busy block(s).`,
                           });
                         } finally {
                           setSyncingCalendar(false);
@@ -797,6 +1091,74 @@ export function AgencySettingsView() {
                       />
                       {syncingCalendar ? 'Syncing...' : 'Sync Calendar Now'}
                     </button>
+                  </div>
+
+                  {/* Meet Generation Rule & Personal Busy Calendars */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2.5 border-t border-white/[0.06]">
+                    <div>
+                      <label className="block text-[10px] font-mono-num uppercase text-slate-400 mb-1">
+                        Google Meet Auto-Generation Rule
+                      </label>
+                      <select
+                        value={hqIntegration.googleCalendar.autoGenerateMeet}
+                        onChange={(e) =>
+                          dataService.updateWorkspaceIntegration('hq', (prev) => ({
+                            ...prev,
+                            googleCalendar: {
+                              ...prev.googleCalendar,
+                              autoGenerateMeet: e.target.value as MeetGenerationRule,
+                            },
+                          }))
+                        }
+                        className="os-input w-full rounded-lg px-2.5 py-1.5 text-xs"
+                      >
+                        <option value="always">Always attach Google Meet</option>
+                        <option value="virtual_only">Virtual demos only</option>
+                        <option value="off">Disabled</option>
+                      </select>
+                    </div>
+                    <div className="rounded-lg bg-[#06070A] border border-white/[0.06] px-3 py-2 text-[11px] text-slate-400">
+                      <p className="font-semibold text-slate-200 mb-0.5">
+                        Personal Events → Busy Only
+                      </p>
+                      <p className="text-[10px]">
+                        Your primary Google Calendar events are greyed out as <strong className="text-slate-200">Busy</strong> so only app-booked items count as Appointments.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              </div>
+
+              {/* Connected Platform Services Overview */}
+              <div className="os-panel p-5 space-y-3">
+                <h3 className="font-display text-sm font-bold text-slate-100">
+                  Connected Platform Services
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                  <div className="rounded-xl bg-[#090B10] border border-white/[0.07] p-3">
+                    <p className="font-semibold text-slate-100">Resend Email</p>
+                    <p className="text-[11px] text-emerald-400 font-mono-num mt-1">
+                      LIVE · @getpocketdesk.ca
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-[#090B10] border border-white/[0.07] p-3">
+                    <p className="font-semibold text-slate-100">Google OAuth</p>
+                    <p className={`text-[11px] font-mono-num mt-1 ${hqIntegration.googleCalendar.connected ? 'text-emerald-400' : 'text-amber-300'}`}>
+                      {hqIntegration.googleCalendar.connected ? 'CONNECTED' : 'NOT LINKED'}
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-[#090B10] border border-white/[0.07] p-3">
+                    <p className="font-semibold text-slate-100">Cloudflare Routing</p>
+                    <p className="text-[11px] text-emerald-400 font-mono-num mt-1">
+                      MX ACTIVE
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-[#090B10] border border-white/[0.07] p-3">
+                    <p className="font-semibold text-slate-100">Firebase Auth</p>
+                    <p className="text-[11px] text-emerald-400 font-mono-num mt-1">
+                      ACTIVE
+                    </p>
                   </div>
                 </div>
               </div>
@@ -1028,6 +1390,241 @@ export function AgencySettingsView() {
                   </div>
                 </div>
               )}
+
+              {/* Routing, Call Handling, Compliance & Alerts */}
+              <div className="space-y-4 rounded-2xl bg-[#090B10] border border-white/[0.07] p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="font-display text-sm font-bold text-slate-100">
+                      Call Handling, Quiet Hours &amp; A2P 10DLC Compliance
+                    </h3>
+                    <p className="text-[11px] text-slate-400">
+                      Configure dedicated number routing, spam protection, recording, and automated SMS notifications.
+                    </p>
+                  </div>
+                  <span
+                    className={`text-[10px] font-mono-num uppercase px-2.5 py-1 rounded-full border ${
+                      settings.a2pStatus === 'verified'
+                        ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-400'
+                        : settings.a2pStatus === 'pending'
+                        ? 'bg-amber-500/12 border-amber-500/30 text-amber-300'
+                        : 'bg-white/[0.05] border-white/[0.1] text-slate-400'
+                    }`}
+                  >
+                    A2P:{' '}
+                    {settings.a2pStatus === 'verified'
+                      ? 'Verified'
+                      : settings.a2pStatus === 'pending'
+                      ? 'Pending Review'
+                      : 'Not Started'}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">
+                      Dedicated Tracking / Main Number
+                    </label>
+                    <input
+                      type="tel"
+                      value={settings.dedicatedNumber || settings.googleVoiceNumber || ''}
+                      onChange={(e) => patchAgency({ dedicatedNumber: e.target.value })}
+                      placeholder="(403) 555-0142"
+                      className="os-input w-full px-3 py-2 font-mono-num text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">
+                      Ring Timeout Before Missed-Call Text
+                    </label>
+                    <select
+                      value={settings.ringTimeoutSecs ?? 20}
+                      onChange={(e) =>
+                        patchAgency({
+                          ringTimeoutSecs: Number(e.target.value) as 15 | 20 | 30,
+                        })
+                      }
+                      className="os-input w-full px-3 py-2 font-mono-num text-xs"
+                    >
+                      <option value={15}>15 seconds</option>
+                      <option value={20}>20 seconds</option>
+                      <option value={30}>30 seconds</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">
+                      A2P 10DLC Brand / Campaign Status
+                    </label>
+                    <select
+                      value={settings.a2pStatus || 'not_started'}
+                      onChange={(e) =>
+                        patchAgency({
+                          a2pStatus: e.target.value as
+                            | 'not_started'
+                            | 'pending'
+                            | 'verified',
+                        })
+                      }
+                      className="os-input w-full px-3 py-2 text-xs"
+                    >
+                      <option value="not_started">Not Started</option>
+                      <option value="pending">Pending Carrier Review</option>
+                      <option value="verified">Verified / Approved</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Quiet Hours */}
+                <div className="rounded-xl bg-[#0E1117] border border-white/[0.07] p-3.5 space-y-3">
+                  <div className="flex items-center justify-between gap-4">
+                    <div>
+                      <p className="text-xs font-semibold text-slate-100">
+                        Quiet Hours (Hold Non-Urgent SMS)
+                      </p>
+                      <p className="text-[11px] text-slate-400">
+                        Prevents outbound marketing or follow-up SMS blasts overnight.
+                      </p>
+                    </div>
+                    <ToggleSwitch
+                      checked={Boolean(settings.quietHoursEnabled)}
+                      onChange={(checked) =>
+                        patchAgency({ quietHoursEnabled: checked })
+                      }
+                      label="Enable quiet hours"
+                      accent="sky"
+                    />
+                  </div>
+                  {settings.quietHoursEnabled && (
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-white/[0.06]">
+                      <div>
+                        <label className="block text-[10px] font-mono-num uppercase text-slate-400 mb-1">
+                          Start
+                        </label>
+                        <input
+                          type="time"
+                          value={settings.quietHoursStart || '21:00'}
+                          onChange={(e) =>
+                            patchAgency({ quietHoursStart: e.target.value })
+                          }
+                          className="os-input w-full px-2.5 py-1.5 font-mono-num text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-mono-num uppercase text-slate-400 mb-1">
+                          End
+                        </label>
+                        <input
+                          type="time"
+                          value={settings.quietHoursEnd || '08:00'}
+                          onChange={(e) =>
+                            patchAgency({ quietHoursEnd: e.target.value })
+                          }
+                          className="os-input w-full px-2.5 py-1.5 font-mono-num text-xs"
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Call Protection & Logging Toggles */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                  <div className="flex items-center justify-between gap-2 rounded-xl bg-[#0E1117] border border-white/[0.07] px-3 py-2.5 text-xs text-slate-200">
+                    <span>Spam Call Guard</span>
+                    <ToggleSwitch
+                      checked={settings.spamGuardEnabled ?? true}
+                      onChange={(checked) =>
+                        patchAgency({ spamGuardEnabled: checked })
+                      }
+                      label="Enable spam call guard"
+                      accent="sky"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between gap-2 rounded-xl bg-[#0E1117] border border-white/[0.07] px-3 py-2.5 text-xs text-slate-200">
+                    <span>Call Recording</span>
+                    <ToggleSwitch
+                      checked={Boolean(settings.callRecordingEnabled)}
+                      onChange={(checked) =>
+                        patchAgency({ callRecordingEnabled: checked })
+                      }
+                      label="Enable call recording"
+                      accent="sky"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between gap-2 rounded-xl bg-[#0E1117] border border-white/[0.07] px-3 py-2.5 text-xs text-slate-200">
+                    <span>AI Call Transcription</span>
+                    <ToggleSwitch
+                      checked={Boolean(settings.transcriptionEnabled)}
+                      onChange={(checked) =>
+                        patchAgency({ transcriptionEnabled: checked })
+                      }
+                      label="Enable AI call transcription"
+                      accent="sky"
+                    />
+                  </div>
+                </div>
+
+                {/* SMS Alert Toggles */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                  <div className="flex items-center justify-between gap-2 rounded-xl bg-[#0E1117] border border-white/[0.07] px-3 py-2.5 text-xs text-slate-200">
+                    <span>Missed-Call Alert SMS</span>
+                    <ToggleSwitch
+                      checked={settings.notifyOnMissedCall}
+                      onChange={(checked) =>
+                        patchAgency({ notifyOnMissedCall: checked })
+                      }
+                      label="Missed-call alert SMS"
+                      accent="emerald"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between gap-2 rounded-xl bg-[#0E1117] border border-white/[0.07] px-3 py-2.5 text-xs text-slate-200">
+                    <span>Booking Confirm SMS</span>
+                    <ToggleSwitch
+                      checked={settings.notifyOnBooking}
+                      onChange={(checked) =>
+                        patchAgency({ notifyOnBooking: checked })
+                      }
+                      label="Booking confirmation SMS"
+                      accent="emerald"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between gap-2 rounded-xl bg-[#0E1117] border border-white/[0.07] px-3 py-2.5 text-xs text-slate-200">
+                    <span>Paid Invoice SMS</span>
+                    <ToggleSwitch
+                      checked={Boolean(settings.notifyPaidInvoiceSms)}
+                      onChange={(checked) =>
+                        patchAgency({ notifyPaidInvoiceSms: checked })
+                      }
+                      label="Paid invoice SMS alert"
+                      accent="emerald"
+                    />
+                  </div>
+                </div>
+
+                {/* Twilio Missed-Call Webhook URL */}
+                <div className="pt-2 border-t border-white/[0.06] space-y-1.5">
+                  <label className="block text-[11px] font-semibold text-slate-300">
+                    Twilio / Telnyx Missed-Call Webhook Endpoint
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <code className="flex-1 truncate font-mono-num text-[11px] text-emerald-400 bg-[#06070A] px-3 py-2 rounded-lg border border-white/[0.08]">
+                      {`https://${APP_DOMAIN}/api/webhooks/twilio/missed-call`}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(
+                          `https://${APP_DOMAIN}/api/webhooks/twilio/missed-call`
+                        );
+                        pushToast({ title: 'Missed-call webhook URL copied' });
+                      }}
+                      className="pd-btn-secondary px-3 py-2 rounded-lg text-xs inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                      Copy
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
           )}
 
@@ -1041,10 +1638,349 @@ export function AgencySettingsView() {
           {activeTab === 'logs' && <ExecutionLogsPanel />}
 
           {activeTab === 'email_routing' && (
-            <InboundEmailRoutingPanel
-              tenantId="hq"
-              onOpenInbox={() => router.push('/hq/outreach')}
-            />
+            <div className="space-y-4">
+              <div className="os-panel p-5 space-y-5">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h2 className="font-display text-base font-bold tracking-[-0.02em] text-slate-50">
+                      Outbound Email &amp; Domain Integrations
+                    </h2>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      Control how Pocket Desk sends outreach, booking confirmations, and estimates from <span className="font-mono-num text-sky-400">@{SITE_DOMAIN}</span>.
+                    </p>
+                  </div>
+                  <span className="text-[10px] font-mono-num uppercase px-2.5 py-1 rounded-full border bg-emerald-500/12 border-emerald-500/30 text-emerald-400">
+                    {(settings.emailProvider || 'resend') === 'resend'
+                      ? `Resend LIVE · @${SITE_DOMAIN}`
+                      : settings.emailProvider === 'gmail_oauth'
+                      ? 'Gmail OAuth'
+                      : 'Custom SMTP'}
+                  </span>
+                </div>
+
+                {/* Provider Selector */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {(
+                    [
+                      {
+                        id: 'resend',
+                        title: `Resend (@${SITE_DOMAIN})`,
+                        badge: 'LIVE',
+                        desc: 'Authenticated custom-domain delivery for support@, sales@, hello@, and billing@.',
+                      },
+                      {
+                        id: 'gmail_oauth',
+                        title: 'Google Workspace Gmail',
+                        badge: hqIntegration.googleCalendar.connected
+                          ? 'CONNECTED'
+                          : 'LINK NEEDED',
+                        desc: 'Sends directly from your connected personal or Workspace Gmail account.',
+                      },
+                      {
+                        id: 'smtp',
+                        title: 'Custom SMTP Relay',
+                        badge: 'OPTIONAL',
+                        desc: 'Bring your own SMTP host/credentials (requires server env secret for password).',
+                      },
+                    ] as const
+                  ).map((opt) => {
+                    const active = (settings.emailProvider || 'resend') === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => patchAgency({ emailProvider: opt.id })}
+                        className={`rounded-2xl p-4 text-left border cursor-pointer transition-colors ${
+                          active
+                            ? 'bg-[#161B22] border-sky-400/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+                            : 'bg-[#090B10] border-white/[0.07] hover:border-white/[0.14]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-xs font-bold text-slate-100">{opt.title}</p>
+                          <span
+                            className={`text-[9px] font-mono-num uppercase px-2 py-0.5 rounded-full border ${
+                              opt.badge === 'LIVE' || opt.badge === 'CONNECTED'
+                                ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-400'
+                                : opt.badge === 'LINK NEEDED'
+                                ? 'bg-amber-500/12 border-amber-500/30 text-amber-300'
+                                : 'bg-white/[0.05] border-white/[0.1] text-slate-400'
+                            }`}
+                          >
+                            {opt.badge}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-slate-400 mt-1.5 leading-relaxed">
+                          {opt.desc}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Default Sender & Display Name */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">
+                      Default From Address
+                    </label>
+                    <select
+                      value={settings.defaultFromAddress || `support@${SITE_DOMAIN}`}
+                      onChange={(e) =>
+                        patchAgency({ defaultFromAddress: e.target.value })
+                      }
+                      className="os-input w-full px-3 py-2 font-mono-num text-xs"
+                    >
+                      <option value={`support@${SITE_DOMAIN}`}>
+                        {`support@${SITE_DOMAIN}`}
+                      </option>
+                      <option value={`sales@${SITE_DOMAIN}`}>
+                        {`sales@${SITE_DOMAIN}`}
+                      </option>
+                      <option value={`hello@${SITE_DOMAIN}`}>
+                        {`hello@${SITE_DOMAIN}`}
+                      </option>
+                      <option value={`billing@${SITE_DOMAIN}`}>
+                        {`billing@${SITE_DOMAIN}`}
+                      </option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">
+                      Default Display From Name
+                    </label>
+                    <input
+                      type="text"
+                      value={settings.defaultFromName || settings.agencyName || 'Pocket Desk'}
+                      onChange={(e) => patchAgency({ defaultFromName: e.target.value })}
+                      placeholder="Pocket Desk Support"
+                      className="os-input w-full px-3 py-2 text-xs"
+                    />
+                  </div>
+                </div>
+
+                {(settings.emailProvider || 'resend') === 'smtp' && (
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 rounded-xl bg-[#090B10] border border-white/[0.07] p-3.5">
+                    <div>
+                      <label className="block text-[11px] text-slate-400 mb-1">
+                        SMTP Host
+                      </label>
+                      <input
+                        type="text"
+                        value={settings.smtpHost || ''}
+                        onChange={(e) => patchAgency({ smtpHost: e.target.value })}
+                        placeholder="smtp.mailgun.org"
+                        className="os-input w-full px-3 py-2 font-mono-num text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-slate-400 mb-1">
+                        SMTP Port
+                      </label>
+                      <input
+                        type="number"
+                        value={settings.smtpPort ?? 587}
+                        onChange={(e) =>
+                          patchAgency({ smtpPort: Number(e.target.value) || 587 })
+                        }
+                        className="os-input w-full px-3 py-2 font-mono-num text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-slate-400 mb-1">
+                        SMTP Username
+                      </label>
+                      <input
+                        type="text"
+                        value={settings.smtpUsername || ''}
+                        onChange={(e) => patchAgency({ smtpUsername: e.target.value })}
+                        placeholder={`postmaster@${SITE_DOMAIN}`}
+                        className="os-input w-full px-3 py-2 font-mono-num text-xs"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* Signature, Footer & Automation Toggle */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">
+                      Default Outbound Email Signature
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={settings.emailSignature || ''}
+                      onChange={(e) => patchAgency({ emailSignature: e.target.value })}
+                      placeholder={`Thanks,\nThe Pocket Desk Team\n${SITE_DOMAIN}`}
+                      className="os-input w-full px-3 py-2 text-xs resize-none"
+                    />
+                  </div>
+                  <div className="space-y-3">
+                    <div>
+                      <label className="block text-[11px] text-slate-400 mb-1">
+                        Unsubscribe / Compliance Footer
+                      </label>
+                      <input
+                        type="text"
+                        value={settings.unsubscribeFooter || ''}
+                        onChange={(e) =>
+                          patchAgency({ unsubscribeFooter: e.target.value })
+                        }
+                        placeholder="Reply STOP to opt out of outreach emails."
+                        className="os-input w-full px-3 py-2 text-xs"
+                      />
+                    </div>
+                    <div className="flex items-center justify-between gap-3 rounded-xl bg-[#090B10] border border-white/[0.07] px-3 py-2.5 text-xs text-slate-200">
+                      <span>Send Booking &amp; Estimate Emails Automatically</span>
+                      <ToggleSwitch
+                        checked={settings.sendBookingAndEstimateEmails ?? true}
+                        onChange={(checked) =>
+                          patchAgency({ sendBookingAndEstimateEmails: checked })
+                        }
+                        label="Send booking and estimate emails automatically"
+                        accent="emerald"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* DNS Authentication Checklist */}
+                <div className="rounded-xl bg-[#090B10] border border-white/[0.07] p-3.5 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-[11px] font-semibold text-slate-200">
+                      Domain Authentication Status ({SITE_DOMAIN})
+                    </p>
+                    <span className="text-[10px] font-mono-num text-emerald-400">
+                      RECEIVE (CLOUDFLARE) + SEND (RESEND)
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 text-[11px]">
+                    {[
+                      { label: 'MX Inbound', value: 'Cloudflare Active' },
+                      { label: 'DKIM Signing', value: `resend._domainkey` },
+                      { label: 'SPF / Return-Path', value: `send.${SITE_DOMAIN}` },
+                      { label: 'DMARC Policy', value: 'p=quarantine' },
+                    ].map((rec) => (
+                      <div
+                        key={rec.label}
+                        className="rounded-lg bg-[#06070A] border border-white/[0.06] px-2.5 py-2"
+                      >
+                        <div className="flex items-center gap-1.5 text-emerald-400 font-semibold">
+                          <Check className="w-3 h-3 shrink-0" />
+                          <span>{rec.label}</span>
+                        </div>
+                        <p className="font-mono-num text-[10px] text-slate-400 mt-0.5 truncate">
+                          {rec.value}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Send Test Email */}
+                <div className="pt-3 border-t border-white/[0.06] flex flex-wrap items-end gap-3">
+                  <div className="flex-1 min-w-[220px]">
+                    <label className="block text-[11px] text-slate-400 mb-1">
+                      Send Test Email (uses {settings.defaultFromAddress || `support@${SITE_DOMAIN}`})
+                    </label>
+                    <input
+                      type="email"
+                      value={testEmailTo}
+                      onChange={(e) => setTestEmailTo(e.target.value)}
+                      placeholder={
+                        settings.founderEmail ||
+                        settings.routingTargetEmail ||
+                        'delivered@resend.dev'
+                      }
+                      className="os-input w-full px-3 py-2 font-mono-num text-xs"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    disabled={sendingTestEmail}
+                    onClick={async () => {
+                      const target = (
+                        testEmailTo.trim() ||
+                        settings.founderEmail ||
+                        settings.routingTargetEmail ||
+                        ''
+                      ).trim();
+                      if (!target) {
+                        pushToast({
+                          tone: 'warning',
+                          title: 'Enter a recipient email address',
+                        });
+                        return;
+                      }
+                      setSendingTestEmail(true);
+                      try {
+                        const fromEmail =
+                          settings.defaultFromAddress || `support@${SITE_DOMAIN}`;
+                        const fromName =
+                          settings.defaultFromName ||
+                          settings.agencyName ||
+                          'Pocket Desk';
+                        const res = await fetch('/api/integrations/gmail/send', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({
+                            tenantId: 'hq',
+                            to: target,
+                            fromEmail,
+                            fromName,
+                            replyTo: fromEmail,
+                            subject: `Pocket Desk Test Email from ${fromEmail}`,
+                            bodyText: `This is a live test email sent from ${fromName} <${fromEmail}> via Pocket Desk Agency Settings.${
+                              settings.emailSignature
+                                ? `\n\n${settings.emailSignature}`
+                                : ''
+                            }`,
+                          }),
+                        });
+                        const data = (await res.json().catch(() => ({}))) as {
+                          ok?: boolean;
+                          mode?: string;
+                          messageId?: string;
+                          error?: string;
+                        };
+                        if (!res.ok || !data.ok) {
+                          pushToast({
+                            tone: 'warning',
+                            title: 'Test Email Failed',
+                            description: data.error || `HTTP ${res.status}`,
+                          });
+                          return;
+                        }
+                        pushToast({
+                          title: `Test Email Sent via ${data.mode || 'email'}`,
+                          description: `From ${fromEmail} → ${target}${
+                            data.messageId ? ` (${data.messageId})` : ''
+                          }`,
+                        });
+                      } catch (err) {
+                        pushToast({
+                          tone: 'warning',
+                          title: 'Test Email Error',
+                          description:
+                            err instanceof Error ? err.message : 'Network error',
+                        });
+                      } finally {
+                        setSendingTestEmail(false);
+                      }
+                    }}
+                    className="os-btn-primary px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    {sendingTestEmail ? 'Sending Test...' : 'Send Test Email'}
+                  </button>
+                </div>
+              </div>
+
+              <InboundEmailRoutingPanel
+                tenantId="hq"
+                onOpenInbox={() => router.push('/hq/outreach')}
+              />
+            </div>
           )}
 
           {activeTab === 'team' && (

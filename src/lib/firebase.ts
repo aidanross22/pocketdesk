@@ -244,6 +244,7 @@ export async function connectGoogleWorkspaceWithPopup(
     const provider = new GoogleAuthProvider();
     provider.addScope('https://www.googleapis.com/auth/userinfo.email');
     if (scope === 'all' || scope === 'calendar') {
+      provider.addScope('https://www.googleapis.com/auth/calendar');
       provider.addScope('https://www.googleapis.com/auth/calendar.events');
       provider.addScope('https://www.googleapis.com/auth/calendar.readonly');
     }

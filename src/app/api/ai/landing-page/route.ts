@@ -11,7 +11,7 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   try {
     const body = (await request.json()) as {
-      mode?: 'full_site' | 'rewrite_section';
+      mode?: 'full_site' | 'rewrite_section' | 'generate_seo';
       businessName?: string;
       vertical?: string;
       city?: string;
@@ -25,14 +25,76 @@ export async function POST(request: NextRequest) {
       currentHeadline?: string;
       currentSubheadline?: string;
       instruction?: string;
+      targetDomain?: string;
     };
 
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
+      if (body.mode === 'generate_seo') {
+        const bName = body.businessName?.trim() || 'Pocket Desk';
+        const city = body.city?.trim() || 'your area';
+        const svcList = (body.services || []).map((s) => s.name).slice(0, 4);
+        const vert = body.vertical || 'local service';
+        return NextResponse.json({
+          fallback: true,
+          model: 'local-template',
+          data: {
+            seoTitle: `${bName} — Trusted ${vert} in ${city} | Instant Quotes & Booking`.slice(0, 60),
+            seoDescription: `Book ${bName} in ${city} online in seconds.${
+              svcList.length > 0 ? ` Services: ${svcList.join(', ')}.` : ''
+            } Fast estimates, verified 5-star care, and instant text confirmation.`.slice(0, 158),
+            seoKeywords: [
+              bName,
+              `${vert} ${city}`,
+              `book ${vert} online`,
+              ...svcList,
+              `best ${vert} near me`,
+            ]
+              .filter(Boolean)
+              .join(', '),
+            ogTitle: `${bName} | Fast Quotes & Online Booking in ${city}`,
+            ogDescription: `Get an instant quote or book directly with ${bName} in ${city}. Fast replies and upfront pricing.`,
+          },
+        });
+      }
       return NextResponse.json({ fallback: true, model: 'local-template' });
     }
 
     const ai = new GoogleGenAI({ apiKey });
+
+    if (body.mode === 'generate_seo') {
+      const seoPrompt = `Generate high-ranking local SEO and Open Graph metadata for this website.
+Business: ${body.businessName || 'Pocket Desk'}
+Domain: ${body.targetDomain || 'getpocketdesk.ca'}
+Vertical: ${body.vertical || 'local service business software'}
+City / Region: ${body.city || 'Canada & North America'}
+Services: ${(body.services || []).map((s) => s.name).join(', ') || 'Missed-call text-back, instant quotes, online booking'}
+Notes: ${body.businessNotes || ''}
+
+Rules:
+- Keep seoTitle <= 60 characters, compelling and keyword-rich.
+- Keep seoDescription <= 158 characters, action-oriented with clear value prop.
+- Provide 6-10 comma-separated seoKeywords.
+- Never use corporate CRM jargon like pipeline, funnel, MQL, or lead if vertical is a local service business.
+- Return ONLY valid JSON matching:
+{
+  "seoTitle": "string",
+  "seoDescription": "string",
+  "seoKeywords": "string",
+  "ogTitle": "string",
+  "ogDescription": "string"
+}`;
+      const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: seoPrompt,
+        config: { responseMimeType: 'application/json' },
+      });
+      return NextResponse.json({
+        fallback: false,
+        model: 'gemini-2.5-flash',
+        data: JSON.parse(response.text || '{}'),
+      });
+    }
 
     if (body.mode === 'rewrite_section') {
       const prompt = `You are rewriting a single section of a local service business website.

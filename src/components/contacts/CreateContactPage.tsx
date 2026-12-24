@@ -148,6 +148,7 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
   const [email, setEmail] = useState('');
   const [companyOrCity, setCompanyOrCity] = useState('');
   const [address, setAddress] = useState('');
+  const [contactType, setContactType] = useState<'lead' | 'regular'>('lead');
   const [statusLabel, setStatusLabel] = useState(statusOptions[0]);
 
   // Assignment, Source & Dates
@@ -385,6 +386,7 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
         name: name.trim(),
         phone: phone.trim(),
         email: email.trim() || undefined,
+        contactType,
         companyOrCity: companyOrCity.trim() || undefined,
         address: address.trim() || undefined,
         assignedTo: assignedTo || undefined,
@@ -591,6 +593,33 @@ export function CreateContactPage({ tenant }: CreateContactPageProps) {
               </div>
 
               <div className="sm:col-span-2">
+                <label className="block pd-eyebrow mb-2">
+                  Contact Type
+                </label>
+                <div className="flex flex-wrap gap-2 mb-4">
+                  {(
+                    [
+                      { id: 'lead' as const, label: isHQ ? 'Lead' : 'New Request', activeCls: 'bg-amber-500/20 border-amber-400/50 text-amber-200' },
+                      { id: 'regular' as const, label: 'Regular', activeCls: 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200' },
+                    ]
+                  ).map((opt) => {
+                    const active = contactType === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setContactType(opt.id)}
+                        className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+                          active
+                            ? opt.activeCls
+                            : 'bg-[#090B12]/90 border-white/[0.08] text-zinc-400 hover:border-white/[0.16] hover:text-zinc-200'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
                 <label className="block pd-eyebrow mb-2">
                   {isHQ ? 'Outreach Status' : 'Job Status'}
                 </label>

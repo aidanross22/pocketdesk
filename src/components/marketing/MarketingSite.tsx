@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import './marketing.css';
 import { geminiService } from '@/services/geminiService';
 import { encodeMagicConfig } from '@/services/dataService';
@@ -20,6 +20,32 @@ import { PricingAndFooter } from './PricingAndFooter';
 
 export function MarketingSite() {
   const { db, pushToast } = usePocketDesk();
+  const siteOverrides = db.marketingSiteOverrides;
+
+  useEffect(() => {
+    if (!siteOverrides) return;
+    if (siteOverrides.seoTitle) {
+      document.title = siteOverrides.seoTitle;
+    }
+    if (siteOverrides.seoDescription) {
+      let meta = document.querySelector('meta[name="description"]');
+      if (!meta) {
+        meta = document.createElement('meta');
+        meta.setAttribute('name', 'description');
+        document.head.appendChild(meta);
+      }
+      meta.setAttribute('content', siteOverrides.seoDescription);
+    }
+    if (siteOverrides.seoKeywords) {
+      let kw = document.querySelector('meta[name="keywords"]');
+      if (!kw) {
+        kw = document.createElement('meta');
+        kw.setAttribute('name', 'keywords');
+        document.head.appendChild(kw);
+      }
+      kw.setAttribute('content', siteOverrides.seoKeywords);
+    }
+  }, [siteOverrides]);
 
   const publicSupportEmail =
     db.agencySettings?.supportEmail || DEFAULT_SUPPORT_EMAIL;
@@ -187,6 +213,7 @@ export function MarketingSite() {
             onOpenFullOS={handleOpenFullOS}
             onCopyMagicLink={handleCopyMagicLink}
             onReplayRescue={handleReplayRescue}
+            overrides={siteOverrides}
           />
 
           <WorkflowScrollytelling />
@@ -220,6 +247,7 @@ export function MarketingSite() {
             supportOpen={supportOpen}
             onSetSupportOpen={setSupportOpen}
             onToast={pushToast}
+            overrides={siteOverrides}
           />
         </main>
       </div>

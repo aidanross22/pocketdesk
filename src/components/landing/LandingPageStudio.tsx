@@ -35,6 +35,7 @@ import {
   createPageSection,
 } from '@/lib/landingBuilder';
 import { CustomFormsAndSurveysStudio } from './CustomFormsAndSurveysStudio';
+import { GetPocketDeskMarketingEditor } from './GetPocketDeskMarketingEditor';
 import {
   CustomFormDef,
   CustomSurveyDef,
@@ -119,7 +120,7 @@ export function LandingPageStudio({ tenant }: LandingPageStudioProps) {
   const addonFee = db.agencySettings.landingPageAddonFee ?? 99;
 
   // Studio UI states
-  const [studioMode, setStudioMode] = useState<'canvas' | 'forms_surveys'>(
+  const [studioMode, setStudioMode] = useState<'canvas' | 'forms_surveys' | 'marketing_home'>(
     'canvas'
   );
   const [formsInitialMode, setFormsInitialMode] = useState<
@@ -231,8 +232,10 @@ export function LandingPageStudio({ tenant }: LandingPageStudioProps) {
       },
       page: savedPage,
       reviews: targetReviews,
+      customForms: targetForms,
+      customSurveys: targetSurveys,
     });
-  }, [savedPage, targetReviews, targetTenant]);
+  }, [savedPage, targetForms, targetReviews, targetSurveys, targetTenant]);
 
   const portableUrl = encodedPortableParam
     ? `${origin}${livePath}?p=${encodedPortableParam}`
@@ -1002,8 +1005,17 @@ export function LandingPageStudio({ tenant }: LandingPageStudioProps) {
   );
   const requestAttributionLive = Boolean(savedPage?.published);
 
-  const activeLandingTab: 'canvas' | 'forms' | 'surveys' | 'responses' =
-    studioMode === 'canvas' ? 'canvas' : formsInitialMode;
+  const activeLandingTab:
+    | 'canvas'
+    | 'marketing_home'
+    | 'forms'
+    | 'surveys'
+    | 'responses' =
+    studioMode === 'canvas'
+      ? 'canvas'
+      : studioMode === 'marketing_home'
+      ? 'marketing_home'
+      : formsInitialMode;
 
   return (
     <div className="space-y-3.5">
@@ -1261,6 +1273,8 @@ export function LandingPageStudio({ tenant }: LandingPageStudioProps) {
           onChange={(next) => {
             if (next === 'canvas') {
               setStudioMode('canvas');
+            } else if (next === 'marketing_home') {
+              setStudioMode('marketing_home');
             } else {
               setFormsInitialMode(next);
               setStudioMode('forms_surveys');
@@ -1268,6 +1282,15 @@ export function LandingPageStudio({ tenant }: LandingPageStudioProps) {
           }}
           items={[
             { id: 'canvas' as const, label: 'Website Canvas', icon: Globe },
+            ...(isHQ
+              ? [
+                  {
+                    id: 'marketing_home' as const,
+                    label: 'getpocketdesk.ca',
+                    icon: Rocket,
+                  },
+                ]
+              : []),
             {
               id: 'forms' as const,
               label: 'Custom Forms',
@@ -1330,7 +1353,9 @@ export function LandingPageStudio({ tenant }: LandingPageStudioProps) {
         </div>
       </div>
 
-      {studioMode === 'forms_surveys' ? (
+      {studioMode === 'marketing_home' ? (
+        <GetPocketDeskMarketingEditor />
+      ) : studioMode === 'forms_surveys' ? (
         <CustomFormsAndSurveysStudio
           key={`${targetTenant.id}-${formsInitialMode}`}
           tenant={targetTenant}
@@ -1460,7 +1485,20 @@ export function LandingPageStudio({ tenant }: LandingPageStudioProps) {
             onCopyLiveUrl={() => copyLink(liveUrl, 'canonical')}
             onCopyPortableUrl={() => copyLink(portableUrl, 'portable')}
             conversionRate={conversionRate}
-            onUpdateSeo={(patch) => commitPagePatch(patch)}
+            onUpdateSeo={(patch) => {
+              commitPagePatch(patch);
+              if ('customDomain' in patch || 'customDomainVerified' in patch) {
+                dataService.updateTenantCustomDomain(
+                  targetTenant.id,
+                  patch.customDomain !== undefined
+                    ? patch.customDomain || ''
+                    : savedPage?.customDomain || '',
+                  patch.customDomainVerified !== undefined
+                    ? Boolean(patch.customDomainVerified)
+                    : Boolean(savedPage?.customDomainVerified)
+                );
+              }
+            }}
           />
         </div>
       )}

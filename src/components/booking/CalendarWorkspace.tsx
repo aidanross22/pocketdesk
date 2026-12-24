@@ -1206,10 +1206,10 @@ export function CalendarWorkspace({
                                     height,
                                     background: BUSY_STRIPE_BG,
                                   }}
-                                  className="absolute inset-x-1 z-10 rounded-lg border border-slate-500/35 px-2 py-1 pointer-events-none"
+                                  className="absolute inset-x-1 z-[4] rounded-lg border border-slate-600/30 bg-slate-800/45 px-2 py-1 pointer-events-none opacity-75"
                                 >
-                                  <p className="text-[10px] font-semibold text-slate-300 truncate">
-                                    {w.summary || 'Busy (Google Calendar)'}
+                                  <p className="text-[10px] font-medium text-slate-400 truncate">
+                                    Busy
                                   </p>
                                 </div>
                               );
@@ -1454,10 +1454,10 @@ export function CalendarWorkspace({
                                   className="rounded-xl border border-slate-500/35 px-3.5 py-2.5 flex items-center justify-between gap-2"
                                 >
                                   <span className="text-xs font-semibold text-slate-200">
-                                    {w.summary || 'Busy (Google Calendar)'}
+                                    {w.summary || 'Busy'}
                                   </span>
-                                  <span className="font-mono-num text-[11px] text-slate-400">
-                                    Blocked
+                                  <span className="font-mono-num text-[10px] uppercase px-2 py-0.5 rounded bg-slate-700/60 text-slate-300">
+                                    Busy
                                   </span>
                                 </div>
                               ))}
@@ -1801,15 +1801,32 @@ export function CalendarWorkspace({
 
                               {cellBusy.length > 0 && (
                                 <span
-                                  title="Google Calendar busy block synced"
-                                  className="text-[9px] font-mono-num px-1.5 py-0.5 rounded bg-slate-500/15 text-slate-400"
+                                  title="Personal Google Calendar busy time — not an appointment"
+                                  className="text-[9px] font-mono-num px-1.5 py-0.5 rounded bg-slate-500/15 border border-slate-500/25 text-slate-400"
                                 >
-                                  GCal
+                                  {cellBusy.length} Busy
                                 </span>
                               )}
                             </div>
 
                             <div className="space-y-1 flex-1">
+                              {cellBusy.slice(0, 2).map((w, bIdx) => (
+                                <div
+                                  key={`${cell.dateKey}-mbusy-${bIdx}`}
+                                  title="Personal calendar block (Busy)"
+                                  className="w-full text-left px-1.5 py-0.5 rounded-lg border border-slate-600/25 bg-slate-800/45 text-[9px] text-slate-400 opacity-70 flex items-center gap-1 pointer-events-none"
+                                >
+                                  <span className="font-mono-num shrink-0 tabular-nums">
+                                    {new Date(w.start).toLocaleTimeString([], {
+                                      hour: 'numeric',
+                                      minute: '2-digit',
+                                    })}
+                                  </span>
+                                  <span className="truncate font-medium">
+                                    Busy
+                                  </span>
+                                </div>
+                              ))}
                               {cellApts.slice(0, 3).map((apt) => (
                                 <button
                                   key={apt.id}
@@ -1993,6 +2010,7 @@ export function CalendarWorkspace({
               {viewMode === 'agenda' && (
                 <AgendaView
                   appointments={filteredAppointments}
+                  busyWindows={busyWindows}
                   cursorDate={cursorDate}
                   todayKey={todayKey}
                   hydrated={hydrated}

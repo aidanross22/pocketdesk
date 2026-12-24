@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { PocketDeskLogo, PocketDeskWordmark } from '@/components/ui/PocketDeskLogo';
 import { dataService } from '@/services/dataService';
+import { MarketingSiteOverrides } from '@/types/pocketdesk';
 import { FAQ_ITEMS } from './marketingData';
 import { useMarketingScrollTo } from './SmoothScrollProvider';
 
@@ -34,6 +35,7 @@ interface PricingAndFooterProps {
   supportOpen: boolean;
   onSetSupportOpen: (open: boolean) => void;
   onToast: (msg: { title: string; description?: string }) => void;
+  overrides?: MarketingSiteOverrides;
 }
 
 export function PricingAndFooter({
@@ -47,6 +49,7 @@ export function PricingAndFooter({
   supportOpen,
   onSetSupportOpen,
   onToast,
+  overrides,
 }: PricingAndFooterProps) {
   const scrollTo = useMarketingScrollTo();
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
@@ -55,9 +58,12 @@ export function PricingAndFooter({
   const [supportMessage, setSupportMessage] = useState('');
   const [supportSent, setSupportSent] = useState(false);
 
-  const wedgePrice = billingCycle === 'annual' ? 159 : 199;
-  const fullOsPrice = billingCycle === 'annual' ? 359 : 449;
-  const websiteAddonPrice = billingCycle === 'annual' ? 79 : 99;
+  const starterBase = overrides?.starterPriceMonthly ?? 199;
+  const growthBase = overrides?.growthPriceMonthly ?? 449;
+  const addonBase = overrides?.landingAddonPriceMonthly ?? 99;
+  const wedgePrice = billingCycle === 'annual' ? Math.round(starterBase * 0.8) : starterBase;
+  const fullOsPrice = billingCycle === 'annual' ? Math.round(growthBase * 0.8) : growthBase;
+  const websiteAddonPrice = billingCycle === 'annual' ? Math.round(addonBase * 0.8) : addonBase;
 
   return (
     <>
@@ -377,7 +383,7 @@ export function PricingAndFooter({
               Calgary, AB · Serving Canada &amp; North America
             </span>
             <h3 className="mkt-display text-2xl sm:text-3xl font-bold text-slate-50">
-              Put your business in your pocket.
+              {overrides?.closingHeadline || 'Put your business in your pocket.'}
             </h3>
             <p className="text-sm text-slate-300 leading-relaxed">
               Built for hands-on operators who take pride in their work. Skip the bloated software contracts and talk straight to our Calgary product team anytime.
@@ -387,7 +393,7 @@ export function PricingAndFooter({
                 href="/book/pocket-desk"
                 className="mkt-cta-gradient px-5 py-2.5 rounded-xl text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2"
               >
-                Book a 10-Min Demo
+                {overrides?.closingCtaLabel || 'Book a 10-Min Demo'}
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <button

@@ -14,6 +14,7 @@ import {
   RefreshCw,
   Search,
   Tag,
+  Trash2,
   Upload,
   Users,
   X,
@@ -22,7 +23,9 @@ import { usePocketDesk } from '@/components/providers/PocketDeskProvider';
 import { useOptionalWorkspaceRoute } from '@/components/workspace/WorkspaceRouteContext';
 import { dataService } from '@/services/dataService';
 import { ContactDetailWorkspace } from './ContactDetailWorkspace';
+import { DeleteContactConfirmModal } from './DeleteContactConfirmModal';
 import {
+  ContactKind,
   ContactRecord,
   ContactSource,
   Tenant,
@@ -304,9 +307,24 @@ export function ContactsPageView({ tenant, onNavigate }: ContactsPageViewProps) 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTagFilter, setSelectedTagFilter] = useState<string>('all');
   const [sourceFilter, setSourceFilter] = useState<'all' | ContactSource>('all');
+  const [typeFilter, setTypeFilter] = useState<'all' | ContactKind>('all');
   const [sortMode, setSortMode] = useState<SortMode>('newest');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [bulkTagInput, setBulkTagInput] = useState('');
+  const [contactPendingDelete, setContactPendingDelete] =
+    useState<ContactRecord | null>(null);
+  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
+
+  const leadLabel = isHQ ? 'Lead' : 'New Request';
+  const getKind = (c: ContactRecord): ContactKind => c.contactType || 'lead';
+  const leadCount = useMemo(
+    () => contacts.filter((c) => getKind(c) === 'lead').length,
+    [contacts]
+  );
+  const regularCount = useMemo(
+    () => contacts.filter((c) => getKind(c) === 'regular').length,
+    [contacts]
+  );
 
   // Quick row inline tag adder
   const [inlineTagContactId, setInlineTagContactId] = useState<string | null>(
@@ -335,6 +353,9 @@ export function ContactsPageView({ tenant, onNavigate }: ContactsPageViewProps) 
   const filteredContacts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const list = contacts.filter((c) => {
+      if (typeFilter !== 'all' && getKind(c) !== typeFilter) {
+        return false;
+      }
       if (
         selectedTagFilter !== 'all' &&
         !c.tags.some(
@@ -374,7 +395,7 @@ export function ContactsPageView({ tenant, onNavigate }: ContactsPageViewProps) 
       const dateB = b.importedAt || b.createdAt;
       return dateA < dateB ? 1 : -1;
     });
-  }, [contacts, searchQuery, selectedTagFilter, sortMode, sourceFilter]);
+  }, [contacts, searchQuery, selectedTagFilter, sortMode, sourceFilter, typeFilter]);
 
   const activeContact: ContactRecord | undefined = useMemo(
     () => contacts.find((c) => c.id === activeContactId),
@@ -673,6 +694,33 @@ export function ContactsPageView({ tenant, onNavigate }: ContactsPageViewProps) 
           </div>
         </div>
 
+        {/* Lead / Regular Classification Pills */}
+        <div className="flex flex-wrap items-center gap-1.5 pt-1">
+          <span className="text-[11px] text-slate-500 inline-flex items-center gap-1 mr-1">
+            Type:
+          </span>
+          {(
+            [
+              { id: 'all', label: `All (${contacts.length})`, activeCls: 'bg-white/[0.12] border-white/25 text-white' },
+              { id: 'lead', label: `${leadLabel} (${leadCount})`, activeCls: 'bg-amber-500/20 border-amber-400/50 text-amber-200' },
+              { id: 'regular', label: `Regular (${regularCount})`, activeCls: 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200' },
+            ] as const
+          ).map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => setTypeFilter(opt.id)}
+              className={`px-2.5 py-1 rounded-full text-[11px] border cursor-pointer transition-colors ${
+                typeFilter === opt.id
+                  ? `${opt.activeCls} font-semibold`
+                  : 'bg-white/[0.04] border-white/10 text-slate-300 hover:bg-white/[0.08]'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+
         {/* Tag Filter Pills */}
         <div className="flex flex-wrap items-center gap-1.5 pt-1">
           <span className="text-[11px] text-slate-500 inline-flex items-center gap-1 mr-1">
@@ -713,7 +761,7 @@ export function ContactsPageView({ tenant, onNavigate }: ContactsPageViewProps) 
           })}
         </div>
 
-        {/* Bulk Tag Bar */}
+        {/* Bulk Action Bar */}
         {selectedIds.length > 0 && (
           <form
             onSubmit={handleBulkAssignTag}
@@ -723,6 +771,26 @@ export function ContactsPageView({ tenant, onNavigate }: ContactsPageViewProps) 
               {selectedIds.length} contact{selectedIds.length === 1 ? '' : 's'} selected
             </span>
             <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const n = dataService.bulkSetContactType(tenant.id, selectedIds, 'lead');
+                  pushToast({ title: `Marked ${n} as ${leadLabel}` });
+                }}
+                className="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-xs text-amber-200 cursor-pointer"
+              >
+                Set {leadLabel}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const n = dataService.bulkSetContactType(tenant.id, selectedIds, 'regular');
+                  pushToast({ title: `Marked ${n} as Regular` });
+                }}
+                className="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-xs text-emerald-200 cursor-pointer"
+              >
+                Set Regular
+              </button>
               <input
                 type="text"
                 value={bulkTagInput}
@@ -735,6 +803,14 @@ export function ContactsPageView({ tenant, onNavigate }: ContactsPageViewProps) 
                 className="os-btn-primary px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer"
               >
                 Apply Tag
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmBulkDelete(true)}
+                className="px-2.5 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-500/35 text-xs font-medium text-red-200 inline-flex items-center gap-1 cursor-pointer"
+              >
+                <Trash2 className="w-3 h-3" />
+                Delete
               </button>
               <button
                 type="button"
@@ -795,6 +871,7 @@ export function ContactsPageView({ tenant, onNavigate }: ContactsPageViewProps) 
               setSearchQuery('');
               setSelectedTagFilter('all');
               setSourceFilter('all');
+              setTypeFilter('all');
             }}
             className="pd-btn-secondary px-3.5 py-1.5 rounded-xl text-xs text-slate-200 cursor-pointer"
           >
@@ -847,15 +924,40 @@ export function ContactsPageView({ tenant, onNavigate }: ContactsPageViewProps) 
                       </td>
 
                       <td className="py-3.5 px-3.5 align-top">
-                        <button
-                          type="button"
-                          onClick={() => setActiveContactId(contact.id)}
-                          className="text-left group cursor-pointer"
-                        >
-                          <p className="font-semibold text-slate-100 group-hover:text-sky-300 transition-colors">
-                            {contact.name}
-                          </p>
+                        <div className="space-y-1">
+                          <button
+                            type="button"
+                            onClick={() => setActiveContactId(contact.id)}
+                            className="text-left group cursor-pointer block"
+                          >
+                            <p className="font-semibold text-slate-100 group-hover:text-sky-300 transition-colors">
+                              {contact.name}
+                            </p>
+                          </button>
                           <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                            <button
+                              type="button"
+                              title={`Click to switch between ${leadLabel} and Regular`}
+                              onClick={() => {
+                                const next: ContactKind =
+                                  getKind(contact) === 'lead' ? 'regular' : 'lead';
+                                dataService.updateContact(contact.id, {
+                                  contactType: next,
+                                });
+                                pushToast({
+                                  title: `${contact.name} marked as ${
+                                    next === 'lead' ? leadLabel : 'Regular'
+                                  }`,
+                                });
+                              }}
+                              className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border cursor-pointer transition-colors ${
+                                getKind(contact) === 'regular'
+                                  ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300 hover:bg-emerald-500/25'
+                                  : 'bg-amber-500/15 border-amber-400/40 text-amber-200 hover:bg-amber-500/25'
+                              }`}
+                            >
+                              {getKind(contact) === 'regular' ? 'Regular' : leadLabel}
+                            </button>
                             {contact.companyOrCity && (
                               <span className="text-[11px] text-slate-400">
                                 {contact.companyOrCity}
@@ -867,7 +969,7 @@ export function ContactsPageView({ tenant, onNavigate }: ContactsPageViewProps) 
                               {srcMeta.label}
                             </span>
                           </div>
-                        </button>
+                        </div>
                       </td>
 
                       <td className="py-3.5 px-3.5 align-top space-y-1">
@@ -1025,6 +1127,15 @@ export function ContactsPageView({ tenant, onNavigate }: ContactsPageViewProps) 
                           >
                             Open Profile
                           </button>
+                          <button
+                            type="button"
+                            title="Delete contact"
+                            aria-label={`Delete ${contact.name}`}
+                            onClick={() => setContactPendingDelete(contact)}
+                            className="p-1.5 rounded-lg bg-white/[0.04] hover:bg-red-500/20 border border-white/10 hover:border-red-500/35 text-slate-400 hover:text-red-300 cursor-pointer transition-colors"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -1149,6 +1260,38 @@ export function ContactsPageView({ tenant, onNavigate }: ContactsPageViewProps) 
           </div>
         </div>
       )}
+
+      <DeleteContactConfirmModal
+        open={Boolean(contactPendingDelete)}
+        contactName={contactPendingDelete?.name}
+        onCancel={() => setContactPendingDelete(null)}
+        onConfirm={() => {
+          if (!contactPendingDelete) return;
+          const target = contactPendingDelete;
+          dataService.deleteContact(target.id, tenant.id);
+          setSelectedIds((prev) => prev.filter((id) => id !== target.id));
+          if (activeContactId === target.id) setActiveContactId(null);
+          setContactPendingDelete(null);
+          pushToast({ title: `Deleted ${target.name}` });
+        }}
+      />
+
+      <DeleteContactConfirmModal
+        open={confirmBulkDelete}
+        count={selectedIds.length}
+        onCancel={() => setConfirmBulkDelete(false)}
+        onConfirm={() => {
+          const removed = dataService.deleteContacts(tenant.id, selectedIds);
+          if (activeContactId && selectedIds.includes(activeContactId)) {
+            setActiveContactId(null);
+          }
+          setSelectedIds([]);
+          setConfirmBulkDelete(false);
+          pushToast({
+            title: `Deleted ${removed} contact${removed === 1 ? '' : 's'}`,
+          });
+        }}
+      />
     </div>
   );
 }

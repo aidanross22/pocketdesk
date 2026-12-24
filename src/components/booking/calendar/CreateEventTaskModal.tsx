@@ -47,7 +47,7 @@ interface CreateEventTaskModalProps {
 
 export function CreateEventTaskModal(props: CreateEventTaskModalProps) {
   const { open, initial } = props;
-  const formKey = `${initial.tab}-${initial.dateStr || ''}-${initial.hour ?? ''}-${initial.contactName || ''}-${initial.taskTitle || ''}`;
+  const formKey = `${initial.tab}-${initial.dateStr || ''}-${initial.hour ?? ''}-${initial.serviceId || ''}-${initial.contactName || ''}-${initial.taskTitle || ''}`;
 
   return (
     <AnimatePresence>
@@ -76,8 +76,13 @@ function CreateEventTaskModalBody({
   );
   const [bookingHour, setBookingHour] = useState<number>(initial.hour ?? 10);
   const [bookingServiceId, setBookingServiceId] = useState<string>(
-    initial.serviceId || tenant.services[0]?.id || ''
+    initial.serviceId || tenant.services[0]?.id || '__custom__'
   );
+  const [customServiceName, setCustomServiceName] = useState('');
+  const [customDurationMins, setCustomDurationMins] = useState<number>(
+    rule.slotDurationMins || 60
+  );
+  const [customPrice, setCustomPrice] = useState<string>('0');
   const [bookingConvId, setBookingConvId] = useState<string>(
     initial.conversationId || ''
   );
@@ -124,10 +129,26 @@ function CreateEventTaskModalBody({
       return;
     }
 
-    const svc =
-      tenant.services.find((s) => s.id === bookingServiceId) ||
-      tenant.services[0];
-    const durationMins = svc?.durationMins || rule.slotDurationMins || 60;
+    const isCustom = bookingServiceId === '__custom__';
+    if (isCustom && !customServiceName.trim()) {
+      setBookingError('Please enter a title for your custom appointment.');
+      return;
+    }
+
+    const svc = isCustom
+      ? undefined
+      : tenant.services.find((s) => s.id === bookingServiceId) ||
+        tenant.services[0];
+    const resolvedServiceId = isCustom ? 'custom' : svc?.id || 'svc-custom';
+    const resolvedServiceName = isCustom
+      ? customServiceName.trim()
+      : svc?.name || (isHQ ? 'System Walkthrough Demo' : 'Service');
+    const resolvedPrice = isCustom
+      ? Math.max(0, Number(customPrice) || 0)
+      : svc?.defaultPrice || 290;
+    const durationMins = isCustom
+      ? Math.max(15, Math.min(480, Number(customDurationMins) || 60))
+      : svc?.durationMins || rule.slotDurationMins || 60;
     const [y, m, d] = bookingDateStr.split('-').map(Number);
     if (!y || !m || !d) {
       setBookingError('Please select a valid date.');
@@ -152,7 +173,7 @@ function CreateEventTaskModalBody({
       (integration.googleCalendar.twoWaySync || bookingAttachMeet)
     ) {
       const createdRemote = await pushCalendarCreate(tenant.id, {
-        summary: `${svc?.name || 'Appointment'} — ${bookingName.trim()}`,
+        summary: `${resolvedServiceName} — ${bookingName.trim()}`,
         description:
           bookingNotes.trim() || `Booked inside ${tenant.name} Calendar`,
         startsAt,
@@ -166,16 +187,18 @@ function CreateEventTaskModalBody({
     }
 
     const result = dataService.bookAppointment(tenant.id, {
-      serviceId: svc?.id || 'svc-custom',
-      serviceName: svc?.name || (isHQ ? 'System Walkthrough Demo' : 'Service'),
+      serviceId: resolvedServiceId,
+      serviceName: resolvedServiceName,
       customerName: bookingName.trim(),
       customerPhone: bookingPhone.trim(),
       customerEmail: bookingEmail.trim() || undefined,
       startsAt,
       endsAt,
-      price: svc?.defaultPrice || 290,
+      price: resolvedPrice,
       depositPaid:
-        bookingPayDeposit && svc?.depositAmount ? svc.depositAmount : undefined,
+        !isCustom && bookingPayDeposit && svc?.depositAmount
+          ? svc.depositAmount
+          : undefined,
       notes: bookingNotes.trim() || undefined,
       conversationId: bookingConvId || undefined,
       meetLink,
@@ -348,8 +371,59 @@ function CreateEventTaskModalBody({
                         {s.name} ({s.durationMins}m · ${s.defaultPrice})
                       </option>
                     ))}
+                    <option value="__custom__">+ Custom appointment...</option>
                   </select>
                 </div>
+
+                {bookingServiceId === '__custom__' && (
+                  <div className="rounded-xl bg-[#090B12]/90 border border-sky-400/25 p-3 space-y-2.5">
+                    <div>
+                      <label className="block text-[11px] text-sky-200 mb-1">
+                        Custom Appointment Title
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={customServiceName}
+                        onChange={(e) => setCustomServiceName(e.target.value)}
+                        placeholder={isHQ ? 'e.g. Custom Partner Strategy Call' : 'e.g. Custom On-Site Inspection'}
+                        className="os-input w-full rounded-lg px-3 py-1.5 text-xs"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block text-[11px] text-slate-400 mb-1">
+                          Duration (mins)
+                        </label>
+                        <select
+                          value={customDurationMins}
+                          onChange={(e) => setCustomDurationMins(Number(e.target.value))}
+                          className="os-input w-full rounded-lg px-2.5 py-1.5 font-mono-num text-xs"
+                        >
+                          {[15, 30, 45, 60, 90, 120, 180, 240].map((m) => (
+                            <option key={m} value={m}>
+                              {m} min
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[11px] text-slate-400 mb-1">
+                          Price ($)
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="1"
+                          value={customPrice}
+                          onChange={(e) => setCustomPrice(e.target.value)}
+                          placeholder="0"
+                          className="os-input w-full rounded-lg px-2.5 py-1.5 font-mono-num text-xs"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
 
                 {conversations.length > 0 && (
                   <div>

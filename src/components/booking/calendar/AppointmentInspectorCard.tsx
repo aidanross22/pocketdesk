@@ -66,12 +66,15 @@ export function AppointmentInspectorCard({
 
   async function handleAttachMeetLink() {
     try {
+      const calInteg = dataService.getWorkspaceIntegration(tenant.id).googleCalendar;
       const res = await fetch('/api/integrations/google/calendar/events', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          action: 'createEvent',
+          action: appointment.googleEventId ? 'updateEvent' : 'createEvent',
           tenantId: tenant.id,
+          calendarId: calInteg.selectedCalendarId || 'primary',
+          eventId: appointment.googleEventId || undefined,
           summary: appointment.title,
           startsAt: appointment.startsAt,
           endsAt: appointment.endsAt,

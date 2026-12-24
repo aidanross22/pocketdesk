@@ -15,7 +15,12 @@ export type FeatureFlagKey =
   | 'database_reactivation'
   | 'crew_dispatch_board'
   | 'ai_voice_receptionist'
-  | 'recurring_maintenance_clubs';
+  | 'recurring_maintenance_clubs'
+  | 'hq_ai_autopilot_v2'
+  | 'hq_custom_domain_router'
+  | 'hq_ai_seo_studio'
+  | 'hq_dedicated_calendar_sync'
+  | (string & {});
 
 export type FeatureStage = 'GA' | 'Beta' | 'Lab';
 
@@ -27,6 +32,12 @@ export interface FeatureFlagConfig {
   tierLabel: string;
   defaultTiers: PlanTier[];
   globalEnabled: boolean;
+  audience?: 'client' | 'agency' | 'both';
+  category?: string;
+  rolloutPct?: number;
+  releaseNotes?: string;
+  updatedAt?: string;
+  isCustom?: boolean;
 }
 
 export interface ServiceOffering {
@@ -89,6 +100,8 @@ export interface Tenant {
   monthlyFee: number;
   landingPageAddon?: boolean;
   landingPageFee?: number;
+  customDomain?: string;
+  customDomainVerified?: boolean;
   isSandbox?: boolean;
   isMagicConfig?: boolean;
   accessToken?: string;
@@ -572,12 +585,15 @@ export interface ContactActivityNote {
   createdAt: string;
 }
 
+export type ContactKind = 'lead' | 'regular';
+
 export interface ContactRecord {
   id: string;
   tenantId: string;
   name: string;
   phone: string;
   email?: string;
+  contactType?: ContactKind;
   companyOrCity?: string;
   address?: string;
   assignedTo?: string;
@@ -707,6 +723,15 @@ export interface LandingPageConfig {
   showQuoteForm: boolean;
   seoTitle: string;
   seoDescription: string;
+  seoKeywords?: string;
+  ogTitle?: string;
+  ogDescription?: string;
+  ogImageUrl?: string;
+  canonicalUrl?: string;
+  noIndex?: boolean;
+  customDomain?: string;
+  customDomainVerified?: boolean;
+  customDomainStatus?: 'unconfigured' | 'pending_dns' | 'verified';
   pageViews: number;
   quoteSubmissions: number;
   updatedAt: string;
@@ -717,6 +742,42 @@ export interface LandingPageConfig {
   attachedFormIds?: string[];
   attachedSurveyIds?: string[];
 }
+
+export interface MarketingSiteOverrides {
+  announcementBadge?: string;
+  heroHeadlineLine1?: string;
+  heroHeadlineLine2?: string;
+  heroSubticker?: string;
+  primaryCtaLabel?: string;
+  secondaryCtaLabel?: string;
+  closingHeadline?: string;
+  closingCtaLabel?: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  seoKeywords?: string;
+  ogTitle?: string;
+  ogDescription?: string;
+  starterPriceMonthly?: number;
+  growthPriceMonthly?: number;
+  landingAddonPriceMonthly?: number;
+  updatedAt?: string;
+}
+
+export type RolePermissionKey =
+  | 'manage_sub_accounts'
+  | 'manage_billing'
+  | 'manage_settings'
+  | 'manage_staff'
+  | 'manage_feature_labs'
+  | 'manage_outreach'
+  | 'manage_contacts'
+  | 'delete_contacts'
+  | 'manage_calendar'
+  | 'manage_landing_pages'
+  | 'manage_automations'
+  | 'manage_agents'
+  | 'view_execution_logs'
+  | 'danger_reset';
 
 export type TelephonyMode = 'google_voice_bridge' | 'automated_voip';
 export type GoogleVoiceDialerBehavior =
@@ -742,8 +803,9 @@ export interface WorkspaceTeamMember {
   name: string;
   email: string;
   role: TeamMemberRole;
-  status: 'active' | 'invited';
+  status: 'active' | 'invited' | 'suspended';
   title?: string;
+  department?: string;
   phone?: string;
   bio?: string;
   skills?: string[];
@@ -754,23 +816,68 @@ export interface WorkspaceTeamMember {
   availabilityNote?: string;
   memberType?: 'human' | 'ai_seat';
   attachedAgentId?: string;
+  permissions?: Partial<Record<RolePermissionKey, boolean>>;
+  invitedAt?: string;
+  lastActiveAt?: string;
 }
 
 export interface AgencySettings {
   setupCompleted?: boolean;
   agencyName: string;
+  legalEntityName?: string;
+  taxId?: string;
+  businessPhone?: string;
+  businessAddress?: string;
+  businessCity?: string;
+  businessRegion?: string;
+  businessPostalCode?: string;
+  timezone?: string;
+  currency?: string;
+  privacyUrl?: string;
+  termsUrl?: string;
+  socialInstagram?: string;
+  socialFacebook?: string;
+  socialLinkedin?: string;
   supportEmail: string;
   agencyWebsite: string;
   customDomain: string;
   cnameVerified: boolean;
   logoUrl: string;
   accentTheme: 'violet' | 'emerald' | 'indigo';
+  // Founder / personal profile
+  founderName?: string;
+  founderTitle?: string;
+  founderEmail?: string;
+  founderPhone?: string;
+  founderAvatarUrl?: string;
+  founderSignature?: string;
+  // Google Workspace & Outreach
   autoAttachMeetToDemos: boolean;
   sendOutreachFromGmail: boolean;
+  // Email Integration settings
+  emailProvider?: 'resend' | 'gmail_oauth' | 'smtp';
+  defaultFromAddress?: string;
+  defaultFromName?: string;
+  emailSignature?: string;
+  sendBookingAndEstimateEmails?: boolean;
+  smtpHost?: string;
+  smtpPort?: number;
+  smtpUsername?: string;
+  unsubscribeFooter?: string;
+  // Phone & Telephony settings
   telephonyMode: TelephonyMode;
   googleVoiceNumber: string;
+  dedicatedNumber?: string;
   autoSyncGoogleVoiceAlerts: boolean;
   dialerBehavior: GoogleVoiceDialerBehavior;
+  ringTimeoutSecs?: 15 | 20 | 30;
+  quietHoursEnabled?: boolean;
+  quietHoursStart?: string;
+  quietHoursEnd?: string;
+  spamGuardEnabled?: boolean;
+  callRecordingEnabled?: boolean;
+  transcriptionEnabled?: boolean;
+  a2pStatus?: 'not_started' | 'pending' | 'verified';
   twilioAccountSid: string;
   twilioAuthTokenMasked: string;
   telnyxApiKeyMasked: string;
@@ -780,6 +887,7 @@ export interface AgencySettings {
   notifyOnMissedCall: boolean;
   notifyOnBooking: boolean;
   notifyOnMagicLinkOpen: boolean;
+  notifyPaidInvoiceSms?: boolean;
   routingTargetEmail: string;
   autoSendRoiDigest?: boolean;
   roiDigestFrequency?: 'weekly' | 'monthly';
@@ -789,6 +897,14 @@ export interface GoogleCalendarBusyWindow {
   start: string;
   end: string;
   summary?: string;
+  sourceCalendarId?: string;
+  calendarLabel?: string;
+}
+
+export interface GoogleCalendarOption {
+  id: string;
+  label: string;
+  primary?: boolean;
 }
 
 export interface GoogleCalendarIntegration {
@@ -797,6 +913,9 @@ export interface GoogleCalendarIntegration {
   connectedEmail?: string;
   selectedCalendarId: string;
   availableCalendars: string[];
+  calendarOptions?: GoogleCalendarOption[];
+  busyCalendarIds?: string[];
+  dedicatedCalendarId?: string;
   twoWaySync: boolean;
   autoGenerateMeet: MeetGenerationRule;
   busyWindows: GoogleCalendarBusyWindow[];
@@ -1206,6 +1325,7 @@ export interface PocketDeskDatabase {
   paymentGateways: PaymentGatewayConfig[];
   saasCharges: SaaSRebillingCharge[];
   inboundEmailRoutes?: InboundEmailRoute[];
+  marketingSiteOverrides?: MarketingSiteOverrides;
 }
 
 export interface PhotoQuoteResult {

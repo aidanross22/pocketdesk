@@ -21,7 +21,7 @@ import {
   Sparkles,
   Wrench,
 } from 'lucide-react';
-import { ZeroOnboardingConfig } from '@/types/pocketdesk';
+import { MarketingSiteOverrides, ZeroOnboardingConfig } from '@/types/pocketdesk';
 import { PRESET_CHIPS, TICKER_STEPS } from './marketingData';
 import { useMarketingScrollTo } from './SmoothScrollProvider';
 
@@ -39,6 +39,7 @@ interface HeroHardwareRevealProps {
   onOpenFullOS: () => void;
   onCopyMagicLink: () => void;
   onReplayRescue: () => void;
+  overrides?: MarketingSiteOverrides;
 }
 
 export function HeroHardwareReveal({
@@ -55,6 +56,7 @@ export function HeroHardwareReveal({
   onOpenFullOS,
   onCopyMagicLink,
   onReplayRescue,
+  overrides,
 }: HeroHardwareRevealProps) {
   const heroRef = useRef<HTMLElement>(null);
   const prefersReduced = useReducedMotion();
@@ -101,7 +103,7 @@ export function HeroHardwareReveal({
         >
           <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-white/[0.09] text-[11px] mkt-mono uppercase tracking-wider text-sky-300">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            Built for Local Trades · Calgary &amp; North America
+            {overrides?.announcementBadge || 'Built for Local Trades · Calgary & North America'}
           </span>
         </motion.div>
 
@@ -113,13 +115,14 @@ export function HeroHardwareReveal({
           className="mt-6 text-center max-w-4xl mx-auto"
         >
           <h1 className="mkt-display text-[2.45rem] sm:text-6xl lg:text-[4.65rem] font-extrabold text-slate-50 leading-[1.03] tracking-[-0.03em]">
-            Never Lose Another $500 Job
+            {overrides?.heroHeadlineLine1 || 'Never Lose Another $500 Job'}
             <span className="block bg-gradient-to-r from-sky-300 via-sky-400 to-blue-500 bg-clip-text text-transparent">
-              to a Missed Call.
+              {overrides?.heroHeadlineLine2 || 'to a Missed Call.'}
             </span>
           </h1>
           <p className="mt-5 text-base sm:text-lg text-slate-300/90 max-w-2xl mx-auto leading-relaxed">
-            While your hands are full on a job, Pocket Desk texts missed callers back in 4 seconds, scopes work from a customer photo, and locks in deposits on your Google Calendar.
+            {overrides?.heroSubticker ||
+              "While your hands are full on a job, Pocket Desk texts missed callers back in 4 seconds, scopes work from a customer photo, and locks in deposits on your Google Calendar."}
           </p>
 
           {/* 3-Point Objection Strip */}
@@ -144,7 +147,7 @@ export function HeroHardwareReveal({
               href="/book/pocket-desk"
               className="mkt-cta-gradient w-full sm:w-auto px-6 py-3.5 rounded-full text-sm font-semibold text-white inline-flex items-center justify-center gap-2 transition-transform active:scale-[0.98]"
             >
-              Book a 10-Min Demo
+              {overrides?.primaryCtaLabel || 'Book a 10-Min Demo'}
               <ArrowRight className="w-4 h-4" />
             </Link>
             <button
@@ -155,7 +158,7 @@ export function HeroHardwareReveal({
               className="w-full sm:w-auto px-6 py-3.5 rounded-full bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.1] text-sm font-semibold text-slate-100 inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               <Play className="w-3.5 h-3.5 text-sky-400 fill-sky-400/30" />
-              Watch 29s Job Rescue
+              {overrides?.secondaryCtaLabel || 'Watch 29s Job Rescue'}
             </button>
           </div>
         </motion.div>

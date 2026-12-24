@@ -68,7 +68,24 @@ interface ConversionCoPilotPanelProps {
   onCopyLiveUrl: () => void;
   onCopyPortableUrl: () => void;
   conversionRate: string;
-  onUpdateSeo: (patch: Partial<Pick<LandingPageConfig, 'seoTitle' | 'seoDescription'>>) => void;
+  onUpdateSeo: (
+    patch: Partial<
+      Pick<
+        LandingPageConfig,
+        | 'seoTitle'
+        | 'seoDescription'
+        | 'seoKeywords'
+        | 'ogTitle'
+        | 'ogDescription'
+        | 'ogImageUrl'
+        | 'canonicalUrl'
+        | 'noIndex'
+        | 'customDomain'
+        | 'customDomainVerified'
+        | 'customDomainStatus'
+      >
+    >
+  ) => void;
 }
 
 export function ConversionCoPilotPanel({
@@ -759,11 +776,80 @@ export function ConversionCoPilotPanel({
                 Copy Portable Share Link
               </button>
 
-              <div className="space-y-2.5 pt-2 border-t border-white/[0.06]">
+              <div className="space-y-3 pt-2 border-t border-white/[0.06]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-mono-num uppercase text-sky-300 font-semibold">
+                    Custom &amp; AI SEO
+                  </span>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const res = await fetch('/api/ai/landing-page', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                          mode: 'generate_seo',
+                          businessName: tenant.name,
+                          vertical: tenant.vertical,
+                          city: tenant.city,
+                          services: tenant.services.map((s) => ({
+                            name: s.name,
+                            priceRange: s.priceRange,
+                          })),
+                          targetDomain: savedPage.customDomain || liveUrl,
+                          businessNotes: savedPage.subheadline,
+                        }),
+                      });
+                      const json = (await res.json().catch(() => null)) as {
+                        data?: {
+                          seoTitle?: string;
+                          seoDescription?: string;
+                          seoKeywords?: string;
+                          ogTitle?: string;
+                          ogDescription?: string;
+                        };
+                      } | null;
+                      if (json?.data) {
+                        onUpdateSeo({
+                          seoTitle: json.data.seoTitle || savedPage.seoTitle,
+                          seoDescription: json.data.seoDescription || savedPage.seoDescription,
+                          seoKeywords: json.data.seoKeywords || savedPage.seoKeywords,
+                          ogTitle: json.data.ogTitle || savedPage.ogTitle,
+                          ogDescription: json.data.ogDescription || savedPage.ogDescription,
+                        });
+                      }
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-[10px] font-semibold text-sky-200 inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <Sparkles className="w-3 h-3" />
+                    AI SEO
+                  </button>
+                </div>
+
+                {/* Live SERP Preview */}
+                <div className="rounded-xl bg-[#090B10] border border-white/[0.08] p-3 space-y-0.5">
+                  <p className="text-[9px] font-mono-num text-emerald-400 truncate">
+                    {savedPage.customDomain
+                      ? `https://${savedPage.customDomain}`
+                      : liveUrl}
+                  </p>
+                  <p className="text-xs font-medium text-sky-300 truncate">
+                    {savedPage.seoTitle || `${tenant.name} — ${tenant.city}`}
+                  </p>
+                  <p className="text-[10px] text-slate-400 line-clamp-2 leading-relaxed">
+                    {savedPage.seoDescription || 'Add a meta description for search results.'}
+                  </p>
+                </div>
+
                 <div>
-                  <label className="block text-[10px] font-mono-num uppercase text-slate-400 mb-1">
-                    SEO Title
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-[10px] font-mono-num uppercase text-slate-400">
+                      SEO Title
+                    </label>
+                    <span className={`text-[9px] font-mono-num ${(savedPage.seoTitle || '').length > 60 ? 'text-amber-300' : 'text-slate-500'}`}>
+                      {(savedPage.seoTitle || '').length}/60
+                    </span>
+                  </div>
                   <input
                     type="text"
                     value={savedPage.seoTitle}
@@ -772,9 +858,14 @@ export function ConversionCoPilotPanel({
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-mono-num uppercase text-slate-400 mb-1">
-                    SEO Description
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-[10px] font-mono-num uppercase text-slate-400">
+                      SEO Description
+                    </label>
+                    <span className={`text-[9px] font-mono-num ${(savedPage.seoDescription || '').length > 160 ? 'text-amber-300' : 'text-slate-500'}`}>
+                      {(savedPage.seoDescription || '').length}/160
+                    </span>
+                  </div>
                   <textarea
                     rows={3}
                     value={savedPage.seoDescription}
@@ -784,6 +875,116 @@ export function ConversionCoPilotPanel({
                     className="os-input w-full px-3 py-2 text-xs resize-none"
                   />
                 </div>
+                <div>
+                  <label className="block text-[10px] font-mono-num uppercase text-slate-400 mb-1">
+                    Keywords
+                  </label>
+                  <input
+                    type="text"
+                    value={savedPage.seoKeywords || ''}
+                    onChange={(e) => onUpdateSeo({ seoKeywords: e.target.value })}
+                    placeholder="plumbing calgary, emergency plumber..."
+                    className="os-input w-full px-3 py-1.5 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-mono-num uppercase text-slate-400 mb-1">
+                    Open Graph Title
+                  </label>
+                  <input
+                    type="text"
+                    value={savedPage.ogTitle || ''}
+                    onChange={(e) => onUpdateSeo({ ogTitle: e.target.value })}
+                    placeholder={savedPage.seoTitle || tenant.name}
+                    className="os-input w-full px-3 py-1.5 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-mono-num uppercase text-slate-400 mb-1">
+                    Canonical URL (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={savedPage.canonicalUrl || ''}
+                    onChange={(e) => onUpdateSeo({ canonicalUrl: e.target.value })}
+                    placeholder={savedPage.customDomain ? `https://${savedPage.customDomain}` : liveUrl}
+                    className="os-input w-full px-3 py-1.5 font-mono-num text-[11px]"
+                  />
+                </div>
+                <label className="flex items-center justify-between gap-2 rounded-xl bg-[#090B10] border border-white/[0.07] px-3 py-2 cursor-pointer">
+                  <span className="text-[11px] text-slate-300">
+                    Hide from search engines (noindex)
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(savedPage.noIndex)}
+                    onChange={(e) => onUpdateSeo({ noIndex: e.target.checked })}
+                    className="accent-sky-500 cursor-pointer"
+                  />
+                </label>
+              </div>
+
+              {/* Sub-Account Custom Domain */}
+              <div className="space-y-2.5 pt-3 border-t border-white/[0.06]">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-[10px] font-mono-num uppercase text-emerald-300 font-semibold">
+                    Custom Domain (Launch Site)
+                  </label>
+                  <span
+                    className={`text-[9px] font-mono-num uppercase px-1.5 py-0.5 rounded border ${
+                      savedPage.customDomainVerified
+                        ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
+                        : savedPage.customDomain
+                        ? 'bg-amber-500/15 border-amber-500/35 text-amber-300'
+                        : 'bg-white/[0.04] border-white/10 text-slate-500'
+                    }`}
+                  >
+                    {savedPage.customDomainVerified
+                      ? 'Verified'
+                      : savedPage.customDomain
+                      ? 'Pending DNS'
+                      : 'Not Set'}
+                  </span>
+                </div>
+                <input
+                  type="text"
+                  value={savedPage.customDomain || ''}
+                  onChange={(e) => {
+                    const clean = e.target.value
+                      .toLowerCase()
+                      .replace(/^https?:\/\//, '')
+                      .replace(/\/.*$/, '');
+                    onUpdateSeo({
+                      customDomain: clean || undefined,
+                      customDomainVerified: false,
+                      customDomainStatus: clean ? 'pending_dns' : 'unconfigured',
+                    });
+                  }}
+                  placeholder={`e.g. www.${tenant.slug}.com`}
+                  className="os-input w-full px-3 py-2 font-mono-num text-[11px]"
+                />
+                {savedPage.customDomain && (
+                  <div className="rounded-xl bg-[#090B10] border border-white/[0.08] p-2.5 space-y-1.5 text-[10px] text-slate-400">
+                    <p className="font-semibold text-slate-200">
+                      DNS Record Required:
+                    </p>
+                    <p className="font-mono-num text-emerald-300 break-all">
+                      CNAME · {savedPage.customDomain} → getpocketdesk.ca
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onUpdateSeo({
+                          customDomainVerified: true,
+                          customDomainStatus: 'verified',
+                        });
+                      }}
+                      className="mt-1 px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-[10px] font-semibold text-emerald-300 cursor-pointer"
+                    >
+                      Mark DNS Verified &amp; Save
+                    </button>
+                  </div>
+                )}
               </div>
             </>
           )}

@@ -40,8 +40,10 @@ import { usePocketDesk } from '@/components/providers/PocketDeskProvider';
 import { useOptionalWorkspaceRoute } from '@/components/workspace/WorkspaceRouteContext';
 import { dataService } from '@/services/dataService';
 import { connectGoogleWorkspaceWithPopup } from '@/lib/firebase';
+import { DeleteContactConfirmModal } from './DeleteContactConfirmModal';
 import {
   ContactDocument,
+  ContactKind,
   ContactRecord,
   ContactSource,
   Tenant,
@@ -932,6 +934,14 @@ export function ContactDetailWorkspace({
           >
             <ChevronRight className="w-3.5 h-3.5" />
           </button>
+          <button
+            type="button"
+            onClick={() => setConfirmDelete(true)}
+            className="ml-1.5 px-2.5 py-1.5 rounded-lg bg-red-500/12 hover:bg-red-500/22 border border-red-500/30 text-[11px] font-medium text-red-200 inline-flex items-center gap-1 cursor-pointer transition-colors"
+          >
+            <Trash2 className="w-3 h-3" />
+            Delete
+          </button>
         </div>
       </div>
 
@@ -1033,6 +1043,37 @@ export function ContactDetailWorkspace({
                   placeholder={isHQ ? 'Add business / city...' : 'Add city / company...'}
                   className="w-full text-xs text-slate-400 bg-transparent border-b border-transparent focus:border-sky-400 focus:outline-none"
                 />
+                <div className="pt-1.5 flex items-center gap-1.5">
+                  {(
+                    [
+                      { id: 'lead' as ContactKind, label: isHQ ? 'Lead' : 'New Request', activeCls: 'bg-amber-500/20 border-amber-400/50 text-amber-200' },
+                      { id: 'regular' as ContactKind, label: 'Regular', activeCls: 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200' },
+                    ]
+                  ).map((opt) => {
+                    const active = (contact.contactType || 'lead') === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          dataService.updateContact(contact.id, {
+                            contactType: opt.id,
+                          });
+                          pushToast({
+                            title: `${contact.name} marked as ${opt.label}`,
+                          });
+                        }}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border cursor-pointer transition-colors ${
+                          active
+                            ? opt.activeCls
+                            : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-slate-200 hover:bg-white/[0.07]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 
@@ -1139,35 +1180,6 @@ export function ContactDetailWorkspace({
               </div>
             )}
           </div>
-
-          {confirmDelete && (
-            <div className="rounded-xl bg-red-500/15 border border-red-500/35 p-3 space-y-2">
-              <p className="text-xs text-red-200 font-medium">
-                Permanently delete {contact.name}?
-              </p>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setConfirmDelete(false)}
-                  className="px-2.5 py-1 rounded-lg bg-white/10 text-xs text-slate-200 cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const name = contact.name;
-                    dataService.deleteContact(contact.id);
-                    onBackToDirectory();
-                    pushToast({ title: `Deleted ${name}` });
-                  }}
-                  className="px-3 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-xs font-semibold text-white cursor-pointer"
-                >
-                  Confirm Delete
-                </button>
-              </div>
-            </div>
-          )}
 
           {/* Contact Info Section (Copyable Inline Fields + "+ Add a property") */}
           <div className="space-y-3 pb-4 border-b border-white/10">
@@ -2346,6 +2358,19 @@ export function ContactDetailWorkspace({
           </div>
         </section>
       </div>
+
+      <DeleteContactConfirmModal
+        open={confirmDelete}
+        contactName={contact.name}
+        onCancel={() => setConfirmDelete(false)}
+        onConfirm={() => {
+          const name = contact.name;
+          dataService.deleteContact(contact.id, tenant.id);
+          setConfirmDelete(false);
+          onBackToDirectory();
+          pushToast({ title: `Deleted ${name}` });
+        }}
+      />
     </div>
   );
 }

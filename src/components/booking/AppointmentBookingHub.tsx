@@ -180,15 +180,34 @@ export function AppointmentBookingHub({
   const [custPhone, setCustPhone] = useState('');
   const [custEmail, setCustEmail] = useState('');
   const [selectedServiceId, setSelectedServiceId] = useState(
-    tenant.services[0]?.id || ''
+    tenant.services[0]?.id || '__custom__'
   );
+  const [customAptName, setCustomAptName] = useState('');
+  const [customAptDuration, setCustomAptDuration] = useState<number>(60);
+  const [customAptPrice, setCustomAptPrice] = useState<string>('0');
 
-  const selectedService: ServiceOffering | undefined = useMemo(
-    () =>
+  const selectedService: ServiceOffering | undefined = useMemo(() => {
+    if (selectedServiceId === '__custom__') {
+      const priceNum = Math.max(0, Number(customAptPrice) || 0);
+      return {
+        id: 'custom',
+        name: customAptName.trim() || 'Custom Appointment',
+        durationMins: Math.max(15, Number(customAptDuration) || 60),
+        defaultPrice: priceNum,
+        priceRange: priceNum > 0 ? `$${priceNum}` : 'Custom',
+      };
+    }
+    return (
       tenant.services.find((s) => s.id === selectedServiceId) ??
-      tenant.services[0],
-    [tenant.services, selectedServiceId]
-  );
+      tenant.services[0]
+    );
+  }, [
+    tenant.services,
+    selectedServiceId,
+    customAptName,
+    customAptDuration,
+    customAptPrice,
+  ]);
 
   const dateChoices = useMemo(() => {
     const arr: { dateStr: string; label: string; sub: string }[] = [];
@@ -297,8 +316,10 @@ export function AppointmentBookingHub({
   const [modalPhone, setModalPhone] = useState('');
   const [modalEmail, setModalEmail] = useState('');
   const [modalServiceId, setModalServiceId] = useState(
-    tenant.services[0]?.id || ''
+    tenant.services[0]?.id || '__custom__'
   );
+  const [modalCustomName, setModalCustomName] = useState('');
+  const [modalCustomPrice, setModalCustomPrice] = useState<string>('0');
   const [modalDate, setModalDate] = useState(dateChoices[0].dateStr);
   const [modalTime, setModalTime] = useState('10:00');
   const [modalDuration, setModalDuration] = useState<number>(
@@ -403,8 +424,22 @@ export function AppointmentBookingHub({
     const startsAt = startsAtDate.toISOString();
     const endsAt = endsAtDate.toISOString();
 
-    const svc =
-      tenant.services.find((s) => s.id === modalServiceId) ?? tenant.services[0];
+    const isCustom = modalServiceId === '__custom__';
+    if (isCustom && !modalCustomName.trim()) {
+      setModalError('Enter a title for the custom appointment.');
+      return;
+    }
+
+    const svc = isCustom
+      ? undefined
+      : tenant.services.find((s) => s.id === modalServiceId) ?? tenant.services[0];
+    const resolvedServiceId = isCustom ? 'custom' : svc?.id || 'custom-apt';
+    const resolvedServiceName = isCustom
+      ? modalCustomName.trim()
+      : svc?.name || (isHQ ? 'Consultation' : 'Service Job');
+    const resolvedPrice = isCustom
+      ? Math.max(0, Number(modalCustomPrice) || 0)
+      : svc?.defaultPrice ?? 0;
 
     setModalSubmitting(true);
     let meetLink: string | undefined;
@@ -419,7 +454,7 @@ export function AppointmentBookingHub({
             action: 'createEvent',
             tenantId: tenant.id,
             calendarId: integration.googleCalendar.selectedCalendarId,
-            summary: `${svc?.name || entityLabel} — ${finalName}`,
+            summary: `${resolvedServiceName} — ${finalName}`,
             description:
               [
                 modalLocation.trim() ? `Location: ${modalLocation.trim()}` : '',
@@ -447,14 +482,14 @@ export function AppointmentBookingHub({
     }
 
     const res = dataService.bookAppointment(tenant.id, {
-      serviceId: svc?.id || 'custom-apt',
-      serviceName: svc?.name || (isHQ ? 'Consultation' : 'Service Job'),
+      serviceId: resolvedServiceId,
+      serviceName: resolvedServiceName,
       customerName: finalName,
       customerPhone: finalPhone,
       customerEmail: finalEmail || undefined,
       startsAt,
       endsAt,
-      price: svc?.defaultPrice ?? 0,
+      price: resolvedPrice,
       location: modalLocation.trim() || undefined,
       notes: modalNotes.trim() || undefined,
       status: modalStatus,
@@ -1024,6 +1059,84 @@ export function AppointmentBookingHub({
                     </button>
                   );
                 })}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedServiceId('__custom__');
+                    setPickedSlot(null);
+                  }}
+                  className={`w-full text-left rounded-xl p-3 border transition-colors cursor-pointer flex items-center justify-between gap-2 ${
+                    selectedServiceId === '__custom__'
+                      ? 'bg-sky-500/15 border-sky-400/45 shadow-[0_0_16px_-6px_rgba(56,189,248,0.45)]'
+                      : 'bg-[#090B12]/70 border-dashed border-white/[0.16] hover:border-sky-400/40'
+                  }`}
+                >
+                  <div>
+                    <p className="text-xs font-semibold text-sky-200 inline-flex items-center gap-1.5">
+                      <Plus className="w-3.5 h-3.5" />
+                      Custom Appointment
+                    </p>
+                    <p className="text-[11px] text-slate-400 mt-0.5">
+                      Set any title, duration &amp; price
+                    </p>
+                  </div>
+                  <span className="font-mono-num text-xs font-semibold text-slate-300 tabular-nums">
+                    {selectedServiceId === '__custom__' && Number(customAptPrice) > 0
+                      ? `$${customAptPrice}`
+                      : 'Custom'}
+                  </span>
+                </button>
+                {selectedServiceId === '__custom__' && (
+                  <div className="rounded-xl bg-[#090B12]/90 border border-sky-400/30 p-3 space-y-2.5">
+                    <div>
+                      <label className="block text-[10px] uppercase tracking-wider text-sky-200 mb-1">
+                        Appointment Title
+                      </label>
+                      <input
+                        type="text"
+                        value={customAptName}
+                        onChange={(e) => setCustomAptName(e.target.value)}
+                        placeholder={isHQ ? 'e.g. Custom Agency Walkthrough' : 'e.g. Custom Inspection / Quote'}
+                        className="w-full os-input px-3 py-1.5 text-xs"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="block text-[10px] uppercase tracking-wider text-slate-400 mb-1">
+                          Duration (mins)
+                        </label>
+                        <select
+                          value={customAptDuration}
+                          onChange={(e) => {
+                            setCustomAptDuration(Number(e.target.value));
+                            setPickedSlot(null);
+                          }}
+                          className="w-full os-input px-2.5 py-1.5 font-mono-num text-xs"
+                        >
+                          {DURATION_OPTIONS.map((d) => (
+                            <option key={d} value={d}>
+                              {d} min
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[10px] uppercase tracking-wider text-slate-400 mb-1">
+                          Price ($)
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="1"
+                          value={customAptPrice}
+                          onChange={(e) => setCustomAptPrice(e.target.value)}
+                          placeholder="0"
+                          className="w-full os-input px-2.5 py-1.5 font-mono-num text-xs"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -2388,8 +2501,41 @@ export function AppointmentBookingHub({
                         {s.name} ({s.durationMins} min · {s.priceRange})
                       </option>
                     ))}
+                    <option value="__custom__">+ Custom appointment...</option>
                   </select>
                 </div>
+
+                {modalServiceId === '__custom__' && (
+                  <div className="rounded-xl bg-[#090B12]/90 border border-sky-400/30 p-3 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div className="sm:col-span-2">
+                      <label className="block text-[11px] text-sky-200 mb-1">
+                        Custom Appointment Title *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={modalCustomName}
+                        onChange={(e) => setModalCustomName(e.target.value)}
+                        placeholder={isHQ ? 'e.g. Custom Partner Call' : 'e.g. Custom Site Visit'}
+                        className="os-input w-full rounded-lg px-3 py-1.5 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-slate-400 mb-1">
+                        Price ($)
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        step="1"
+                        value={modalCustomPrice}
+                        onChange={(e) => setModalCustomPrice(e.target.value)}
+                        placeholder="0"
+                        className="os-input w-full rounded-lg px-2.5 py-1.5 font-mono-num text-xs"
+                      />
+                    </div>
+                  </div>
+                )}
 
                 {/* Date, Time & Duration */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">

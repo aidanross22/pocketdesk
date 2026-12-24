@@ -31,16 +31,22 @@ export interface PullCalendarSyncResult {
 
 export async function pullTwoWayGoogleCalendar(
   tenantId: string,
-  calendarId?: string
+  calendarId?: string,
+  busyCalendarIds?: string[]
 ): Promise<PullCalendarSyncResult> {
   try {
+    const integ = dataService.getWorkspaceIntegration(tenantId);
+    const resolvedBusyIds =
+      busyCalendarIds || integ.googleCalendar.busyCalendarIds || ['primary'];
+
     const res = await fetch('/api/integrations/google/calendar/events', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         action: 'sync',
         tenantId,
-        calendarId: calendarId || 'primary',
+        calendarId: calendarId || integ.googleCalendar.selectedCalendarId || 'primary',
+        busyCalendarIds: resolvedBusyIds,
       }),
     });
 
@@ -69,7 +75,8 @@ export async function pullTwoWayGoogleCalendar(
       tenantId,
       json.events || [],
       json.busyWindows || [],
-      json.calendars?.map((c) => c.id)
+      json.calendars?.map((c) => c.id),
+      json.calendars
     );
 
     return {
@@ -88,6 +95,85 @@ export async function pullTwoWayGoogleCalendar(
       updated: 0,
       cancelled: 0,
       busyCount: 0,
+    };
+  }
+}
+
+export async function createDedicatedPocketDeskCalendar(
+  tenantId: string,
+  summary = 'Pocket Desk Appointments',
+  timeZone?: string
+): Promise<{
+  ok: boolean;
+  needsReconnect?: boolean;
+  error?: string;
+  reused?: boolean;
+  calendar?: { id: string; label: string; primary: boolean };
+}> {
+  try {
+    const res = await fetch('/api/integrations/google/calendar/events', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'createCalendar',
+        tenantId,
+        summary,
+        timeZone:
+          timeZone ||
+          (typeof Intl !== 'undefined'
+            ? Intl.DateTimeFormat().resolvedOptions().timeZone
+            : undefined),
+      }),
+    });
+    const json = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      error?: string;
+      needsReconnect?: boolean;
+      reused?: boolean;
+      calendar?: { id: string; label: string; primary: boolean };
+    };
+    if (!res.ok || !json.ok || !json.calendar) {
+      return {
+        ok: false,
+        needsReconnect: Boolean(json.needsReconnect || res.status === 401 || res.status === 403),
+        error: json.error || 'Could not create dedicated Google Calendar.',
+      };
+    }
+
+    dataService.updateWorkspaceIntegration(tenantId, (current) => {
+      const currentCal = current.googleCalendar;
+      const curOptions = currentCal.calendarOptions || [];
+      const curHasCal = curOptions.some((c) => c.id === json.calendar!.id);
+      const updatedOptions = curHasCal
+        ? curOptions
+        : [...curOptions, json.calendar!];
+      const updatedBusyIds = Array.from(
+        new Set([...(currentCal.busyCalendarIds || ['primary']), 'primary'])
+      );
+      return {
+        ...current,
+        googleCalendar: {
+          ...currentCal,
+          selectedCalendarId: json.calendar!.id,
+          dedicatedCalendarId: json.calendar!.id,
+          availableCalendars: Array.from(
+            new Set([...(currentCal.availableCalendars || []), json.calendar!.id])
+          ),
+          calendarOptions: updatedOptions,
+          busyCalendarIds: updatedBusyIds,
+        },
+      };
+    });
+
+    return {
+      ok: true,
+      reused: json.reused,
+      calendar: json.calendar,
+    };
+  } catch {
+    return {
+      ok: false,
+      error: 'Network error while creating Google Calendar.',
     };
   }
 }

@@ -15,6 +15,7 @@ import {
   ContactActivityNote,
   ContactCustomProperty,
   ContactDocument,
+  ContactKind,
   ContactRecord,
   ContactSource,
   Conversation,
@@ -31,8 +32,10 @@ import {
   ExecutionLogCategory,
   FeatureFlagConfig,
   FeatureFlagKey,
+  FeatureStage,
   FormSurveySubmission,
   GoogleCalendarBusyWindow,
+  GoogleCalendarOption,
   GoogleReview,
   HQCampaign,
   InboundEmailDepartment,
@@ -41,6 +44,7 @@ import {
   LandingPageGoal,
   LandingPageTheme,
   MaintenanceClubMember,
+  MarketingSiteOverrides,
   Message,
   MessageSender,
   NotificationItem,
@@ -213,6 +217,8 @@ export interface LandingSharePayload {
   >;
   page: LandingPageConfig;
   reviews?: GoogleReview[];
+  customForms?: CustomFormDef[];
+  customSurveys?: CustomSurveyDef[];
 }
 
 export function encodeLandingSharePayload(payload: LandingSharePayload): string {
@@ -266,6 +272,29 @@ export function interpolateCustomValues(text: string, customValues?: CustomValue
 function normalizeDatabase(raw: PocketDeskDatabase): PocketDeskDatabase {
   const base = createEmptyProductionDatabase();
 
+  const mergedFlags: FeatureFlagConfig[] = (() => {
+    if (!Array.isArray(raw.featureFlags) || raw.featureFlags.length === 0) {
+      return base.featureFlags;
+    }
+    const byKey = new Map<string, FeatureFlagConfig>();
+    for (const f of base.featureFlags) byKey.set(f.key, f);
+    const out: FeatureFlagConfig[] = raw.featureFlags.map((existing) => {
+      const seeded = byKey.get(existing.key);
+      if (seeded) byKey.delete(existing.key);
+      return seeded
+        ? {
+            ...seeded,
+            ...existing,
+            audience: existing.audience || seeded.audience,
+            category: existing.category || seeded.category,
+            releaseNotes: existing.releaseNotes || seeded.releaseNotes,
+          }
+        : existing;
+    });
+    for (const missing of byKey.values()) out.push(missing);
+    return out;
+  })();
+
   return {
     ...base,
     ...raw,
@@ -274,15 +303,15 @@ function normalizeDatabase(raw: PocketDeskDatabase): PocketDeskDatabase {
       Array.isArray(raw.tenants) && raw.tenants.length > 0
         ? raw.tenants
         : base.tenants,
-    featureFlags:
-      Array.isArray(raw.featureFlags) && raw.featureFlags.length > 0
-        ? raw.featureFlags
-        : base.featureFlags,
+    featureFlags: mergedFlags,
     snapshots:
       Array.isArray(raw.snapshots) && raw.snapshots.length > 0
         ? raw.snapshots
         : base.snapshots,
-    appointments: Array.isArray(raw.appointments) ? raw.appointments : [],
+    // Keep only Pocket Desk-booked appointments; personal Google Calendar events belong strictly in busyWindows
+    appointments: Array.isArray(raw.appointments)
+      ? raw.appointments.filter((a) => a.serviceId !== 'google_calendar')
+      : [],
     agencySettings: raw.agencySettings
       ? {
           ...base.agencySettings,
@@ -361,6 +390,7 @@ function upsertContactInList(
     name: string;
     phone: string;
     email?: string;
+    contactType?: ContactKind;
     companyOrCity?: string;
     address?: string;
     assignedTo?: string;
@@ -402,6 +432,7 @@ function upsertContactInList(
       name: cleanName || prev.name,
       phone: input.phone.trim() || prev.phone,
       email: input.email?.trim() || prev.email,
+      contactType: input.contactType || prev.contactType,
       companyOrCity: input.companyOrCity?.trim() || prev.companyOrCity,
       address: input.address?.trim() || prev.address,
       assignedTo: input.assignedTo?.trim() || prev.assignedTo,
@@ -435,6 +466,7 @@ function upsertContactInList(
     name: cleanName || input.phone.trim() || 'Unnamed Contact',
     phone: input.phone.trim(),
     email: input.email?.trim() || undefined,
+    contactType: input.contactType || 'lead',
     companyOrCity: input.companyOrCity?.trim() || undefined,
     address: input.address?.trim() || undefined,
     assignedTo: input.assignedTo?.trim() || undefined,
@@ -802,12 +834,17 @@ export const dataService = {
 
   isFeatureEnabled(tenantId: string, key: FeatureFlagKey): boolean {
     const db = loadDatabase();
-    if (tenantId === 'hq') return true;
+    const flag = db.featureFlags.find((f) => f.key === key);
+    if (tenantId === 'hq') {
+      if (flag && (flag.audience === 'agency' || flag.audience === 'both')) {
+        return flag.globalEnabled;
+      }
+      return true;
+    }
     const tenant = db.tenants.find((t) => t.id === tenantId);
     if (!tenant) return false;
     const override = tenant.featureOverrides?.[key];
     if (typeof override === 'boolean') return override;
-    const flag = db.featureFlags.find((f) => f.key === key);
     if (!flag) return false;
     if (flag.defaultTiers.includes(tenant.planTier)) return true;
     return flag.globalEnabled;
@@ -815,16 +852,33 @@ export const dataService = {
 
   setGlobalFeatureFlag(key: FeatureFlagKey, enabled: boolean): void {
     const db = loadDatabase();
+    const now = new Date().toISOString();
+    const target = db.featureFlags.find((f) => f.key === key);
     saveDatabase({
       ...db,
       featureFlags: db.featureFlags.map((f) =>
-        f.key === key ? { ...f, globalEnabled: enabled } : f
+        f.key === key ? { ...f, globalEnabled: enabled, updatedAt: now } : f
       ),
+      executionLogs: [
+        {
+          id: uid('log'),
+          tenantId: 'hq',
+          category: 'system',
+          action: 'Feature Flag Toggled',
+          actor: db.agencySettings.founderName || 'Founder HQ',
+          status: 'success',
+          summary: `${target?.name || key} set to Global ${enabled ? 'ON' : 'OFF'}.`,
+          timestamp: now,
+        },
+        ...db.executionLogs,
+      ],
     });
   },
 
   setTierFeatureFlag(key: FeatureFlagKey, tier: PlanTier, enabled: boolean): void {
     const db = loadDatabase();
+    const now = new Date().toISOString();
+    const target = db.featureFlags.find((f) => f.key === key);
     saveDatabase({
       ...db,
       featureFlags: db.featureFlags.map((f) => {
@@ -832,13 +886,29 @@ export const dataService = {
         const tiers = new Set(f.defaultTiers);
         if (enabled) tiers.add(tier);
         else tiers.delete(tier);
-        return { ...f, defaultTiers: Array.from(tiers) };
+        return { ...f, defaultTiers: Array.from(tiers), updatedAt: now };
       }),
+      executionLogs: [
+        {
+          id: uid('log'),
+          tenantId: 'hq',
+          category: 'system',
+          action: 'Feature Tier Updated',
+          actor: db.agencySettings.founderName || 'Founder HQ',
+          status: 'success',
+          summary: `${target?.name || key} ${enabled ? 'enabled' : 'disabled'} for tier "${tier}".`,
+          timestamp: now,
+        },
+        ...db.executionLogs,
+      ],
     });
   },
 
   setTenantFeatureOverride(tenantId: string, key: FeatureFlagKey, value: boolean | null): void {
     const db = loadDatabase();
+    const now = new Date().toISOString();
+    const target = db.featureFlags.find((f) => f.key === key);
+    const tenant = db.tenants.find((t) => t.id === tenantId);
     saveDatabase({
       ...db,
       tenants: db.tenants.map((t) => {
@@ -851,6 +921,117 @@ export const dataService = {
         }
         return { ...t, featureOverrides: nextOverrides };
       }),
+      executionLogs: [
+        {
+          id: uid('log'),
+          tenantId: 'hq',
+          category: 'system',
+          action: 'Tenant Feature Override',
+          actor: db.agencySettings.founderName || 'Founder HQ',
+          status: 'success',
+          summary: `${target?.name || key} for ${tenant?.name || tenantId}: ${
+            value === null ? 'Reset to tier default' : value ? 'Forced ON' : 'Forced OFF'
+          }.`,
+          timestamp: now,
+        },
+        ...db.executionLogs,
+      ],
+    });
+  },
+
+  createCustomFeatureFlag(input: {
+    name: string;
+    key?: string;
+    description: string;
+    stage: FeatureStage;
+    audience: 'client' | 'agency' | 'both';
+    category?: string;
+    releaseNotes?: string;
+    globalEnabled?: boolean;
+  }): FeatureFlagConfig {
+    const db = loadDatabase();
+    const now = new Date().toISOString();
+    const slugKey = (input.key || input.name)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 48);
+    const finalKey = db.featureFlags.some((f) => f.key === slugKey)
+      ? `${slugKey}_${Date.now().toString(36).slice(-4)}`
+      : slugKey || `custom_${Date.now().toString(36)}`;
+    const flag: FeatureFlagConfig = {
+      key: finalKey,
+      name: input.name.trim(),
+      description: input.description.trim() || 'Custom agency experiment flag.',
+      stage: input.stage,
+      tierLabel:
+        input.audience === 'agency'
+          ? 'Agency HQ'
+          : input.audience === 'both'
+          ? 'Agency + Clients'
+          : input.stage === 'GA'
+          ? 'Core — All Plans'
+          : 'Custom Lab',
+      defaultTiers:
+        input.audience === 'agency'
+          ? ['hq']
+          : input.audience === 'both'
+          ? ['hq', 'sandbox']
+          : ['sandbox'],
+      globalEnabled: Boolean(input.globalEnabled),
+      audience: input.audience,
+      category: input.category?.trim() || 'Custom',
+      rolloutPct: input.globalEnabled ? 100 : 0,
+      releaseNotes: input.releaseNotes?.trim() || undefined,
+      updatedAt: now,
+      isCustom: true,
+    };
+    saveDatabase({
+      ...db,
+      featureFlags: [flag, ...db.featureFlags],
+      executionLogs: [
+        {
+          id: uid('log'),
+          tenantId: 'hq',
+          category: 'system',
+          action: 'Custom Flag Created',
+          actor: db.agencySettings.founderName || 'Founder HQ',
+          status: 'success',
+          summary: `Created ${flag.audience} flag "${flag.name}" (${flag.key}).`,
+          timestamp: now,
+        },
+        ...db.executionLogs,
+      ],
+    });
+    return flag;
+  },
+
+  updateFeatureFlagMeta(
+    key: FeatureFlagKey,
+    patch: Partial<
+      Pick<
+        FeatureFlagConfig,
+        'stage' | 'rolloutPct' | 'releaseNotes' | 'description' | 'category' | 'audience'
+      >
+    >
+  ): void {
+    const db = loadDatabase();
+    const now = new Date().toISOString();
+    saveDatabase({
+      ...db,
+      featureFlags: db.featureFlags.map((f) =>
+        f.key === key ? { ...f, ...patch, updatedAt: now } : f
+      ),
+    });
+  },
+
+  deleteCustomFeatureFlag(key: FeatureFlagKey): void {
+    const db = loadDatabase();
+    const target = db.featureFlags.find((f) => f.key === key);
+    if (!target?.isCustom) return;
+    saveDatabase({
+      ...db,
+      featureFlags: db.featureFlags.filter((f) => f.key !== key),
     });
   },
 
@@ -3433,19 +3614,28 @@ export const dataService = {
       attendeeEmail?: string;
     }[],
     busyWindows: GoogleCalendarBusyWindow[],
-    availableCalendars?: string[]
+    availableCalendars?: string[],
+    calendarOptions?: GoogleCalendarOption[]
   ): { imported: number; updated: number; cancelled: number; busyCount: number } {
     const db = loadDatabase();
     const now = new Date().toISOString();
-    let imported = 0;
+    const imported = 0;
     let updated = 0;
     let cancelled = 0;
 
-    let nextAppointments = [...db.appointments];
+    // Remove any legacy imported personal calendar events from appointments
+    let nextAppointments = db.appointments.filter(
+      (a) => !(a.tenantId === tenantId && a.serviceId === 'google_calendar')
+    );
+
+    const externalBusyWindows: GoogleCalendarBusyWindow[] = [];
 
     for (const ev of remoteEvents) {
       const existingIdx = nextAppointments.findIndex(
-        (a) => a.tenantId === tenantId && a.googleEventId === ev.id
+        (a) =>
+          a.tenantId === tenantId &&
+          a.serviceId !== 'google_calendar' &&
+          a.googleEventId === ev.id
       );
 
       if (ev.status === 'cancelled') {
@@ -3511,46 +3701,44 @@ export const dataService = {
           updated += 1;
         }
       } else {
-        const newApt: Appointment = {
-          id: uid('apt'),
-          tenantId,
-          title: ev.summary || 'Google Calendar Event',
-          serviceId: 'google_calendar',
-          serviceName: 'Google Calendar',
-          customerName:
-            ev.attendeeName ||
-            ev.attendeeEmail ||
-            ev.summary ||
-            'Google Calendar Event',
-          customerPhone: '',
-          customerEmail: ev.attendeeEmail,
-          startsAt: normStart,
-          endsAt: normEnd,
-          status: ev.status === 'tentative' ? 'pending' : 'confirmed',
-          price: 0,
-          location: ev.location,
-          notes: ev.description,
-          meetLink: ev.meetLink,
-          googleEventId: ev.id,
-        };
-        nextAppointments = [newApt, ...nextAppointments];
-        imported += 1;
+        // Personal/external Google Calendar events NEVER become booked appointments;
+        // store them purely as greyed-out "Busy" time blocks.
+        externalBusyWindows.push({
+          start: normStart,
+          end: normEnd,
+          summary: 'Busy',
+        });
       }
     }
 
-    // Deduplicate busyWindows that already correspond to synced non-cancelled appointments
-    const activeTenantSynced = nextAppointments.filter(
+    // Merge freeBusy windows + external non-app events and deduplicate
+    const activeTenantBooked = nextAppointments.filter(
       (a) => a.tenantId === tenantId && a.status !== 'cancelled' && a.googleEventId
     );
-    const filteredBusy = busyWindows.filter((w) => {
+    const mergedRawBusy = [...busyWindows, ...externalBusyWindows];
+    const seenBusy = new Set<string>();
+    const filteredBusy: GoogleCalendarBusyWindow[] = [];
+    for (const w of mergedRawBusy) {
       const ws = new Date(w.start).getTime();
       const we = new Date(w.end).getTime();
-      return !activeTenantSynced.some((a) => {
+      if (Number.isNaN(ws) || Number.isNaN(we) || we <= ws) continue;
+      const overlapsAppBooking = activeTenantBooked.some((a) => {
         const as = new Date(a.startsAt).getTime();
         const ae = new Date(a.endsAt).getTime();
         return Math.abs(ws - as) < 60_000 && Math.abs(we - ae) < 60_000;
       });
-    });
+      if (overlapsAppBooking) continue;
+      const dedupeKey = `${new Date(ws).toISOString()}_${new Date(we).toISOString()}`;
+      if (seenBusy.has(dedupeKey)) continue;
+      seenBusy.add(dedupeKey);
+      filteredBusy.push({
+        start: new Date(ws).toISOString(),
+        end: new Date(we).toISOString(),
+        summary: 'Busy',
+        sourceCalendarId: w.sourceCalendarId,
+        calendarLabel: w.calendarLabel,
+      });
+    }
 
     const existingInteg =
       db.workspaceIntegrations.find((i) => i.tenantId === tenantId) ??
@@ -3569,6 +3757,9 @@ export const dataService = {
         ...(availableCalendars && availableCalendars.length > 0
           ? { availableCalendars }
           : {}),
+        ...(calendarOptions && calendarOptions.length > 0
+          ? { calendarOptions }
+          : {}),
         lastSyncedAt: now,
       },
     };
@@ -3582,7 +3773,7 @@ export const dataService = {
         )
       : [...db.workspaceIntegrations, updatedInteg];
 
-    const hasChanges = imported > 0 || updated > 0 || cancelled > 0;
+    const hasChanges = updated > 0 || cancelled > 0 || filteredBusy.length !== existingInteg.googleCalendar.busyWindows.length;
     const nextLogs = hasChanges
       ? [
           {
@@ -3592,7 +3783,7 @@ export const dataService = {
             action: 'Google Calendar 2-Way Sync',
             actor: existingInteg.googleCalendar.connectedEmail || 'Google Calendar',
             status: 'success' as const,
-            summary: `Imported ${imported}, updated ${updated}, cancelled ${cancelled}, ${filteredBusy.length} extra busy block(s).`,
+            summary: `Updated ${updated}, cancelled ${cancelled}, ${filteredBusy.length} personal Busy block(s).`,
             timestamp: now,
           },
           ...db.executionLogs,
@@ -4199,6 +4390,7 @@ export const dataService = {
       name: string;
       phone: string;
       email?: string;
+      contactType?: ContactKind;
       companyOrCity?: string;
       address?: string;
       assignedTo?: string;
@@ -4245,12 +4437,50 @@ export const dataService = {
     });
   },
 
-  deleteContact(contactId: string): void {
+  deleteContact(contactId: string, tenantId?: string): void {
     const db = loadDatabase();
     saveDatabase({
       ...db,
-      contacts: db.contacts.filter((c) => c.id !== contactId),
+      contacts: db.contacts.filter((c) =>
+        tenantId ? !(c.id === contactId && c.tenantId === tenantId) : c.id !== contactId
+      ),
     });
+  },
+
+  deleteContacts(tenantId: string, contactIds: string[]): number {
+    if (contactIds.length === 0) return 0;
+    const db = loadDatabase();
+    const idSet = new Set(contactIds);
+    const nextContacts = db.contacts.filter(
+      (c) => !(c.tenantId === tenantId && idSet.has(c.id))
+    );
+    const removed = db.contacts.length - nextContacts.length;
+    if (removed > 0) {
+      saveDatabase({ ...db, contacts: nextContacts });
+    }
+    return removed;
+  },
+
+  bulkSetContactType(
+    tenantId: string,
+    contactIds: string[],
+    contactType: ContactKind
+  ): number {
+    if (contactIds.length === 0) return 0;
+    const db = loadDatabase();
+    const idSet = new Set(contactIds);
+    let updated = 0;
+    const nextContacts = db.contacts.map((c) => {
+      if (c.tenantId === tenantId && idSet.has(c.id)) {
+        updated += 1;
+        return { ...c, contactType };
+      }
+      return c;
+    });
+    if (updated > 0) {
+      saveDatabase({ ...db, contacts: nextContacts });
+    }
+    return updated;
   },
 
   addContactCustomProperty(
@@ -5444,6 +5674,164 @@ export const dataService = {
     });
 
     return record;
+  },
+
+  deleteFormSurveySubmission(tenantId: string, submissionId: string): void {
+    const db = loadDatabase();
+    const target = db.formSurveySubmissions.find(
+      (s) => s.tenantId === tenantId && s.id === submissionId
+    );
+    if (!target) return;
+    saveDatabase({
+      ...db,
+      formSurveySubmissions: db.formSurveySubmissions.filter(
+        (s) => !(s.tenantId === tenantId && s.id === submissionId)
+      ),
+      customForms:
+        target.kind === 'form'
+          ? db.customForms.map((f) =>
+              f.id === target.itemId
+                ? { ...f, submissionCount: Math.max(0, f.submissionCount - 1) }
+                : f
+            )
+          : db.customForms,
+      customSurveys:
+        target.kind === 'survey'
+          ? db.customSurveys.map((s) =>
+              s.id === target.itemId
+                ? { ...s, responseCount: Math.max(0, s.responseCount - 1) }
+                : s
+            )
+          : db.customSurveys,
+    });
+  },
+
+  duplicateCustomForm(tenantId: string, formId: string): CustomFormDef | null {
+    const db = loadDatabase();
+    const src = db.customForms.find(
+      (f) => f.tenantId === tenantId && f.id === formId
+    );
+    if (!src) return null;
+    const now = new Date().toISOString();
+    const copy: CustomFormDef = {
+      ...src,
+      id: uid('frm'),
+      name: `${src.name} (Copy)`,
+      fields: src.fields.map((fld) => ({ ...fld, id: uid('fld') })),
+      submissionCount: 0,
+      createdAt: now,
+      updatedAt: now,
+    };
+    saveDatabase({
+      ...db,
+      customForms: [copy, ...db.customForms],
+    });
+    return copy;
+  },
+
+  duplicateCustomSurvey(tenantId: string, surveyId: string): CustomSurveyDef | null {
+    const db = loadDatabase();
+    const src = db.customSurveys.find(
+      (s) => s.tenantId === tenantId && s.id === surveyId
+    );
+    if (!src) return null;
+    const now = new Date().toISOString();
+    const copy: CustomSurveyDef = {
+      ...src,
+      id: uid('srv'),
+      name: `${src.name} (Copy)`,
+      questions: src.questions.map((q) => ({ ...q, id: uid('sq') })),
+      responseCount: 0,
+      createdAt: now,
+      updatedAt: now,
+    };
+    saveDatabase({
+      ...db,
+      customSurveys: [copy, ...db.customSurveys],
+    });
+    return copy;
+  },
+
+  // --- SUB-ACCOUNT CUSTOM DOMAINS & GETPOCKETDESK.CA OVERRIDES ---
+  updateTenantCustomDomain(
+    tenantId: string,
+    customDomain: string,
+    verified = false
+  ): void {
+    const clean = customDomain
+      .trim()
+      .toLowerCase()
+      .replace(/^https?:\/\//, '')
+      .replace(/\/.*$/, '');
+    const db = loadDatabase();
+    const now = new Date().toISOString();
+    saveDatabase({
+      ...db,
+      tenants: db.tenants.map((t) =>
+        t.id === tenantId
+          ? {
+              ...t,
+              customDomain: clean || undefined,
+              customDomainVerified: clean ? verified : false,
+            }
+          : t
+      ),
+      landingPages: db.landingPages.map((p) =>
+        p.tenantId === tenantId
+          ? {
+              ...p,
+              customDomain: clean || undefined,
+              customDomainVerified: clean ? verified : false,
+              customDomainStatus: !clean
+                ? 'unconfigured'
+                : verified
+                ? 'verified'
+                : 'pending_dns',
+              updatedAt: now,
+            }
+          : p
+      ),
+    });
+  },
+
+  getMarketingSiteOverrides(): MarketingSiteOverrides {
+    return loadDatabase().marketingSiteOverrides || {};
+  },
+
+  saveMarketingSiteOverrides(patch: MarketingSiteOverrides): MarketingSiteOverrides {
+    const db = loadDatabase();
+    const now = new Date().toISOString();
+    const next: MarketingSiteOverrides = {
+      ...(db.marketingSiteOverrides || {}),
+      ...patch,
+      updatedAt: now,
+    };
+    saveDatabase({
+      ...db,
+      marketingSiteOverrides: next,
+      executionLogs: [
+        {
+          id: uid('log'),
+          tenantId: 'hq',
+          category: 'landing_page',
+          action: 'Marketing Site Updated',
+          actor: db.agencySettings.founderName || 'Founder HQ',
+          status: 'success',
+          summary: 'Published updates to getpocketdesk.ca hero/SEO/pricing overrides.',
+          timestamp: now,
+        },
+        ...db.executionLogs,
+      ],
+    });
+    return next;
+  },
+
+  resetMarketingSiteOverrides(): void {
+    const db = loadDatabase();
+    saveDatabase({
+      ...db,
+      marketingSiteOverrides: undefined,
+    });
   },
 
   // --- SAAS REBILLING PAYMENT GATEWAYS & CHARGES ---

@@ -646,6 +646,144 @@ export function AgencyTeamProfilesPanel({
                   className="os-input w-full px-3 py-2 text-xs"
                 />
               </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[11px] text-slate-400 mb-1">
+                    Department
+                  </label>
+                  <input
+                    type="text"
+                    value={editingMember.department || ''}
+                    onChange={(e) =>
+                      dataService.updateTeamMember(editingMember.id, {
+                        department: e.target.value,
+                      })
+                    }
+                    placeholder="Sales, Support, Ops..."
+                    className="os-input w-full px-3 py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-slate-400 mb-1">
+                    Account Status
+                  </label>
+                  <select
+                    value={editingMember.status}
+                    onChange={(e) =>
+                      dataService.updateTeamMember(editingMember.id, {
+                        status: e.target.value as 'active' | 'invited' | 'suspended',
+                      })
+                    }
+                    className="os-input w-full px-3 py-2 text-xs"
+                  >
+                    <option value="active">Active</option>
+                    <option value="invited">Invited (Pending)</option>
+                    <option value="suspended">Suspended</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Granular Staff Permissions Matrix */}
+          <div className="pt-3 border-t border-white/[0.07] space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-semibold text-slate-100">
+                Role Permissions &amp; Access Control
+              </p>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    dataService.updateTeamMember(editingMember.id, {
+                      permissions: {
+                        manage_sub_accounts: true,
+                        manage_billing: true,
+                        manage_settings: true,
+                        manage_staff: true,
+                        manage_feature_labs: true,
+                        manage_outreach: true,
+                        manage_contacts: true,
+                        delete_contacts: true,
+                        manage_calendar: true,
+                        manage_landing_pages: true,
+                        manage_automations: true,
+                        manage_agents: true,
+                        view_execution_logs: true,
+                        danger_reset: false,
+                      },
+                    })
+                  }
+                  className="px-2 py-1 rounded-lg bg-sky-500/12 border border-sky-400/30 text-[10px] font-semibold text-sky-300 cursor-pointer"
+                >
+                  Grant Admin Preset
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    dataService.updateTeamMember(editingMember.id, {
+                      permissions: {
+                        manage_outreach: true,
+                        manage_contacts: true,
+                        manage_calendar: true,
+                      },
+                    })
+                  }
+                  className="px-2 py-1 rounded-lg bg-[#0E1117] border border-white/[0.08] text-[10px] text-slate-300 cursor-pointer"
+                >
+                  Rep Preset
+                </button>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+              {(
+                [
+                  { key: 'manage_sub_accounts', label: 'Manage Sub-Accounts' },
+                  { key: 'manage_billing', label: 'Billing & Rebilling' },
+                  { key: 'manage_settings', label: 'Agency Settings' },
+                  { key: 'manage_staff', label: 'Staff & Permissions' },
+                  { key: 'manage_feature_labs', label: 'Feature Labs' },
+                  { key: 'manage_outreach', label: 'Outreach Inbox' },
+                  { key: 'manage_contacts', label: 'Create / Edit Contacts' },
+                  { key: 'delete_contacts', label: 'Delete Contacts' },
+                  { key: 'manage_calendar', label: 'Calendar & Bookings' },
+                  { key: 'manage_landing_pages', label: 'Landing Pages & SEO' },
+                  { key: 'manage_automations', label: 'Workflows & Automations' },
+                  { key: 'manage_agents', label: 'AI Agents' },
+                  { key: 'view_execution_logs', label: 'Execution Logs' },
+                  { key: 'danger_reset', label: 'Reset / Wipe Workspace' },
+                ] as const
+              ).map((perm) => {
+                const defaultOn = editingMember.role === 'Super Admin';
+                const enabled =
+                  editingMember.permissions?.[perm.key] ?? defaultOn;
+                return (
+                  <button
+                    key={perm.key}
+                    type="button"
+                    onClick={() =>
+                      dataService.updateTeamMember(editingMember.id, {
+                        permissions: {
+                          ...(editingMember.permissions || {}),
+                          [perm.key]: !enabled,
+                        },
+                      })
+                    }
+                    className={`px-2.5 py-2 rounded-xl border text-left text-[11px] flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                      enabled
+                        ? perm.key === 'danger_reset'
+                          ? 'bg-red-500/15 border-red-500/35 text-red-200'
+                          : 'bg-emerald-500/12 border-emerald-500/30 text-emerald-200'
+                        : 'bg-[#090B10] border-white/[0.07] text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    <span className="truncate">{perm.label}</span>
+                    <span className="font-mono-num text-[9px] uppercase shrink-0">
+                      {enabled ? 'ON' : 'OFF'}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 

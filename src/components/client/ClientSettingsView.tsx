@@ -5,6 +5,7 @@ import {
   Bell,
   Building2,
   Calendar,
+  CalendarPlus,
   Check,
   Mail,
   Phone,
@@ -19,7 +20,10 @@ import {
 import { usePocketDesk } from '@/components/providers/PocketDeskProvider';
 import { ToggleSwitch } from '@/components/ui';
 import { connectGoogleWorkspaceWithPopup } from '@/lib/firebase';
-import { pullTwoWayGoogleCalendar } from '@/lib/calendarSync';
+import {
+  createDedicatedPocketDeskCalendar,
+  pullTwoWayGoogleCalendar,
+} from '@/lib/calendarSync';
 import { dataService } from '@/services/dataService';
 import {
   BusinessVertical,
@@ -40,6 +44,7 @@ export function ClientSettingsView({ tenant }: { tenant: Tenant }) {
     'calendar' | 'gmail' | null
   >(null);
   const [syncingCalendar, setSyncingCalendar] = useState(false);
+  const [creatingCalendar, setCreatingCalendar] = useState(false);
   const [syncingVoice, setSyncingVoice] = useState(false);
 
   // Add service form
@@ -182,7 +187,8 @@ export function ClientSettingsView({ tenant }: { tenant: Tenant }) {
     try {
       const res = await pullTwoWayGoogleCalendar(
         tenant.id,
-        integration.googleCalendar.selectedCalendarId
+        integration.googleCalendar.selectedCalendarId,
+        integration.googleCalendar.busyCalendarIds
       );
       if (!res.ok) {
         pushToast({
@@ -604,9 +610,15 @@ export function ClientSettingsView({ tenant }: { tenant: Tenant }) {
                     }}
                     className="w-full bg-[#07080D] border border-white/15 rounded-xl px-3 py-2 text-xs text-slate-100"
                   >
-                    {integration.googleCalendar.availableCalendars.map((cal) => (
-                      <option key={cal} value={cal}>
-                        {cal}
+                    {(integration.googleCalendar.calendarOptions?.length
+                      ? integration.googleCalendar.calendarOptions
+                      : integration.googleCalendar.availableCalendars.map((id) => ({
+                          id,
+                          label: id === 'primary' ? 'Primary (Personal)' : id,
+                        }))
+                    ).map((cal) => (
+                      <option key={cal.id} value={cal.id}>
+                        {cal.label}
                       </option>
                     ))}
                   </select>
@@ -659,17 +671,54 @@ export function ClientSettingsView({ tenant }: { tenant: Tenant }) {
                 />
               </div>
 
-              <button
-                type="button"
-                onClick={() => void handleTestCalendarBusySync()}
-                disabled={syncingCalendar}
-                className="w-full py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs font-medium text-slate-100 inline-flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <RefreshCw
-                  className={`w-3.5 h-3.5 ${syncingCalendar ? 'animate-spin' : ''}`}
-                />
-                {syncingCalendar ? 'Checking Free/Busy...' : 'Refresh Busy Blocks Now'}
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={creatingCalendar}
+                  onClick={async () => {
+                    setCreatingCalendar(true);
+                    try {
+                      const res = await createDedicatedPocketDeskCalendar(tenant.id);
+                      if (!res.ok) {
+                        pushToast({
+                          tone: 'warning',
+                          title: res.needsReconnect
+                            ? 'Reconnect Google Account First'
+                            : 'Could Not Create Calendar',
+                          description: res.error,
+                        });
+                        return;
+                      }
+                      pushToast({
+                        title: res.reused
+                          ? 'Linked Pocket Desk Appointments'
+                          : 'Created Pocket Desk Appointments Calendar',
+                        description:
+                          'Bookings now save here while personal events stay greyed out as Busy.',
+                      });
+                    } finally {
+                      setCreatingCalendar(false);
+                    }
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-[11px] font-semibold text-sky-200 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  <CalendarPlus className="w-3.5 h-3.5" />
+                  {creatingCalendar
+                    ? 'Creating...'
+                    : 'Create Separate Appointments Calendar'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleTestCalendarBusySync()}
+                  disabled={syncingCalendar}
+                  className="flex-1 min-w-[180px] py-2 px-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs font-medium text-slate-100 inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <RefreshCw
+                    className={`w-3.5 h-3.5 ${syncingCalendar ? 'animate-spin' : ''}`}
+                  />
+                  {syncingCalendar ? 'Checking Free/Busy...' : 'Refresh Busy Blocks Now'}
+                </button>
+              </div>
             </div>
           ) : (
             <div className="rounded-xl bg-[#07080D]/70 border border-white/10 p-4 space-y-3">

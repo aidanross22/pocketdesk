@@ -681,6 +681,17 @@ export function MarketingHubModule() {
 export function FeatureLabManager() {
   const router = useRouter();
   const { db, pushToast } = usePocketDesk();
+  const [audienceFilter, setAudienceFilter] = useState<'all' | 'agency' | 'client'>('all');
+  const [stageFilter, setStageFilter] = useState<'all' | 'GA' | 'Beta' | 'Lab'>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showNewFlag, setShowNewFlag] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newDesc, setNewDesc] = useState('');
+  const [newStage, setNewStage] = useState<'GA' | 'Beta' | 'Lab'>('Lab');
+  const [newAudience, setNewAudience] = useState<'agency' | 'client' | 'both'>('agency');
+  const [newCategory, setNewCategory] = useState('Agency Experiment');
+  const [newNotes, setNewNotes] = useState('');
+
   const clientTenants = useMemo(
     () => db.tenants.filter((t) => t.id !== 'hq'),
     [db.tenants]
@@ -690,153 +701,414 @@ export function FeatureLabManager() {
     [clientTenants]
   );
 
+  const filteredFlags = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return db.featureFlags.filter((f) => {
+      const aud = f.audience || 'client';
+      if (audienceFilter === 'agency' && aud === 'client') return false;
+      if (audienceFilter === 'client' && aud === 'agency') return false;
+      if (stageFilter !== 'all' && f.stage !== stageFilter) return false;
+      if (!q) return true;
+      return (
+        f.name.toLowerCase().includes(q) ||
+        f.key.toLowerCase().includes(q) ||
+        f.description.toLowerCase().includes(q) ||
+        (f.category || '').toLowerCase().includes(q)
+      );
+    });
+  }, [db.featureFlags, audienceFilter, stageFilter, searchQuery]);
+
+  const agencyFlagCount = db.featureFlags.filter(
+    (f) => f.audience === 'agency' || f.audience === 'both'
+  ).length;
+  const clientFlagCount = db.featureFlags.filter(
+    (f) => !f.audience || f.audience === 'client' || f.audience === 'both'
+  ).length;
+
+  function handleCreateFlag(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newName.trim()) return;
+    const created = dataService.createCustomFeatureFlag({
+      name: newName.trim(),
+      description: newDesc.trim() || 'Custom Feature Lab flag.',
+      stage: newStage,
+      audience: newAudience,
+      category: newCategory.trim() || 'Custom',
+      releaseNotes: newNotes.trim() || undefined,
+      globalEnabled: newAudience === 'agency',
+    });
+    setNewName('');
+    setNewDesc('');
+    setNewNotes('');
+    setShowNewFlag(false);
+    pushToast({
+      title: `Created Feature Flag: ${created.name}`,
+      description: `Key: ${created.key} · Audience: ${created.audience}`,
+    });
+  }
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="os-panel p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-display text-lg font-bold tracking-[-0.02em] text-slate-50 flex items-center gap-2">
             <FlaskConical className="w-5 h-5 text-amber-400" />
-            Feature Lab & Rollout Manager
+            Agency Feature Labs &amp; Rollout Manager
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">
-            Control modules globally, by plan tier, or per sub-account. Toggling ON unlocks that working tab immediately inside that sub-account.
+            Toggle experimental features for Founder HQ and client sub-accounts, create custom flags, and inspect effective override precedence. Every change writes to Execution Logs.
           </p>
         </div>
-        {sandboxTenant && (
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => router.push(`/app/${sandboxTenant.slug}`)}
-            className="px-3.5 py-2 rounded-xl bg-amber-500/12 hover:bg-amber-500/20 border border-amber-500/30 text-xs font-semibold text-amber-300 cursor-pointer transition-colors"
+            onClick={() => setShowNewFlag((v) => !v)}
+            className="os-btn-primary px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
-            Open {sandboxTenant.name} →
+            <Plus className="w-3.5 h-3.5" />
+            New Custom Flag
           </button>
-        )}
+          {sandboxTenant && (
+            <button
+              type="button"
+              onClick={() => router.push(`/app/${sandboxTenant.slug}`)}
+              className="px-3.5 py-2 rounded-xl bg-amber-500/12 hover:bg-amber-500/20 border border-amber-500/30 text-xs font-semibold text-amber-300 cursor-pointer transition-colors"
+            >
+              Open {sandboxTenant.name} →
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Create Custom Flag Panel */}
+      {showNewFlag && (
+        <form
+          onSubmit={handleCreateFlag}
+          className="os-panel p-5 border-sky-400/30 space-y-3"
+        >
+          <div className="flex items-center justify-between">
+            <h3 className="font-display text-sm font-bold text-white">
+              Create Custom Agency / Client Feature Flag
+            </h3>
+            <button
+              type="button"
+              onClick={() => setShowNewFlag(false)}
+              className="text-xs text-slate-400 hover:text-white cursor-pointer"
+            >
+              Cancel
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <input
+              type="text"
+              required
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              placeholder="Flag name (e.g. AI Call Summaries)"
+              className="os-input px-3 py-2 text-xs sm:col-span-2"
+            />
+            <input
+              type="text"
+              value={newCategory}
+              onChange={(e) => setNewCategory(e.target.value)}
+              placeholder="Category (e.g. Agency AI)"
+              className="os-input px-3 py-2 text-xs"
+            />
+            <select
+              value={newAudience}
+              onChange={(e) =>
+                setNewAudience(e.target.value as 'agency' | 'client' | 'both')
+              }
+              className="os-input px-3 py-2 text-xs"
+            >
+              <option value="agency">Agency HQ Only</option>
+              <option value="client">Client Sub-Accounts</option>
+              <option value="both">Both Agency &amp; Clients</option>
+            </select>
+            <select
+              value={newStage}
+              onChange={(e) =>
+                setNewStage(e.target.value as 'GA' | 'Beta' | 'Lab')
+              }
+              className="os-input px-3 py-2 text-xs"
+            >
+              <option value="Lab">Lab (Experimental)</option>
+              <option value="Beta">Beta</option>
+              <option value="GA">GA (Production)</option>
+            </select>
+            <input
+              type="text"
+              value={newNotes}
+              onChange={(e) => setNewNotes(e.target.value)}
+              placeholder="Release notes (optional)"
+              className="os-input px-3 py-2 text-xs"
+            />
+            <textarea
+              rows={2}
+              value={newDesc}
+              onChange={(e) => setNewDesc(e.target.value)}
+              placeholder="Describe what this experiment unlocks..."
+              className="os-input px-3 py-2 text-xs sm:col-span-3 resize-none"
+            />
+          </div>
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              className="os-btn-primary px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
+            >
+              Create Flag
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* Filter & Search Bar */}
+      <div className="os-panel p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(
+            [
+              { id: 'all', label: `All (${db.featureFlags.length})` },
+              { id: 'agency', label: `Agency HQ (${agencyFlagCount})` },
+              { id: 'client', label: `Clients (${clientFlagCount})` },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setAudienceFilter(tab.id)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-medium border cursor-pointer transition-colors ${
+                audienceFilter === tab.id
+                  ? 'bg-sky-500/15 border-sky-400/40 text-sky-200 font-semibold'
+                  : 'bg-[#090B10] border-white/[0.07] text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+          <span className="text-slate-700 mx-1">|</span>
+          {(['all', 'GA', 'Beta', 'Lab'] as const).map((st) => (
+            <button
+              key={st}
+              type="button"
+              onClick={() => setStageFilter(st)}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-mono-num border cursor-pointer ${
+                stageFilter === st
+                  ? 'bg-white/[0.12] border-white/25 text-white'
+                  : 'bg-[#090B10] border-white/[0.06] text-slate-500 hover:text-slate-300'
+              }`}
+            >
+              {st === 'all' ? 'All Stages' : st}
+            </button>
+          ))}
+        </div>
+
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Search flags or keys..."
+          className="os-input px-3 py-1.5 text-xs w-52"
+        />
       </div>
 
       <div className="space-y-3">
-        {db.featureFlags.map((flag) => (
-          <div
-            key={flag.key}
-            className="os-panel p-4 sm:p-5 space-y-4 transition-colors hover:border-white/[0.12]"
-          >
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="font-display text-sm sm:text-base font-bold tracking-[-0.02em] text-slate-50">
-                    {flag.name}
-                  </h3>
-                  <span
-                    className={`text-[10px] font-mono-num px-2 py-0.5 rounded-full border ${
-                      flag.stage === 'GA'
-                        ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-400'
-                        : flag.stage === 'Beta'
-                        ? 'bg-sky-500/12 border-sky-400/30 text-sky-300'
-                        : 'bg-amber-500/12 border-amber-500/30 text-amber-300'
-                    }`}
-                  >
-                    {flag.stage} · {flag.tierLabel}
-                  </span>
+        {filteredFlags.map((flag) => {
+          const isAgencyOnly = flag.audience === 'agency';
+          const enabledClientCount = clientTenants.filter((t) =>
+            dataService.isFeatureEnabled(t.id, flag.key)
+          ).length;
+
+          return (
+            <div
+              key={flag.key}
+              className="os-panel p-4 sm:p-5 space-y-4 transition-colors hover:border-white/[0.12]"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="font-display text-sm sm:text-base font-bold tracking-[-0.02em] text-slate-50">
+                      {flag.name}
+                    </h3>
+                    <span
+                      className={`text-[10px] font-mono-num px-2 py-0.5 rounded-full border ${
+                        flag.stage === 'GA'
+                          ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-400'
+                          : flag.stage === 'Beta'
+                          ? 'bg-sky-500/12 border-sky-400/30 text-sky-300'
+                          : 'bg-amber-500/12 border-amber-500/30 text-amber-300'
+                      }`}
+                    >
+                      {flag.stage} · {flag.tierLabel}
+                    </span>
+                    <span className="text-[10px] font-mono-num px-2 py-0.5 rounded-full bg-white/[0.04] border border-white/[0.08] text-slate-400">
+                      {flag.audience === 'agency'
+                        ? 'Agency HQ'
+                        : flag.audience === 'both'
+                        ? 'Agency + Clients'
+                        : 'Clients'}
+                    </span>
+                    {!isAgencyOnly && clientTenants.length > 0 && (
+                      <span className="text-[10px] font-mono-num px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-300">
+                        {enabledClientCount}/{clientTenants.length} active
+                      </span>
+                    )}
+                    <code className="text-[10px] font-mono-num text-slate-500">
+                      {flag.key}
+                    </code>
+                  </div>
+                  <p className="text-xs text-slate-400">{flag.description}</p>
+                  {flag.releaseNotes && (
+                    <p className="text-[11px] text-sky-300/80">
+                      Note: {flag.releaseNotes}
+                    </p>
+                  )}
                 </div>
-                <p className="text-xs text-slate-400 mt-1">{flag.description}</p>
+
+                <div className="flex items-center gap-2">
+                  <div className="inline-flex items-center gap-2.5 rounded-xl bg-[#090B10] border border-white/[0.07] px-3 py-1.5">
+                    <span
+                      className={`font-mono-num text-[11px] font-semibold ${
+                        flag.globalEnabled ? 'text-emerald-400' : 'text-slate-500'
+                      }`}
+                    >
+                      {isAgencyOnly
+                        ? flag.globalEnabled
+                          ? 'HQ ON'
+                          : 'HQ OFF'
+                        : `Global ${flag.globalEnabled ? 'ON' : 'OFF'}`}
+                    </span>
+                    <ToggleSwitch
+                      checked={flag.globalEnabled}
+                      onChange={(next) => {
+                        dataService.setGlobalFeatureFlag(flag.key, next);
+                        pushToast({
+                          title: `${flag.name}: ${next ? 'ON' : 'OFF'}`,
+                        });
+                      }}
+                      label={`Toggle ${flag.name} globally`}
+                      accent="emerald"
+                    />
+                  </div>
+                  {flag.isCustom && (
+                    <button
+                      type="button"
+                      title="Delete custom flag"
+                      onClick={() => {
+                        dataService.deleteCustomFeatureFlag(flag.key);
+                        pushToast({ title: `Deleted ${flag.name}` });
+                      }}
+                      className="p-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/25 text-red-300 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
               </div>
 
-              <div className="inline-flex items-center gap-2.5 rounded-xl bg-[#090B10] border border-white/[0.07] px-3 py-1.5">
-                <span
-                  className={`font-mono-num text-[11px] font-semibold ${
-                    flag.globalEnabled ? 'text-emerald-400' : 'text-slate-500'
-                  }`}
-                >
-                  Global {flag.globalEnabled ? 'ON' : 'OFF'}
-                </span>
-                <ToggleSwitch
-                  checked={flag.globalEnabled}
-                  onChange={(next) => {
-                    dataService.setGlobalFeatureFlag(flag.key, next);
-                    pushToast({
-                      title: `${flag.name} Global: ${next ? 'ON' : 'OFF'}`,
-                    });
-                  }}
-                  label={`Toggle ${flag.name} globally`}
-                  accent="emerald"
-                />
-              </div>
-            </div>
-
-            {/* Tier Controls */}
-            <div className="flex flex-wrap items-center gap-2 text-[11px]">
-              <span className="text-slate-500 mr-1">Enabled Tiers:</span>
-              {(['wedge', 'full_os', 'sandbox'] as PlanTier[]).map((tier) => {
-                const enabled = flag.defaultTiers.includes(tier);
-                return (
-                  <button
-                    key={tier}
-                    type="button"
-                    onClick={() =>
-                      dataService.setTierFeatureFlag(flag.key, tier, !enabled)
-                    }
-                    className={`px-2.5 py-1 rounded-full border font-mono-num cursor-pointer transition-colors ${
-                      enabled
-                        ? 'bg-sky-500/15 border-sky-400/35 text-sky-200'
-                        : 'bg-[#090B10] border-white/[0.08] text-slate-500 hover:text-slate-300'
-                    }`}
-                  >
-                    {tier === 'wedge'
-                      ? 'Wedge ($199)'
-                      : tier === 'full_os'
-                      ? 'Full OS ($449)'
-                      : 'Sandbox'}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Per-Sub-Account Overrides */}
-            <div className="pt-3 border-t border-white/[0.06]">
-              <p className="text-[11px] text-slate-500 mb-2">
-                Per Sub-Account Toggle:
-              </p>
-              {clientTenants.length === 0 ? (
-                <p className="text-[11px] text-slate-500">
-                  No client sub-accounts created yet.
-                </p>
-              ) : (
-                <div className="flex flex-wrap gap-2">
-                  {clientTenants.map((t: Tenant) => {
-                    const effective = dataService.isFeatureEnabled(t.id, flag.key);
-                    return (
-                      <button
-                        key={t.id}
-                        type="button"
-                        onClick={() => {
-                          dataService.setTenantFeatureOverride(
-                            t.id,
-                            flag.key,
-                            !effective
-                          );
-                          pushToast({
-                            title: `${flag.name} ${!effective ? 'unlocked' : 'disabled'} for ${t.name}`,
-                          });
-                        }}
-                        className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                          effective
-                            ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-300'
-                            : 'bg-[#090B10] border-white/[0.08] text-slate-400 hover:text-slate-200'
-                        }`}
-                      >
-                        <span
-                          className={`w-1.5 h-1.5 rounded-full ${
-                            effective ? 'bg-emerald-400' : 'bg-slate-600'
+              {!isAgencyOnly && (
+                <>
+                  {/* Tier Controls */}
+                  <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                    <span className="text-slate-500 mr-1">Enabled Tiers:</span>
+                    {(['wedge', 'full_os', 'sandbox'] as PlanTier[]).map((tier) => {
+                      const enabled = flag.defaultTiers.includes(tier);
+                      return (
+                        <button
+                          key={tier}
+                          type="button"
+                          onClick={() =>
+                            dataService.setTierFeatureFlag(flag.key, tier, !enabled)
+                          }
+                          className={`px-2.5 py-1 rounded-full border font-mono-num cursor-pointer transition-colors ${
+                            enabled
+                              ? 'bg-sky-500/15 border-sky-400/35 text-sky-200'
+                              : 'bg-[#090B10] border-white/[0.08] text-slate-500 hover:text-slate-300'
                           }`}
-                        />
-                        {t.name}
-                      </button>
-                    );
-                  })}
-                </div>
+                        >
+                          {tier === 'wedge'
+                            ? 'Wedge ($199)'
+                            : tier === 'full_os'
+                            ? 'Full OS ($449)'
+                            : 'Sandbox'}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Per-Sub-Account Overrides */}
+                  <div className="pt-3 border-t border-white/[0.06]">
+                    <p className="text-[11px] text-slate-500 mb-2">
+                      Per Sub-Account Override (precedence: Override → Tier → Global):
+                    </p>
+                    {clientTenants.length === 0 ? (
+                      <p className="text-[11px] text-slate-500">
+                        No client sub-accounts created yet.
+                      </p>
+                    ) : (
+                      <div className="flex flex-wrap gap-2">
+                        {clientTenants.map((t: Tenant) => {
+                          const explicit = t.featureOverrides?.[flag.key];
+                          const effective = dataService.isFeatureEnabled(t.id, flag.key);
+                          return (
+                            <div key={t.id} className="inline-flex items-center">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  dataService.setTenantFeatureOverride(
+                                    t.id,
+                                    flag.key,
+                                    !effective
+                                  );
+                                  pushToast({
+                                    title: `${flag.name} ${!effective ? 'unlocked' : 'disabled'} for ${t.name}`,
+                                  });
+                                }}
+                                className={`px-2.5 py-1.5 ${
+                                  typeof explicit === 'boolean' ? 'rounded-l-xl border-r-0' : 'rounded-xl'
+                                } border text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                                  effective
+                                    ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-300'
+                                    : 'bg-[#090B10] border-white/[0.08] text-slate-400 hover:text-slate-200'
+                                }`}
+                              >
+                                <span
+                                  className={`w-1.5 h-1.5 rounded-full ${
+                                    effective ? 'bg-emerald-400' : 'bg-slate-600'
+                                  }`}
+                                />
+                                {t.name}
+                                {typeof explicit === 'boolean' && (
+                                  <span className="text-[9px] font-mono-num uppercase opacity-75">
+                                    ({explicit ? 'ovr' : 'off'})
+                                  </span>
+                                )}
+                              </button>
+                              {typeof explicit === 'boolean' && (
+                                <button
+                                  type="button"
+                                  title="Reset override to tier default"
+                                  onClick={() => {
+                                    dataService.setTenantFeatureOverride(t.id, flag.key, null);
+                                    pushToast({
+                                      title: `Reset ${t.name} override to default`,
+                                    });
+                                  }}
+                                  className="px-1.5 py-1.5 rounded-r-xl border border-white/[0.1] bg-[#090B10] text-[10px] text-slate-400 hover:text-white cursor-pointer"
+                                >
+                                  ↺
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </>
               )}
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

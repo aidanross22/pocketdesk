@@ -2,15 +2,21 @@
 
 import React, { useMemo, useState } from 'react';
 import {
+  ArrowDown,
   ArrowRight,
+  ArrowUp,
   CheckCircle2,
   ClipboardList,
+  Copy,
   Download,
+  GripVertical,
   ListChecks,
   Plus,
+  Search,
   Sparkles,
   Star,
   Trash2,
+  X,
 } from 'lucide-react';
 import { usePocketDesk } from '@/components/providers/PocketDeskProvider';
 import { dataService } from '@/services/dataService';
@@ -102,6 +108,39 @@ export function CustomFormsAndSurveysStudio({
   const [responseFilter, setResponseFilter] = useState<'all' | 'form' | 'survey'>(
     'all'
   );
+  const [responseItemId, setResponseItemId] = useState<string | null>(null);
+  const [responseSearch, setResponseSearch] = useState('');
+  const [dragFieldId, setDragFieldId] = useState<string | null>(null);
+  const [dragQuestionId, setDragQuestionId] = useState<string | null>(null);
+
+  function reorderList<T extends { id: string }>(
+    list: T[],
+    fromId: string,
+    toId: string
+  ): T[] {
+    const fromIdx = list.findIndex((i) => i.id === fromId);
+    const toIdx = list.findIndex((i) => i.id === toId);
+    if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return list;
+    const copy = [...list];
+    const [moved] = copy.splice(fromIdx, 1);
+    copy.splice(toIdx, 0, moved);
+    return copy;
+  }
+
+  function stepList<T>(list: T[], idx: number, dir: -1 | 1): T[] {
+    const nextIdx = idx + dir;
+    if (nextIdx < 0 || nextIdx >= list.length) return list;
+    const copy = [...list];
+    const [moved] = copy.splice(idx, 1);
+    copy.splice(nextIdx, 0, moved);
+    return copy;
+  }
+
+  function openResponsesFor(kind: 'form' | 'survey', itemId: string) {
+    setResponseFilter(kind);
+    setResponseItemId(itemId);
+    setMode('responses');
+  }
 
   const activeForm =
     forms.find((f) => f.id === selectedFormId) ?? forms[0] ?? null;
@@ -271,10 +310,21 @@ export function CustomFormsAndSurveysStudio({
     pushToast({ title: `Created Survey: ${created.name}` });
   }
 
-  function exportSubmissionsCsv() {
-    const rows = submissions.filter(
-      (s) => responseFilter === 'all' || s.kind === responseFilter
+  const filteredSubmissions = submissions.filter((s) => {
+    if (responseFilter !== 'all' && s.kind !== responseFilter) return false;
+    if (responseItemId && s.itemId !== responseItemId) return false;
+    const q = responseSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      s.itemName.toLowerCase().includes(q) ||
+      (s.respondentName || '').toLowerCase().includes(q) ||
+      (s.respondentContact || '').toLowerCase().includes(q) ||
+      JSON.stringify(s.answers).toLowerCase().includes(q)
     );
+  });
+
+  function exportSubmissionsCsv() {
+    const rows = filteredSubmissions;
     if (rows.length === 0) return;
     const headers = ['Type', 'Form/Survey', 'Name', 'Contact', 'Score', 'Answers', 'Submitted At'];
     const csvLines = [
@@ -302,10 +352,6 @@ export function CustomFormsAndSurveysStudio({
     URL.revokeObjectURL(url);
     pushToast({ title: `Exported ${rows.length} responses to CSV` });
   }
-
-  const filteredSubmissions = submissions.filter(
-    (s) => responseFilter === 'all' || s.kind === responseFilter
-  );
 
   return (
     <div className="space-y-4">
@@ -410,7 +456,29 @@ export function CustomFormsAndSurveysStudio({
                     }
                     className="font-display text-sm font-bold tracking-[-0.02em] text-white bg-transparent border-b border-transparent focus:border-sky-400 focus:outline-none flex-1 min-w-[200px]"
                   />
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openResponsesFor('form', activeForm.id)}
+                      className="px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-xs font-semibold text-sky-200 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                    >
+                      <ListChecks className="w-3.5 h-3.5" />
+                      Responses ({activeForm.submissionCount})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const copy = dataService.duplicateCustomForm(tenant.id, activeForm.id);
+                        if (copy) {
+                          setSelectedFormId(copy.id);
+                          pushToast({ title: `Duplicated: ${copy.name}` });
+                        }
+                      }}
+                      title="Duplicate form"
+                      className="pd-btn-secondary px-2.5 py-1.5 rounded-xl text-xs text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                    </button>
                     <button
                       type="button"
                       onClick={() => onEmbedForm(activeForm)}
@@ -436,6 +504,37 @@ export function CustomFormsAndSurveysStudio({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
                   <div>
                     <label className="block text-[10px] font-mono-num uppercase text-slate-400 mb-1">
+                      Form Description (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={activeForm.description || ''}
+                      onChange={(e) =>
+                        dataService.updateCustomForm(activeForm.id, {
+                          description: e.target.value,
+                        })
+                      }
+                      placeholder="Short intro shown above the form..."
+                      className="os-input w-full rounded-xl px-3 py-1.5 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-mono-num uppercase text-slate-400 mb-1">
+                      Success Message
+                    </label>
+                    <input
+                      type="text"
+                      value={activeForm.successMessage}
+                      onChange={(e) =>
+                        dataService.updateCustomForm(activeForm.id, {
+                          successMessage: e.target.value,
+                        })
+                      }
+                      className="os-input w-full rounded-xl px-3 py-1.5 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-mono-num uppercase text-slate-400 mb-1">
                       Submit Button Label
                     </label>
                     <input
@@ -451,7 +550,7 @@ export function CustomFormsAndSurveysStudio({
                   </div>
                   <div className="flex items-center justify-between gap-2 rounded-xl bg-[#090B10] border border-white/[0.07] px-3 py-2 sm:mt-4">
                     <span className="text-xs text-slate-200">
-                      Auto-route submissions into Inbox & Contacts
+                      Auto-route submissions into Inbox &amp; Contacts
                     </span>
                     <ToggleSwitch
                       checked={activeForm.routeToInbox}
@@ -465,41 +564,83 @@ export function CustomFormsAndSurveysStudio({
                   </div>
                 </div>
 
-                {/* Fields Editor */}
+                {/* Visual Field Palette */}
+                <div className="rounded-xl bg-[#090B10] border border-white/[0.07] p-3 space-y-2">
+                  <p className="text-[10px] font-mono-num uppercase text-slate-400">
+                    Click to Add Field to Form Canvas
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(
+                      [
+                        { type: 'text', label: 'Short Text' },
+                        { type: 'phone', label: 'Phone' },
+                        { type: 'email', label: 'Email' },
+                        { type: 'number', label: 'Number' },
+                        { type: 'date', label: 'Date' },
+                        { type: 'textarea', label: 'Long Text' },
+                        { type: 'select', label: 'Dropdown' },
+                        { type: 'checkbox', label: 'Checkbox' },
+                      ] as { type: CustomFormFieldType; label: string }[]
+                    ).map((item) => (
+                      <button
+                        key={item.type}
+                        type="button"
+                        onClick={() =>
+                          dataService.updateCustomForm(activeForm.id, {
+                            fields: [
+                              ...activeForm.fields,
+                              {
+                                id: mkItemId('fld'),
+                                label: item.label,
+                                type: item.type,
+                                placeholder: `Enter ${item.label.toLowerCase()}...`,
+                                required: false,
+                                ...(item.type === 'select'
+                                  ? { options: ['Option 1', 'Option 2'] }
+                                  : {}),
+                              },
+                            ],
+                          })
+                        }
+                        className="px-2.5 py-1 rounded-lg bg-[#161B22] hover:bg-sky-500/15 border border-white/[0.09] hover:border-sky-400/40 text-[11px] text-slate-200 inline-flex items-center gap-1 cursor-pointer transition-colors"
+                      >
+                        <Plus className="w-3 h-3 text-sky-400" />
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Drag-and-Drop Fields Editor */}
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between">
                     <p className="text-[11px] font-mono-num uppercase text-slate-400">
-                      Form Fields ({activeForm.fields.length})
+                      Form Fields ({activeForm.fields.length}) · Drag to Reorder
                     </p>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        dataService.updateCustomForm(activeForm.id, {
-                          fields: [
-                            ...activeForm.fields,
-                            {
-                              id: mkItemId('fld'),
-                              label: 'New Field',
-                              type: 'text',
-                              placeholder: 'Enter details...',
-                              required: false,
-                            },
-                          ],
-                        })
-                      }
-                      className="px-2.5 py-1 rounded-lg bg-sky-500/12 hover:bg-sky-500/20 border border-sky-400/30 text-[11px] text-sky-200 inline-flex items-center gap-1 cursor-pointer transition-colors"
-                    >
-                      <Plus className="w-3 h-3" />
-                      Add Field
-                    </button>
                   </div>
 
-                  {activeForm.fields.map((field) => (
+                  {activeForm.fields.map((field, idx) => (
                     <div
                       key={field.id}
-                      className="rounded-xl bg-[#090B10] border border-white/[0.07] p-3 space-y-2"
+                      draggable
+                      onDragStart={() => setDragFieldId(field.id)}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={() => {
+                        if (!dragFieldId || dragFieldId === field.id) return;
+                        dataService.updateCustomForm(activeForm.id, {
+                          fields: reorderList(activeForm.fields, dragFieldId, field.id),
+                        });
+                        setDragFieldId(null);
+                      }}
+                      onDragEnd={() => setDragFieldId(null)}
+                      className={`rounded-xl bg-[#090B10] border p-3 space-y-2 transition-colors ${
+                        dragFieldId === field.id
+                          ? 'border-sky-400/60 opacity-60'
+                          : 'border-white/[0.07] hover:border-white/[0.15]'
+                      }`}
                     >
-                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                      <div className="flex items-center gap-2">
+                        <GripVertical className="w-4 h-4 text-slate-500 cursor-grab shrink-0" />
                         <input
                           type="text"
                           value={field.label}
@@ -513,7 +654,7 @@ export function CustomFormsAndSurveysStudio({
                             })
                           }
                           placeholder="Field label"
-                          className="sm:col-span-5 os-input rounded-lg px-2.5 py-1.5 text-xs"
+                          className="flex-1 min-w-0 os-input rounded-lg px-2.5 py-1.5 text-xs"
                         />
                         <select
                           value={field.type}
@@ -533,7 +674,7 @@ export function CustomFormsAndSurveysStudio({
                               ),
                             })
                           }
-                          className="sm:col-span-4 os-input rounded-lg px-2 py-1.5 text-xs"
+                          className="w-32 os-input rounded-lg px-2 py-1.5 text-xs"
                         >
                           <option value="text">Short Text</option>
                           <option value="phone">Phone Number</option>
@@ -555,13 +696,39 @@ export function CustomFormsAndSurveysStudio({
                               ),
                             })
                           }
-                          className={`sm:col-span-2 px-2 py-1 rounded-lg border text-[10px] font-mono-num uppercase transition-colors cursor-pointer ${
+                          className={`px-2 py-1 rounded-lg border text-[10px] font-mono-num uppercase transition-colors cursor-pointer shrink-0 ${
                             field.required
                               ? 'bg-sky-500/15 border-sky-400/35 text-sky-300'
                               : 'bg-[#161B22] border-white/[0.08] text-slate-400 hover:text-slate-200'
                           }`}
                         >
                           {field.required ? 'Req' : 'Opt'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === 0}
+                          onClick={() =>
+                            dataService.updateCustomForm(activeForm.id, {
+                              fields: stepList(activeForm.fields, idx, -1),
+                            })
+                          }
+                          aria-label="Move field up"
+                          className="p-1 text-slate-500 hover:text-white disabled:opacity-25 cursor-pointer"
+                        >
+                          <ArrowUp className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === activeForm.fields.length - 1}
+                          onClick={() =>
+                            dataService.updateCustomForm(activeForm.id, {
+                              fields: stepList(activeForm.fields, idx, 1),
+                            })
+                          }
+                          aria-label="Move field down"
+                          className="p-1 text-slate-500 hover:text-white disabled:opacity-25 cursor-pointer"
+                        >
+                          <ArrowDown className="w-3.5 h-3.5" />
                         </button>
                         <button
                           type="button"
@@ -573,11 +740,29 @@ export function CustomFormsAndSurveysStudio({
                             })
                           }
                           aria-label="Delete field"
-                          className="sm:col-span-1 text-slate-500 hover:text-red-400 justify-self-end cursor-pointer transition-colors"
+                          className="p-1 text-slate-500 hover:text-red-400 cursor-pointer transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
+
+                      {field.type !== 'checkbox' && (
+                        <input
+                          type="text"
+                          value={field.placeholder || ''}
+                          onChange={(e) =>
+                            dataService.updateCustomForm(activeForm.id, {
+                              fields: activeForm.fields.map((f) =>
+                                f.id === field.id
+                                  ? { ...f, placeholder: e.target.value }
+                                  : f
+                              ),
+                            })
+                          }
+                          placeholder="Placeholder text..."
+                          className="w-full os-input rounded-lg px-2.5 py-1 text-[11px] text-slate-300"
+                        />
+                      )}
 
                       {field.type === 'select' && (
                         <input
@@ -709,7 +894,29 @@ export function CustomFormsAndSurveysStudio({
                     }
                     className="font-display text-sm font-bold tracking-[-0.02em] text-white bg-transparent border-b border-transparent focus:border-sky-400 focus:outline-none flex-1 min-w-[200px]"
                   />
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openResponsesFor('survey', activeSurvey.id)}
+                      className="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-xs font-semibold text-amber-200 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                    >
+                      <ListChecks className="w-3.5 h-3.5" />
+                      Responses ({activeSurvey.responseCount})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const copy = dataService.duplicateCustomSurvey(tenant.id, activeSurvey.id);
+                        if (copy) {
+                          setSelectedSurveyId(copy.id);
+                          pushToast({ title: `Duplicated: ${copy.name}` });
+                        }
+                      }}
+                      title="Duplicate survey"
+                      className="pd-btn-secondary px-2.5 py-1.5 rounded-xl text-xs text-slate-200 inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                    </button>
                     <button
                       type="button"
                       onClick={() => onEmbedSurvey(activeSurvey)}
@@ -733,6 +940,37 @@ export function CustomFormsAndSurveysStudio({
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[10px] font-mono-num uppercase text-slate-400 mb-1">
+                      Survey Description (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={activeSurvey.description || ''}
+                      onChange={(e) =>
+                        dataService.updateCustomSurvey(activeSurvey.id, {
+                          description: e.target.value,
+                        })
+                      }
+                      placeholder="Short intro above survey..."
+                      className="os-input w-full rounded-xl px-3 py-1.5 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-mono-num uppercase text-slate-400 mb-1">
+                      Thank You Message
+                    </label>
+                    <input
+                      type="text"
+                      value={activeSurvey.thankYouMessage}
+                      onChange={(e) =>
+                        dataService.updateCustomSurvey(activeSurvey.id, {
+                          thankYouMessage: e.target.value,
+                        })
+                      }
+                      className="os-input w-full rounded-xl px-3 py-1.5 text-xs"
+                    />
+                  </div>
                   <div>
                     <label className="block text-[10px] font-mono-num uppercase text-slate-400 mb-1">
                       Survey Layout Mode
@@ -770,42 +1008,81 @@ export function CustomFormsAndSurveysStudio({
                   </div>
                 </div>
 
-                {/* Questions Editor */}
+                {/* Visual Question Palette */}
+                <div className="rounded-xl bg-[#090B10] border border-white/[0.07] p-3 space-y-2">
+                  <p className="text-[10px] font-mono-num uppercase text-slate-400">
+                    Click to Add Question to Survey Canvas
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(
+                      [
+                        { type: 'rating_5', label: '5-Star Rating' },
+                        { type: 'nps_10', label: '0–10 NPS' },
+                        { type: 'multiple_choice', label: 'Multiple Choice' },
+                        { type: 'yes_no', label: 'Yes / No' },
+                        { type: 'short_text', label: 'Short Answer' },
+                        { type: 'long_text', label: 'Long Feedback' },
+                      ] as { type: CustomSurveyQuestionType; label: string }[]
+                    ).map((item) => (
+                      <button
+                        key={item.type}
+                        type="button"
+                        onClick={() =>
+                          dataService.updateCustomSurvey(activeSurvey.id, {
+                            questions: [
+                              ...activeSurvey.questions,
+                              {
+                                id: mkItemId('q'),
+                                prompt: `New ${item.label} question?`,
+                                type: item.type,
+                                required: false,
+                                ...(item.type === 'multiple_choice'
+                                  ? { options: ['Option A', 'Option B'] }
+                                  : {}),
+                              },
+                            ],
+                          })
+                        }
+                        className="px-2.5 py-1 rounded-lg bg-[#161B22] hover:bg-amber-500/15 border border-white/[0.09] hover:border-amber-400/40 text-[11px] text-slate-200 inline-flex items-center gap-1 cursor-pointer transition-colors"
+                      >
+                        <Plus className="w-3 h-3 text-amber-400" />
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Drag-and-Drop Questions Editor */}
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between">
                     <p className="text-[11px] font-mono-num uppercase text-slate-400">
-                      Questions ({activeSurvey.questions.length})
+                      Questions ({activeSurvey.questions.length}) · Drag to Reorder
                     </p>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        dataService.updateCustomSurvey(activeSurvey.id, {
-                          questions: [
-                            ...activeSurvey.questions,
-                            {
-                              id: mkItemId('q'),
-                              prompt: 'New survey question?',
-                              type: 'multiple_choice',
-                              required: false,
-                              options: ['Option A', 'Option B'],
-                            },
-                          ],
-                        })
-                      }
-                      className="px-2.5 py-1 rounded-lg bg-sky-500/12 hover:bg-sky-500/20 border border-sky-400/30 text-[11px] text-sky-200 inline-flex items-center gap-1 cursor-pointer transition-colors"
-                    >
-                      <Plus className="w-3 h-3" />
-                      Add Question
-                    </button>
                   </div>
 
                   {activeSurvey.questions.map((q, idx) => (
                     <div
                       key={q.id}
-                      className="rounded-xl bg-[#090B10] border border-white/[0.07] p-3 space-y-2"
+                      draggable
+                      onDragStart={() => setDragQuestionId(q.id)}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={() => {
+                        if (!dragQuestionId || dragQuestionId === q.id) return;
+                        dataService.updateCustomSurvey(activeSurvey.id, {
+                          questions: reorderList(activeSurvey.questions, dragQuestionId, q.id),
+                        });
+                        setDragQuestionId(null);
+                      }}
+                      onDragEnd={() => setDragQuestionId(null)}
+                      className={`rounded-xl bg-[#090B10] border p-3 space-y-2 transition-colors ${
+                        dragQuestionId === q.id
+                          ? 'border-amber-400/60 opacity-60'
+                          : 'border-white/[0.07] hover:border-white/[0.15]'
+                      }`}
                     >
-                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-                        <span className="sm:col-span-1 font-mono-num text-[11px] text-slate-500">
+                      <div className="flex items-center gap-2">
+                        <GripVertical className="w-4 h-4 text-slate-500 cursor-grab shrink-0" />
+                        <span className="font-mono-num text-[11px] text-slate-500 shrink-0">
                           Q{idx + 1}
                         </span>
                         <input
@@ -820,7 +1097,7 @@ export function CustomFormsAndSurveysStudio({
                               ),
                             })
                           }
-                          className="sm:col-span-6 os-input rounded-lg px-2.5 py-1.5 text-xs"
+                          className="flex-1 min-w-0 os-input rounded-lg px-2.5 py-1.5 text-xs"
                         />
                         <select
                           value={q.type}
@@ -842,7 +1119,7 @@ export function CustomFormsAndSurveysStudio({
                               ),
                             })
                           }
-                          className="sm:col-span-4 os-input rounded-lg px-2 py-1.5 text-xs"
+                          className="w-36 os-input rounded-lg px-2 py-1.5 text-xs"
                         >
                           <option value="rating_5">5-Star Rating</option>
                           <option value="nps_10">0–10 NPS Scale</option>
@@ -855,13 +1132,58 @@ export function CustomFormsAndSurveysStudio({
                           type="button"
                           onClick={() =>
                             dataService.updateCustomSurvey(activeSurvey.id, {
+                              questions: activeSurvey.questions.map((item) =>
+                                item.id === q.id
+                                  ? { ...item, required: !item.required }
+                                  : item
+                              ),
+                            })
+                          }
+                          className={`px-2 py-1 rounded-lg border text-[10px] font-mono-num uppercase transition-colors cursor-pointer shrink-0 ${
+                            q.required
+                              ? 'bg-amber-500/15 border-amber-400/35 text-amber-200'
+                              : 'bg-[#161B22] border-white/[0.08] text-slate-400 hover:text-slate-200'
+                          }`}
+                        >
+                          {q.required ? 'Req' : 'Opt'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === 0}
+                          onClick={() =>
+                            dataService.updateCustomSurvey(activeSurvey.id, {
+                              questions: stepList(activeSurvey.questions, idx, -1),
+                            })
+                          }
+                          aria-label="Move question up"
+                          className="p-1 text-slate-500 hover:text-white disabled:opacity-25 cursor-pointer"
+                        >
+                          <ArrowUp className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === activeSurvey.questions.length - 1}
+                          onClick={() =>
+                            dataService.updateCustomSurvey(activeSurvey.id, {
+                              questions: stepList(activeSurvey.questions, idx, 1),
+                            })
+                          }
+                          aria-label="Move question down"
+                          className="p-1 text-slate-500 hover:text-white disabled:opacity-25 cursor-pointer"
+                        >
+                          <ArrowDown className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            dataService.updateCustomSurvey(activeSurvey.id, {
                               questions: activeSurvey.questions.filter(
                                 (item) => item.id !== q.id
                               ),
                             })
                           }
                           aria-label="Delete question"
-                          className="sm:col-span-1 text-slate-500 hover:text-red-400 justify-self-end cursor-pointer transition-colors"
+                          className="p-1 text-slate-500 hover:text-red-400 cursor-pointer transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -918,28 +1240,78 @@ export function CustomFormsAndSurveysStudio({
       {mode === 'responses' && (
         <div className="os-panel p-4 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <Tabs
-              layoutId="hqFormResponseFilter"
-              size="sm"
-              value={responseFilter}
-              onChange={setResponseFilter}
-              items={[
-                { id: 'all', label: 'All' },
-                { id: 'form', label: 'Forms' },
-                { id: 'survey', label: 'Surveys' },
-              ]}
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              <Tabs
+                layoutId="hqFormResponseFilter"
+                size="sm"
+                value={responseFilter}
+                onChange={(next) => {
+                  setResponseFilter(next);
+                  setResponseItemId(null);
+                }}
+                items={[
+                  { id: 'all', label: 'All' },
+                  { id: 'form', label: 'Forms' },
+                  { id: 'survey', label: 'Surveys' },
+                ]}
+              />
 
-            {filteredSubmissions.length > 0 && (
-              <button
-                type="button"
-                onClick={exportSubmissionsCsv}
-                className="pd-btn-secondary px-3 py-1.5 rounded-xl text-xs inline-flex items-center gap-1.5 cursor-pointer"
+              <select
+                aria-label="Filter by specific form or survey"
+                value={responseItemId || ''}
+                onChange={(e) => setResponseItemId(e.target.value || null)}
+                className="os-input rounded-xl px-3 py-1.5 text-xs"
               >
-                <Download className="w-3.5 h-3.5" />
-                Export CSV
-              </button>
-            )}
+                <option value="">All Forms &amp; Surveys</option>
+                {(responseFilter === 'all' || responseFilter === 'form') &&
+                  forms.map((f) => (
+                    <option key={f.id} value={f.id}>
+                      Form: {f.name} ({f.submissionCount})
+                    </option>
+                  ))}
+                {(responseFilter === 'all' || responseFilter === 'survey') &&
+                  surveys.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      Survey: {s.name} ({s.responseCount})
+                    </option>
+                  ))}
+              </select>
+
+              {responseItemId && (
+                <button
+                  type="button"
+                  onClick={() => setResponseItemId(null)}
+                  className="px-2 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.1] text-[11px] text-slate-300 inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                  Clear
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={responseSearch}
+                  onChange={(e) => setResponseSearch(e.target.value)}
+                  placeholder="Search responses..."
+                  className="os-input rounded-xl pl-8 pr-3 py-1.5 text-xs w-48"
+                />
+              </div>
+
+              {filteredSubmissions.length > 0 && (
+                <button
+                  type="button"
+                  onClick={exportSubmissionsCsv}
+                  className="pd-btn-secondary px-3 py-1.5 rounded-xl text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Export CSV
+                </button>
+              )}
+            </div>
           </div>
 
           {filteredSubmissions.length === 0 ? (
@@ -975,9 +1347,22 @@ export function CustomFormsAndSurveysStudio({
                         </span>
                       )}
                     </div>
-                    <span className="font-mono-num text-[11px] text-slate-400">
-                      {new Date(sub.submittedAt).toLocaleString()}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono-num text-[11px] text-slate-400">
+                        {new Date(sub.submittedAt).toLocaleString()}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label="Delete response"
+                        onClick={() => {
+                          dataService.deleteFormSurveySubmission(tenant.id, sub.id);
+                          pushToast({ title: 'Response removed' });
+                        }}
+                        className="p-1 text-slate-500 hover:text-red-400 cursor-pointer transition-colors"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
 
                   {(sub.respondentName || sub.respondentContact) && (

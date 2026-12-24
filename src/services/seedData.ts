@@ -40,6 +40,8 @@ export const INITIAL_FEATURE_FLAGS: FeatureFlagConfig[] = [
     tierLabel: 'Core — All Plans',
     defaultTiers: ['wedge', 'full_os', 'sandbox'],
     globalEnabled: true,
+    audience: 'client',
+    category: 'Core Messaging',
   },
   {
     key: 'ai_revenue_showcase',
@@ -50,6 +52,8 @@ export const INITIAL_FEATURE_FLAGS: FeatureFlagConfig[] = [
     tierLabel: 'Core — All Plans',
     defaultTiers: ['wedge', 'full_os', 'sandbox'],
     globalEnabled: true,
+    audience: 'client',
+    category: 'Reporting',
   },
   {
     key: 'one_tap_reviews_ai_reply',
@@ -60,6 +64,8 @@ export const INITIAL_FEATURE_FLAGS: FeatureFlagConfig[] = [
     tierLabel: 'Core — All Plans',
     defaultTiers: ['wedge', 'full_os', 'sandbox'],
     globalEnabled: true,
+    audience: 'client',
+    category: 'Reputation',
   },
   {
     key: 'quote_to_cash_text_to_pay',
@@ -70,6 +76,8 @@ export const INITIAL_FEATURE_FLAGS: FeatureFlagConfig[] = [
     tierLabel: 'Tier 2 — Full OS',
     defaultTiers: ['full_os', 'sandbox'],
     globalEnabled: false,
+    audience: 'client',
+    category: 'Payments',
   },
   {
     key: 'database_reactivation',
@@ -80,6 +88,8 @@ export const INITIAL_FEATURE_FLAGS: FeatureFlagConfig[] = [
     tierLabel: 'Tier 3 — Lab',
     defaultTiers: ['sandbox'],
     globalEnabled: false,
+    audience: 'client',
+    category: 'Growth',
   },
   {
     key: 'crew_dispatch_board',
@@ -90,6 +100,8 @@ export const INITIAL_FEATURE_FLAGS: FeatureFlagConfig[] = [
     tierLabel: 'Tier 3 — Lab',
     defaultTiers: ['sandbox'],
     globalEnabled: false,
+    audience: 'client',
+    category: 'Operations',
   },
   {
     key: 'ai_voice_receptionist',
@@ -100,6 +112,8 @@ export const INITIAL_FEATURE_FLAGS: FeatureFlagConfig[] = [
     tierLabel: 'Tier 3 — Lab',
     defaultTiers: ['sandbox'],
     globalEnabled: false,
+    audience: 'client',
+    category: 'Voice & AI',
   },
   {
     key: 'recurring_maintenance_clubs',
@@ -110,6 +124,64 @@ export const INITIAL_FEATURE_FLAGS: FeatureFlagConfig[] = [
     tierLabel: 'Tier 3 — Lab',
     defaultTiers: ['sandbox'],
     globalEnabled: false,
+    audience: 'client',
+    category: 'Retention',
+  },
+  {
+    key: 'hq_ai_autopilot_v2',
+    name: 'Founder Auto-Pilot v2',
+    description:
+      'Next-gen agency briefing, automated outreach scoring, and smart reply suggestions inside HQ.',
+    stage: 'Beta',
+    tierLabel: 'Agency HQ',
+    defaultTiers: ['hq'],
+    globalEnabled: true,
+    audience: 'agency',
+    category: 'Agency AI',
+    rolloutPct: 100,
+    releaseNotes: 'Enables enhanced Co-Pilot briefs and automated follow-up prioritization in HQ.',
+  },
+  {
+    key: 'hq_custom_domain_router',
+    name: 'Sub-Account Custom Domain Router',
+    description:
+      'Launch client landing pages directly on custom client domains with DNS verification guides.',
+    stage: 'Beta',
+    tierLabel: 'Agency HQ',
+    defaultTiers: ['hq'],
+    globalEnabled: true,
+    audience: 'agency',
+    category: 'Domains & Hosting',
+    rolloutPct: 100,
+    releaseNotes: 'Activates custom domain setup and DNS checks inside Landing Page Studio.',
+  },
+  {
+    key: 'hq_ai_seo_studio',
+    name: 'AI SEO & SERP Optimizer',
+    description:
+      'Auto-generate SEO titles, meta descriptions, keywords, and Open Graph tags for pages and getpocketdesk.ca.',
+    stage: 'GA',
+    tierLabel: 'Agency HQ',
+    defaultTiers: ['hq'],
+    globalEnabled: true,
+    audience: 'agency',
+    category: 'Growth & SEO',
+    rolloutPct: 100,
+    releaseNotes: 'Adds live SERP preview and one-click AI SEO generation.',
+  },
+  {
+    key: 'hq_dedicated_calendar_sync',
+    name: 'Dedicated Appointments Calendar',
+    description:
+      'Create a separate Pocket Desk Appointments Google Calendar so personal events stay greyed out as Busy.',
+    stage: 'GA',
+    tierLabel: 'Agency HQ',
+    defaultTiers: ['hq'],
+    globalEnabled: true,
+    audience: 'agency',
+    category: 'Scheduling',
+    rolloutPct: 100,
+    releaseNotes: 'Prevents personal calendar events from counting as booked appointments.',
   },
 ];
 

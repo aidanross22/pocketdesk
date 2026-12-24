@@ -6,11 +6,14 @@ interface CalendarEventsRequest {
     | 'freeBusy'
     | 'sync'
     | 'listCalendars'
+    | 'createCalendar'
     | 'createEvent'
     | 'updateEvent'
     | 'deleteEvent';
   tenantId: string;
   calendarId?: string;
+  busyCalendarIds?: string[];
+  timeZone?: string;
   eventId?: string;
   timeMin?: string;
   timeMax?: string;
@@ -141,9 +144,101 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ok: true, mode: 'oauth', calendars });
     }
 
+    if (action === 'createCalendar') {
+      const desiredSummary = (body.summary || 'Pocket Desk Appointments').trim();
+      // Idempotent check: reuse existing calendar with matching name
+      const listRes = await fetch(
+        'https://www.googleapis.com/calendar/v3/users/me/calendarList?maxResults=50',
+        { headers: { Authorization: `Bearer ${token.accessToken}` } }
+      );
+      if (listRes.ok) {
+        const listJson = (await listRes.json()) as {
+          items?: { id?: string; summary?: string; primary?: boolean }[];
+        };
+        const existing = (listJson.items || []).find(
+          (c) =>
+            c.id &&
+            !c.primary &&
+            (c.summary || '').trim().toLowerCase() === desiredSummary.toLowerCase()
+        );
+        if (existing?.id) {
+          return NextResponse.json({
+            ok: true,
+            mode: 'oauth',
+            reused: true,
+            calendar: {
+              id: existing.id,
+              label: existing.summary || desiredSummary,
+              primary: false,
+            },
+          });
+        }
+      }
+
+      const createRes = await fetch(
+        'https://www.googleapis.com/calendar/v3/calendars',
+        {
+          method: 'POST',
+          headers: authHeaders,
+          body: JSON.stringify({
+            summary: desiredSummary,
+            description:
+              'Dedicated calendar for appointments booked through Pocket Desk. Personal calendar events remain greyed out as Busy.',
+            ...(body.timeZone ? { timeZone: body.timeZone } : {}),
+          }),
+        }
+      );
+
+      if (createRes.status === 401 || createRes.status === 403) {
+        return NextResponse.json(
+          {
+            needsReconnect: true,
+            error:
+              'Reconnect Google Calendar in Settings to grant permission to create a separate Appointments calendar.',
+          },
+          { status: createRes.status }
+        );
+      }
+      if (!createRes.ok) {
+        return NextResponse.json(
+          { error: 'Google Calendar refused to create a dedicated calendar.' },
+          { status: 502 }
+        );
+      }
+      const created = (await createRes.json()) as {
+        id?: string;
+        summary?: string;
+      };
+      if (!created.id) {
+        return NextResponse.json(
+          { error: 'Created calendar missing ID.' },
+          { status: 502 }
+        );
+      }
+      return NextResponse.json({
+        ok: true,
+        mode: 'oauth',
+        calendar: {
+          id: created.id,
+          label: created.summary || desiredSummary,
+          primary: false,
+        },
+      });
+    }
+
     const now = Date.now();
     const defaultMin = new Date(now - 7 * 24 * 60 * 60 * 1000).toISOString();
     const defaultMax = new Date(now + 60 * 24 * 60 * 60 * 1000).toISOString();
+
+    const busyIds = Array.from(
+      new Set(
+        [
+          calendarId,
+          ...(body.busyCalendarIds || []).map(normalizeCalendarId),
+          ...(calendarId !== 'primary' ? ['primary'] : []),
+        ].filter(Boolean)
+      )
+    );
 
     if (action === 'freeBusy') {
       const timeMin = body.timeMin || defaultMin;
@@ -157,7 +252,7 @@ export async function POST(request: NextRequest) {
           body: JSON.stringify({
             timeMin,
             timeMax,
-            items: [{ id: calendarId }],
+            items: busyIds.map((id) => ({ id })),
           }),
         }
       );
@@ -175,15 +270,27 @@ export async function POST(request: NextRequest) {
           { busy?: { start: string; end: string }[] }
         >;
       };
-      const busy = fbData.calendars?.[calendarId]?.busy || [];
+      const busyWindows: {
+        start: string;
+        end: string;
+        summary: string;
+        sourceCalendarId: string;
+      }[] = [];
+      for (const cid of busyIds) {
+        const list = fbData.calendars?.[cid]?.busy || [];
+        for (const b of list) {
+          busyWindows.push({
+            start: b.start,
+            end: b.end,
+            summary: 'Busy',
+            sourceCalendarId: cid,
+          });
+        }
+      }
       return NextResponse.json({
         ok: true,
         mode: 'oauth',
-        busyWindows: busy.map((b) => ({
-          start: b.start,
-          end: b.end,
-          summary: 'Google Calendar Busy',
-        })),
+        busyWindows,
       });
     }
 
@@ -207,7 +314,7 @@ export async function POST(request: NextRequest) {
           body: JSON.stringify({
             timeMin,
             timeMax,
-            items: [{ id: calendarId }],
+            items: busyIds.map((id) => ({ id })),
           }),
         }),
         fetch(
@@ -236,22 +343,6 @@ export async function POST(request: NextRequest) {
         .map(mapRawGoogleEvent)
         .filter((e): e is RemoteGoogleCalendarEvent => Boolean(e));
 
-      let busyWindows: { start: string; end: string; summary: string }[] = [];
-      if (fbRes.ok) {
-        const fbData = (await fbRes.json()) as {
-          calendars?: Record<
-            string,
-            { busy?: { start: string; end: string }[] }
-          >;
-        };
-        const busy = fbData.calendars?.[calendarId]?.busy || [];
-        busyWindows = busy.map((b) => ({
-          start: b.start,
-          end: b.end,
-          summary: 'Google Calendar Busy',
-        }));
-      }
-
       let calendars: { id: string; label: string; primary: boolean }[] | undefined;
       if (calRes && calRes.ok) {
         const calJson = (await calRes.json()) as {
@@ -266,6 +357,35 @@ export async function POST(request: NextRequest) {
             label: c.primary ? 'Primary' : c.summary || c.id,
             primary: Boolean(c.primary),
           }));
+      }
+
+      const busyWindows: {
+        start: string;
+        end: string;
+        summary: string;
+        sourceCalendarId: string;
+        calendarLabel?: string;
+      }[] = [];
+      if (fbRes.ok) {
+        const fbData = (await fbRes.json()) as {
+          calendars?: Record<
+            string,
+            { busy?: { start: string; end: string }[] }
+          >;
+        };
+        for (const cid of busyIds) {
+          const list = fbData.calendars?.[cid]?.busy || [];
+          const calLabel = calendars?.find((c) => c.id === cid)?.label;
+          for (const b of list) {
+            busyWindows.push({
+              start: b.start,
+              end: b.end,
+              summary: 'Busy',
+              sourceCalendarId: cid,
+              calendarLabel: calLabel,
+            });
+          }
+        }
       }
 
       return NextResponse.json({

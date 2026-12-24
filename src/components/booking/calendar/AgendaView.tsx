@@ -8,7 +8,7 @@ import {
   Plus,
   Video,
 } from 'lucide-react';
-import { Appointment } from '@/types/pocketdesk';
+import { Appointment, GoogleCalendarBusyWindow } from '@/types/pocketdesk';
 import {
   getAppointmentDurationMins,
   isAppointmentPrepReady,
@@ -18,6 +18,7 @@ import {
 
 interface AgendaViewProps {
   appointments: Appointment[];
+  busyWindows?: GoogleCalendarBusyWindow[];
   cursorDate: Date;
   todayKey: string;
   hydrated: boolean;
@@ -28,6 +29,7 @@ interface AgendaViewProps {
 
 export function AgendaView({
   appointments,
+  busyWindows = [],
   cursorDate,
   todayKey,
   hydrated,
@@ -53,15 +55,28 @@ export function AgendaView({
       (a) => new Date(a.startsAt).getTime() >= cursorStartMs
     );
     const list = fromCursor.length > 0 ? fromCursor : appointments;
-    const map = new Map<string, Appointment[]>();
+    const map = new Map<
+      string,
+      { apts: Appointment[]; busy: GoogleCalendarBusyWindow[] }
+    >();
+    const ensure = (key: string) => {
+      let bucket = map.get(key);
+      if (!bucket) {
+        bucket = { apts: [], busy: [] };
+        map.set(key, bucket);
+      }
+      return bucket;
+    };
     for (const apt of list) {
-      const key = toDateKey(new Date(apt.startsAt));
-      const arr = map.get(key) || [];
-      arr.push(apt);
-      map.set(key, arr);
+      ensure(toDateKey(new Date(apt.startsAt))).apts.push(apt);
+    }
+    for (const w of busyWindows) {
+      const ws = new Date(w.start).getTime();
+      if (Number.isNaN(ws) || ws < cursorStartMs) continue;
+      ensure(toDateKey(new Date(ws))).busy.push(w);
     }
     return Array.from(map.entries()).sort(([a], [b]) => (a > b ? 1 : -1));
-  }, [appointments, cursorStartMs]);
+  }, [appointments, busyWindows, cursorStartMs]);
 
   if (groupedDays.length === 0) {
     return (
@@ -89,7 +104,11 @@ export function AgendaView({
 
   return (
     <div className="divide-y divide-white/[0.06] max-h-[640px] overflow-y-auto">
-      {groupedDays.map(([dateKey, dayApts]) => {
+      {groupedDays.map(([dateKey, bucket]) => {
+        const dayApts = bucket.apts;
+        const dayBusy = bucket.busy.sort((a, b) =>
+          a.start.localeCompare(b.start)
+        );
         const [y, m, d] = dateKey.split('-').map(Number);
         const dateObj = new Date(y, m - 1, d, 12, 0, 0, 0);
         const isToday = hydrated && dateKey === todayKey;
@@ -118,6 +137,11 @@ export function AgendaView({
                   {dayApts.length}{' '}
                   {dayApts.length === 1 ? 'booking' : 'bookings'}
                 </span>
+                {dayBusy.length > 0 && (
+                  <span className="text-[10px] font-mono-num text-slate-500 px-1.5 py-0.5 rounded bg-slate-500/10 border border-slate-500/20">
+                    {dayBusy.length} busy
+                  </span>
+                )}
               </div>
               <button
                 type="button"
@@ -130,6 +154,44 @@ export function AgendaView({
             </div>
 
             <div className="space-y-2">
+              {dayBusy.map((w, idx) => {
+                const startDate = new Date(w.start);
+                const endDate = new Date(w.end);
+                const mins = Math.max(
+                  15,
+                  Math.round((endDate.getTime() - startDate.getTime()) / 60000)
+                );
+                return (
+                  <div
+                    key={`busy-${dateKey}-${idx}`}
+                    className="rounded-xl bg-slate-800/35 border border-slate-600/25 px-3 py-2 flex items-center justify-between gap-2.5 opacity-70"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-20 shrink-0 font-mono-num text-[11px] text-slate-400">
+                        <p className="font-semibold">
+                          {startDate.toLocaleTimeString([], {
+                            hour: 'numeric',
+                            minute: '2-digit',
+                          })}
+                        </p>
+                        <p className="text-[10px] text-slate-500">{mins}m</p>
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-medium text-slate-300">
+                          Busy
+                        </p>
+                        <p className="text-[10px] text-slate-500">
+                          Personal calendar block · Not an appointment
+                        </p>
+                      </div>
+                    </div>
+                    <span className="text-[9px] font-mono-num uppercase px-1.5 py-0.5 rounded border border-slate-500/30 bg-slate-500/15 text-slate-400 shrink-0">
+                      Busy
+                    </span>
+                  </div>
+                );
+              })}
+
               {dayApts.map((apt) => {
                 const prepReady = isAppointmentPrepReady(apt);
                 const mins = getAppointmentDurationMins(apt);
