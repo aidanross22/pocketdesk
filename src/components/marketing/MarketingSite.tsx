@@ -13,6 +13,7 @@ import { LiveSandboxEngine, type SandboxScenarioId } from './LiveSandboxEngine';
 import { FieldToBankCircuit } from './FieldToBankCircuit';
 import { LostRevenueCalculator } from './LostRevenueCalculator';
 import { FoundingPricingAndFooter } from './FoundingPricingAndFooter';
+import { TelemetryBeacon, trackEvent } from '@/components/telemetry/TelemetryBeacon';
 
 export function MarketingSite() {
   const { db, pushToast } = usePocketDesk();
@@ -68,7 +69,10 @@ export function MarketingSite() {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        setCommandOpen((v) => !v);
+        setCommandOpen((v) => {
+          if (!v) trackEvent('command_k_opened', { source: 'keyboard' });
+          return !v;
+        });
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -82,6 +86,7 @@ export function MarketingSite() {
 
   return (
     <SmoothScrollProvider>
+      <TelemetryBeacon />
       <div className="marketing-shell min-h-screen overflow-x-hidden">
         {/* Crisp Architectural Micro-Grid Backdrop (zero blurred blobs) */}
         <div

@@ -20,6 +20,7 @@ import { MarketingSiteOverrides } from '@/types/pocketdesk';
 import { FAQ_ITEMS } from './marketingData';
 import { MagneticButton } from './MagneticButton';
 import { useMarketingScrollTo } from './SmoothScrollProvider';
+import { trackEvent } from '@/components/telemetry/TelemetryBeacon';
 
 interface FoundingPricingAndFooterProps {
   billingCycle: 'monthly' | 'annual';
@@ -235,6 +236,12 @@ export function FoundingPricingAndFooter({
               <MagneticButton
                 href="/book/pocket-desk"
                 prefetch={false}
+                onClick={() =>
+                  trackEvent('cta_founding_click', {
+                    placement: 'pricing_flagship',
+                    billing_cycle: billingCycle,
+                  })
+                }
                 radius={80}
                 strength={0.22}
                 className="mkt-primary-cta w-full py-3.5 px-4 rounded-xl text-center text-sm font-semibold text-white inline-flex items-center justify-center gap-2"
@@ -492,6 +499,7 @@ export function FoundingPricingAndFooter({
                       estimatedValue: 0,
                       initialMessage: supportMessage.trim(),
                     });
+                    trackEvent('lead_submitted', { source: 'support_modal' });
                     setSupportName('');
                     setSupportSenderEmail('');
                     setSupportMessage('');

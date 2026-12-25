@@ -544,6 +544,7 @@ export interface ZeroOnboardingConfig {
 export type WorkspaceView =
   | 'command_center'
   | 'assistant'
+  | 'analytics'
   | 'inbox'
   | 'contacts'
   | 'pipelines'

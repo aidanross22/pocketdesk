@@ -43,6 +43,7 @@ import {
   Camera,
   Mic,
   Navigation,
+  BarChart3,
 } from 'lucide-react';
 import { PocketDeskLogo, PocketDeskWordmark } from '@/components/ui/PocketDeskLogo';
 import { WorkspaceModeToggle } from '@/components/ui/spatial';
@@ -79,6 +80,7 @@ import {
 import { AgencySettingsView } from '@/components/hq/AgencySettingsView';
 import { SalesPipelinesWorkspace } from '@/components/hq/SalesPipelinesWorkspace';
 import { AiAssistantMissionControl } from '@/components/hq/AiAssistantMissionControl';
+import { WebTelemetryDashboard } from '@/components/hq/WebTelemetryDashboard';
 import {
   CrewDispatchView,
   DatabaseReactivationView,
@@ -120,6 +122,7 @@ interface NavItem {
 function viewFromPathname(pathname: string, isHQ: boolean): WorkspaceView {
   if (isHQ) {
     if (pathname.startsWith('/hq/assistant')) return 'assistant';
+    if (pathname.startsWith('/hq/analytics')) return 'analytics';
     if (pathname.startsWith('/hq/outreach')) return 'inbox';
     if (pathname.startsWith('/hq/contacts')) return 'contacts';
     if (pathname.startsWith('/hq/pipelines')) return 'pipelines';
@@ -153,6 +156,7 @@ function viewFromPathname(pathname: string, isHQ: boolean): WorkspaceView {
 
 function getHqBreadcrumb(view: WorkspaceView, pathname: string): string[] {
   if (view === 'assistant') return ['HQ', 'ASSISTANT', 'MISSION CONTROL'];
+  if (view === 'analytics') return ['HQ', 'TELEMETRY', 'WEB ANALYTICS'];
   if (view === 'inbox') return ['HQ', 'OUTREACH', 'THREADS'];
   if (view === 'contacts') {
     return pathname.endsWith('/new')
@@ -188,6 +192,9 @@ function pathForView(
     switch (view) {
       case 'assistant':
         base = '/hq/assistant';
+        break;
+      case 'analytics':
+        base = '/hq/analytics';
         break;
       case 'inbox':
         base = '/hq/outreach';
@@ -507,6 +514,12 @@ export function WorkspaceShell({
           icon: Globe,
           group: 'GROWTH',
         },
+        {
+          id: 'analytics',
+          label: 'Web Telemetry',
+          icon: BarChart3,
+          group: 'GROWTH',
+        },
         { id: 'marketing_hub', label: 'Marketing Hub', icon: Megaphone, group: 'GROWTH' },
         { id: 'snapshots', label: 'Snapshots & Values', icon: Layers, group: 'GROWTH' },
         { id: 'feature_lab', label: 'Feature Lab', icon: FlaskConical, group: 'SYSTEM' },
@@ -747,6 +760,12 @@ export function WorkspaceShell({
               label: 'Open AI Executive Assistant (/hq/assistant)',
               group: 'Quick Actions',
               action: () => handleNavigate('assistant'),
+            },
+            {
+              id: 'act-analytics',
+              label: 'Open Web Telemetry & Analytics (/hq/analytics)',
+              group: 'Quick Actions',
+              action: () => handleNavigate('analytics'),
             },
           ]
         : []),
@@ -1721,6 +1740,10 @@ export function WorkspaceShell({
                         tenant={tenant}
                         onNavigate={handleNavigate}
                       />
+                    )}
+
+                    {activeView === 'analytics' && isHQ && (
+                      <WebTelemetryDashboard />
                     )}
 
                   {activeView === 'inbox' && (

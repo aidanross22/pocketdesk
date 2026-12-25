@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { MarketingSiteOverrides } from '@/types/pocketdesk';
 import { MagneticButton } from './MagneticButton';
+import { trackEvent } from '@/components/telemetry/TelemetryBeacon';
 import { useMarketingScrollTo } from './SmoothScrollProvider';
 
 const TopographicFieldCanvas = dynamic(
@@ -173,7 +174,10 @@ export function SpatialHeroDeck({
             className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3"
           >
             <MagneticButton
-              onClick={() => scrollTo('#pricing')}
+              onClick={() => {
+                trackEvent('cta_founding_click', { placement: 'hero_primary' });
+                scrollTo('#pricing');
+              }}
               radius={80}
               strength={0.25}
               className="mkt-primary-cta w-full sm:w-auto px-7 py-3.5 rounded-full text-sm font-semibold text-white inline-flex items-center justify-center gap-2 cursor-pointer"
@@ -269,7 +273,12 @@ export function SpatialHeroDeck({
                       <button
                         key={item.id}
                         type="button"
-                        onClick={() => onSetHeroMode(item.id)}
+                        onClick={() => {
+                          if (heroMode !== item.id) {
+                            trackEvent('mode_toggled', { mode: item.id });
+                          }
+                          onSetHeroMode(item.id);
+                        }}
                         className={`relative px-3 py-1 rounded-full text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                           active ? 'text-[#030305]' : 'text-slate-400 hover:text-slate-200'
                         }`}

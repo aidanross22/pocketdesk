@@ -6,6 +6,7 @@ import { ArrowRight, Search } from 'lucide-react';
 import { PocketDeskLogo, PocketDeskWordmark } from '@/components/ui/PocketDeskLogo';
 import { useMarketingScrollTo } from './SmoothScrollProvider';
 import { MagneticButton } from './MagneticButton';
+import { trackEvent } from '@/components/telemetry/TelemetryBeacon';
 
 interface FloatingNavProps {
   onOpenCommand: () => void;
@@ -75,7 +76,10 @@ export function FloatingNav({ onOpenCommand }: FloatingNavProps) {
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
-            onClick={onOpenCommand}
+            onClick={() => {
+              trackEvent('command_k_opened', { source: 'floating_nav' });
+              onOpenCommand();
+            }}
             aria-label="Open command menu"
             className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.09] text-[11px] mkt-mono text-slate-300 hover:text-[#00E5FF] transition-colors cursor-pointer"
           >
@@ -87,7 +91,10 @@ export function FloatingNav({ onOpenCommand }: FloatingNavProps) {
           </button>
 
           <MagneticButton
-            onClick={() => scrollTo('#pricing')}
+            onClick={() => {
+              trackEvent('cta_founding_click', { placement: 'floating_nav' });
+              scrollTo('#pricing');
+            }}
             radius={80}
             strength={0.22}
             className="mkt-primary-cta rounded-full px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs font-semibold text-white inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"

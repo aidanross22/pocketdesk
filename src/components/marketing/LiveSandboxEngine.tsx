@@ -12,6 +12,7 @@ import {
   RotateCcw,
   Sparkles,
 } from 'lucide-react';
+import { trackEvent } from '@/components/telemetry/TelemetryBeacon';
 
 export type SandboxScenarioId = 'roof' | 'storm' | 'quote';
 
@@ -95,6 +96,7 @@ export function LiveSandboxEngine({
     timersRef.current.forEach((t) => window.clearTimeout(t));
     timersRef.current = [];
     setActiveId(id);
+    trackEvent('sandbox_triggered', { scenario: id });
 
     if (prefersReduced) {
       setVisibleCount(4);
