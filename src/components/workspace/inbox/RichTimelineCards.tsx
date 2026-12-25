@@ -20,14 +20,18 @@ import {
   Mail,
   MessageSquareReply,
   Pause,
+  Pencil,
   PhoneCall,
   PhoneMissed,
+  Pin,
   Play,
   ShieldAlert,
   Sparkles,
+  Trash2,
   Truck,
   UserCheck,
   Video,
+  XCircle,
 } from 'lucide-react';
 import { buildPortalUrl } from '@/lib/domains';
 import {
@@ -484,6 +488,10 @@ interface MessageBubbleProps {
   onCreateTaskFromMsg: (msg: Message) => void;
   onCopy: (text: string, label: string) => void;
   onPhotoQuote: (msg: Message) => void;
+  onTogglePin?: (msg: Message) => void;
+  onEditMessage?: (msg: Message, nextBody: string) => void;
+  onDeleteMessage?: (msg: Message) => void;
+  onCancelScheduled?: (msg: Message) => void;
 }
 
 function renderBodyWithMentions(body: string, isNote: boolean) {
@@ -516,15 +524,25 @@ export function RichMessageBubble({
   onCreateTaskFromMsg,
   onCopy,
   onPhotoQuote,
+  onTogglePin,
+  onEditMessage,
+  onDeleteMessage,
+  onCancelScheduled,
 }: MessageBubbleProps) {
   const isInbound = m.sender === 'inbound';
   const isAI = m.sender === 'ai';
   const isEmail = m.channel === 'Email';
   const isNote = m.channel === 'Internal Note';
   const initials = (conversation.contactName || 'PD').slice(0, 2).toUpperCase();
+  const [editing, setEditing] = useState(false);
+  const [draftBody, setDraftBody] = useState(m.body);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const canEdit = Boolean(onEditMessage) && !isInbound && (!isEmail || Boolean(m.scheduledFor));
 
   return (
     <div
+      id={`msg-${m.id}`}
       className={`group flex items-end gap-2.5 ${
         isInbound ? 'justify-start' : 'justify-end'
       }`}
@@ -540,7 +558,7 @@ export function RichMessageBubble({
           isInbound ? 'items-start' : 'items-end'
         }`}
       >
-        <div className="flex items-center gap-2 mb-1 px-1">
+        <div className="flex flex-wrap items-center gap-2 mb-1 px-1">
           <span className="text-[11px] font-medium text-zinc-400 inline-flex items-center gap-1">
             {isAI && <Sparkles className="w-3 h-3 text-sky-400" />}
             {isEmail && <Mail className="w-3 h-3 text-sky-300" />}
@@ -557,60 +575,140 @@ export function RichMessageBubble({
               ? 'Founder'
               : 'Owner'}
           </span>
+          {m.pinned && (
+            <span className="px-1.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/35 text-[9px] font-mono-num uppercase text-sky-200 inline-flex items-center gap-1">
+              <Pin className="w-2.5 h-2.5" />
+              Pinned
+            </span>
+          )}
           {m.scheduledFor && (
             <span className="px-1.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/30 text-[9px] font-mono-num text-amber-200 inline-flex items-center gap-1">
               <Clock className="w-2.5 h-2.5" />
               Scheduled {formatTimestamp(m.scheduledFor)}
+              {onCancelScheduled && (
+                <button
+                  type="button"
+                  onClick={() => onCancelScheduled(m)}
+                  title="Cancel scheduled send"
+                  className="ml-0.5 text-amber-200 hover:text-red-300 cursor-pointer inline-flex items-center"
+                >
+                  <XCircle className="w-3 h-3" />
+                </button>
+              )}
             </span>
           )}
         </div>
 
         <div className="relative">
           {/* Hover Action Bar */}
-          <div
-            className={`opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity absolute -top-7 z-10 flex items-center gap-0.5 rounded-lg bg-[#161B22] border border-white/[0.1] px-1 py-0.5 shadow-xl ${
-              isInbound ? 'left-0' : 'right-0'
-            }`}
-          >
-            <button
-              type="button"
-              onClick={() => onReplyQuote(m)}
-              title="Reply / Quote"
-              className="p-1 rounded hover:bg-white/[0.08] text-zinc-300 hover:text-white cursor-pointer"
+          {!editing && (
+            <div
+              onMouseLeave={() => setConfirmDelete(false)}
+              className={`opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity absolute -top-7 z-10 flex items-center gap-0.5 rounded-lg bg-[#161B22] border border-white/[0.1] px-1 py-0.5 shadow-xl ${
+                isInbound ? 'left-0' : 'right-0'
+              }`}
             >
-              <MessageSquareReply className="w-3 h-3" />
-            </button>
-            {!isNote && (
               <button
                 type="button"
-                disabled={translating}
-                onClick={() => onTranslate(m)}
-                title="Translate"
-                className="p-1 rounded hover:bg-white/[0.08] text-zinc-300 hover:text-sky-200 cursor-pointer disabled:opacity-50"
+                onClick={() => onReplyQuote(m)}
+                title="Reply / Quote"
+                className="p-1 rounded hover:bg-white/[0.08] text-zinc-300 hover:text-white cursor-pointer"
               >
-                <Languages className="w-3 h-3" />
+                <MessageSquareReply className="w-3 h-3" />
               </button>
-            )}
-            <button
-              type="button"
-              onClick={() => onCreateTaskFromMsg(m)}
-              title="Create Task from Message"
-              className="p-1 rounded hover:bg-white/[0.08] text-zinc-300 hover:text-emerald-200 cursor-pointer"
-            >
-              <ListTodo className="w-3 h-3" />
-            </button>
-            <button
-              type="button"
-              onClick={() => onCopy(m.body, 'Message copied')}
-              title="Copy message"
-              className="p-1 rounded hover:bg-white/[0.08] text-zinc-300 hover:text-white cursor-pointer"
-            >
-              <Copy className="w-3 h-3" />
-            </button>
-          </div>
+              {onTogglePin && (
+                <button
+                  type="button"
+                  onClick={() => onTogglePin(m)}
+                  title={m.pinned ? 'Unpin message' : 'Pin message'}
+                  className={`p-1 rounded hover:bg-white/[0.08] cursor-pointer ${
+                    m.pinned
+                      ? 'text-sky-300'
+                      : 'text-zinc-300 hover:text-sky-200'
+                  }`}
+                >
+                  <Pin className="w-3 h-3" />
+                </button>
+              )}
+              {!isNote && (
+                <button
+                  type="button"
+                  disabled={translating}
+                  onClick={() => onTranslate(m)}
+                  title="Translate"
+                  className="p-1 rounded hover:bg-white/[0.08] text-zinc-300 hover:text-sky-200 cursor-pointer disabled:opacity-50"
+                >
+                  <Languages className="w-3 h-3" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => onCreateTaskFromMsg(m)}
+                title="Create Task from Message"
+                className="p-1 rounded hover:bg-white/[0.08] text-zinc-300 hover:text-emerald-200 cursor-pointer"
+              >
+                <ListTodo className="w-3 h-3" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onCopy(m.body, 'Message copied')}
+                title="Copy message"
+                className="p-1 rounded hover:bg-white/[0.08] text-zinc-300 hover:text-white cursor-pointer"
+              >
+                <Copy className="w-3 h-3" />
+              </button>
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDraftBody(m.body);
+                    setEditing(true);
+                  }}
+                  title="Edit message"
+                  className="p-1 rounded hover:bg-white/[0.08] text-zinc-300 hover:text-amber-200 cursor-pointer"
+                >
+                  <Pencil className="w-3 h-3" />
+                </button>
+              )}
+              {m.scheduledFor && onCancelScheduled && (
+                <button
+                  type="button"
+                  onClick={() => onCancelScheduled(m)}
+                  title="Cancel scheduled send"
+                  className="p-1 rounded hover:bg-amber-500/20 text-amber-300 hover:text-amber-100 cursor-pointer"
+                >
+                  <XCircle className="w-3 h-3" />
+                </button>
+              )}
+              {onDeleteMessage && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!confirmDelete) {
+                      setConfirmDelete(true);
+                      return;
+                    }
+                    setConfirmDelete(false);
+                    onDeleteMessage(m);
+                  }}
+                  title={confirmDelete ? 'Click again to confirm delete' : 'Delete message'}
+                  className={`px-1 py-1 rounded text-[9.5px] font-semibold inline-flex items-center gap-0.5 cursor-pointer ${
+                    confirmDelete
+                      ? 'bg-red-500/30 text-red-100'
+                      : 'hover:bg-red-500/20 text-zinc-300 hover:text-red-300'
+                  }`}
+                >
+                  <Trash2 className="w-3 h-3" />
+                  {confirmDelete && <span>Del?</span>}
+                </button>
+              )}
+            </div>
+          )}
 
           <div
             className={`rounded-2xl px-4 py-2.5 text-xs sm:text-sm leading-relaxed border shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)] ${
+              m.pinned ? 'ring-1 ring-sky-400/50' : ''
+            } ${
               isNote
                 ? 'bg-amber-500/15 border-amber-500/40 text-amber-100'
                 : isEmail
@@ -668,9 +766,57 @@ export function RichMessageBubble({
               </div>
             )}
 
-            <p className="whitespace-pre-wrap">
-              {renderBodyWithMentions(m.body, isNote)}
-            </p>
+            {editing ? (
+              <div className="space-y-2 min-w-[220px]">
+                <textarea
+                  rows={3}
+                  autoFocus
+                  value={draftBody}
+                  onChange={(e) => setDraftBody(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      setEditing(false);
+                      setDraftBody(m.body);
+                    } else if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+                      if (draftBody.trim() && onEditMessage) {
+                        onEditMessage(m, draftBody.trim());
+                      }
+                      setEditing(false);
+                    }
+                  }}
+                  className="w-full rounded-lg bg-[#090B10]/90 border border-white/20 px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-sky-400 resize-none"
+                />
+                <div className="flex justify-end gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditing(false);
+                      setDraftBody(m.body);
+                    }}
+                    className="px-2 py-1 rounded bg-white/10 text-[10.5px] text-slate-200 cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!draftBody.trim()}
+                    onClick={() => {
+                      if (draftBody.trim() && onEditMessage) {
+                        onEditMessage(m, draftBody.trim());
+                      }
+                      setEditing(false);
+                    }}
+                    className="px-2.5 py-1 rounded bg-sky-500 text-slate-950 font-bold text-[10.5px] cursor-pointer disabled:opacity-40"
+                  >
+                    Save
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <p className="whitespace-pre-wrap">
+                {renderBodyWithMentions(m.body, isNote)}
+              </p>
+            )}
 
             {m.translatedText && (
               <div className="mt-2 pt-2 border-t border-white/15 text-[11px] text-sky-100/90">
@@ -686,6 +832,7 @@ export function RichMessageBubble({
         <div className="flex items-center gap-1.5 mt-1 px-1">
           <span className="font-mono-num text-[10px] text-zinc-500 tabular-nums">
             {formatTimestamp(m.timestamp)}
+            {m.editedAt ? ' · edited' : ''}
           </span>
           {!isInbound && !isNote && <DeliveryTick state={m.deliveryState} />}
         </div>

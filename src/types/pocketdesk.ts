@@ -177,6 +177,8 @@ export interface Message {
   estimateId?: string;
   mentions?: string[];
   reactions?: string[];
+  pinned?: boolean;
+  editedAt?: string;
 }
 
 export type InboundEmailDepartment =
@@ -265,6 +267,11 @@ export interface Conversation {
   resolved?: boolean;
   resolvedAt?: string;
   snoozedUntil?: string;
+  pinned?: boolean;
+  starred?: boolean;
+  muted?: boolean;
+  isSpam?: boolean;
+  blocked?: boolean;
   aiSummary?: string;
   sentiment?: ConversationSentiment;
   aiBrief?: ThreadAiBrief;

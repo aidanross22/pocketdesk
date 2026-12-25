@@ -4,6 +4,10 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'motion/react';
 import {
+  ArrowUpDown,
+  Ban,
+  BellOff,
+  BellRing,
   Bot,
   CalendarPlus,
   Check,
@@ -12,7 +16,9 @@ import {
   ChevronRight,
   Clock,
   Copy,
+  Filter,
   Hash,
+  HelpCircle,
   ImagePlus,
   Inbox,
   Kanban,
@@ -20,21 +26,29 @@ import {
   List,
   Lock,
   Mail,
+  MailOpen,
+  MailWarning,
   MessageSquare,
   Mic,
   MicOff,
+  MoreHorizontal,
+  PanelLeftClose,
+  PanelLeftOpen,
   PanelRightClose,
   PanelRightOpen,
   Pencil,
   Phone,
+  Pin,
   Plus,
   RefreshCw,
   RotateCcw,
   Search,
   Send,
+  ShieldAlert,
   Slash,
   Smartphone,
   Sparkles,
+  Star,
   Trash2,
   Users,
   Wand2,
@@ -178,7 +192,42 @@ export function ThreePaneInbox({
   const [channelFilter, setChannelFilter] = useState<ChannelFilter>('all');
   const [aiModeFilter, setAiModeFilter] = useState<AiModeFilter>('all');
   const [tagFilter, setTagFilter] = useState<string>('all');
-  const [triageFilter, setTriageFilter] = useState<'active' | 'snoozed' | 'resolved' | 'all'>('active');
+  const [triageFilter, setTriageFilter] = useState<
+    'active' | 'snoozed' | 'resolved' | 'spam' | 'all'
+  >('active');
+  const [sortBy, setSortBy] = useState<
+    'newest' | 'oldest' | 'unread' | 'value_desc' | 'priority' | 'waiting'
+  >('newest');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [unreadOnly, setUnreadOnly] = useState(false);
+  const [starredOnly, setStarredOnly] = useState(false);
+  const [pinnedOnly, setPinnedOnly] = useState(false);
+  const [priorityFilter, setPriorityFilter] = useState<
+    'all' | 'urgent' | 'high' | 'normal'
+  >('all');
+  const [assigneeFilter, setAssigneeFilter] = useState<string>('all');
+  const [contactTypeFilter, setContactTypeFilter] = useState<
+    'all' | 'lead' | 'regular'
+  >('all');
+  const [railCollapsed, setRailCollapsed] = useState(false);
+  const [queueCollapsed, setQueueCollapsed] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+  const [shortcutsHelpOpen, setShortcutsHelpOpen] = useState(false);
+  const [sendOnEnter, setSendOnEnter] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    const saved = window.localStorage.getItem('pd_inbox_send_enter');
+    return saved === null ? true : saved === '1';
+  });
+  const [editingPhoneEmail, setEditingPhoneEmail] = useState(false);
+  const [phoneDraft, setPhoneDraft] = useState('');
+  const [emailDraft, setEmailDraft] = useState('');
+  const [pipelineModal, setPipelineModal] = useState<{
+    pipelineId: string;
+    stageId: string;
+    title: string;
+    companyName: string;
+    value: string;
+  } | null>(null);
   const [clientTab, setClientTab] = useState<'all' | ClientConversationStatus>(
     'all'
   );
@@ -262,20 +311,56 @@ export function ThreePaneInbox({
     };
   }, []);
 
+  const salesPipelines = useMemo(
+    () => (isHQ ? dataService.getSalesPipelines(tenant.id) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [isHQ, db.salesPipelines, tenant.id]
+  );
+
   const filteredConvs = useMemo(() => {
-    return conversations.filter((c) => {
+    const priorityRank = (p?: Conversation['priority']) =>
+      p === 'urgent' ? 3 : p === 'high' ? 2 : 1;
+
+    const list = conversations.filter((c) => {
+      const isSpamOrBlocked = Boolean(c.isSpam || c.blocked);
       const isSnoozed =
         Boolean(c.snoozedUntil) &&
         (!nowMs || new Date(c.snoozedUntil!).getTime() > nowMs);
-      if (triageFilter === 'active' && (c.resolved || isSnoozed)) return false;
-      if (triageFilter === 'snoozed' && !isSnoozed) return false;
-      if (triageFilter === 'resolved' && !c.resolved) return false;
+      if (triageFilter === 'spam') {
+        if (!isSpamOrBlocked) return false;
+      } else if (triageFilter === 'active') {
+        if (isSpamOrBlocked || c.resolved || isSnoozed) return false;
+      } else if (triageFilter === 'snoozed') {
+        if (isSpamOrBlocked || !isSnoozed) return false;
+      } else if (triageFilter === 'resolved') {
+        if (isSpamOrBlocked || !c.resolved) return false;
+      }
+
+      if (unreadOnly && c.unreadCount <= 0) return false;
+      if (starredOnly && !c.starred) return false;
+      if (pinnedOnly && !c.pinned) return false;
+      if (
+        priorityFilter !== 'all' &&
+        (c.priority || 'normal') !== priorityFilter
+      ) {
+        return false;
+      }
+      if (assigneeFilter !== 'all') {
+        if (assigneeFilter === '__unassigned__' && c.assignedTo) return false;
+        if (
+          assigneeFilter !== '__unassigned__' &&
+          c.assignedTo !== assigneeFilter
+        ) {
+          return false;
+        }
+      }
 
       const q = searchQuery.trim().toLowerCase();
       const matchesQuery =
         !q ||
         c.contactName.toLowerCase().includes(q) ||
         c.contactPhone.toLowerCase().includes(q) ||
+        (c.contactEmail || '').toLowerCase().includes(q) ||
         c.requestedService.toLowerCase().includes(q) ||
         c.lastMessagePreview.toLowerCase().includes(q);
       if (!matchesQuery) return false;
@@ -284,7 +369,7 @@ export function ThreePaneInbox({
       if (aiModeFilter === 'automated' && !c.aiAutopilot) return false;
       if (aiModeFilter === 'manual' && c.aiAutopilot) return false;
 
-      if (tagFilter !== 'all') {
+      if (tagFilter !== 'all' || contactTypeFilter !== 'all') {
         const linked = contacts.find((ct) => {
           const d1 = (c.contactPhone || '').replace(/\D+/g, '');
           const d2 = (ct.phone || '').replace(/\D+/g, '');
@@ -295,11 +380,17 @@ export function ThreePaneInbox({
               ct.email?.toLowerCase() === c.contactEmail.toLowerCase())
           );
         });
-        if (
-          !linked ||
-          !linked.tags.some((t) => t.toLowerCase() === tagFilter.toLowerCase())
-        ) {
-          return false;
+        if (tagFilter !== 'all') {
+          if (
+            !linked ||
+            !linked.tags.some((t) => t.toLowerCase() === tagFilter.toLowerCase())
+          ) {
+            return false;
+          }
+        }
+        if (contactTypeFilter !== 'all') {
+          const kind = linked?.contactType || 'lead';
+          if (kind !== contactTypeFilter) return false;
         }
       }
 
@@ -310,10 +401,47 @@ export function ThreePaneInbox({
       if (clientTab === 'all') return true;
       return c.status === clientTab;
     });
+
+    return [...list].sort((a, b) => {
+      if (triageFilter !== 'spam') {
+        const pinDiff = (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0);
+        if (pinDiff !== 0) return pinDiff;
+      }
+      if (sortBy === 'oldest') {
+        return a.lastMessageAt.localeCompare(b.lastMessageAt);
+      }
+      if (sortBy === 'unread') {
+        const uDiff = (b.unreadCount > 0 ? 1 : 0) - (a.unreadCount > 0 ? 1 : 0);
+        if (uDiff !== 0) return uDiff;
+        return b.lastMessageAt.localeCompare(a.lastMessageAt);
+      }
+      if (sortBy === 'value_desc') {
+        return (b.estimatedValue || 0) - (a.estimatedValue || 0);
+      }
+      if (sortBy === 'priority') {
+        const pDiff = priorityRank(b.priority) - priorityRank(a.priority);
+        if (pDiff !== 0) return pDiff;
+        return b.lastMessageAt.localeCompare(a.lastMessageAt);
+      }
+      if (sortBy === 'waiting') {
+        const aWait = a.status === 'needs_owner' && !a.resolved ? 1 : 0;
+        const bWait = b.status === 'needs_owner' && !b.resolved ? 1 : 0;
+        if (bWait !== aWait) return bWait - aWait;
+        return a.lastMessageAt.localeCompare(b.lastMessageAt);
+      }
+      return b.lastMessageAt.localeCompare(a.lastMessageAt);
+    });
   }, [
     conversations,
     triageFilter,
     nowMs,
+    unreadOnly,
+    starredOnly,
+    pinnedOnly,
+    priorityFilter,
+    assigneeFilter,
+    contactTypeFilter,
+    sortBy,
     searchQuery,
     channelFilter,
     aiModeFilter,
@@ -462,19 +590,23 @@ export function ThreePaneInbox({
   );
 
   const metrics = useMemo(() => {
-    const unread = conversations.filter((c) => c.unreadCount > 0).length;
-    const automated = conversations.filter((c) => c.aiAutopilot).length;
-    const manual = conversations.length - automated;
-    const smsCount = conversations.filter((c) => c.channel === 'SMS').length;
-    const webCount = conversations.filter((c) => c.channel === 'Web').length;
-    const dmCount = conversations.filter((c) => c.channel === 'DM').length;
-    const emailCount = conversations.filter((c) => c.channel === 'Email').length;
-    const resolvedCount = conversations.filter((c) => Boolean(c.resolved)).length;
-    const snoozedCount = conversations.filter(
+    const nonSpam = conversations.filter((c) => !c.isSpam && !c.blocked);
+    const unread = nonSpam.filter((c) => c.unreadCount > 0).length;
+    const automated = nonSpam.filter((c) => c.aiAutopilot).length;
+    const manual = nonSpam.length - automated;
+    const smsCount = nonSpam.filter((c) => c.channel === 'SMS').length;
+    const webCount = nonSpam.filter((c) => c.channel === 'Web').length;
+    const dmCount = nonSpam.filter((c) => c.channel === 'DM').length;
+    const emailCount = nonSpam.filter((c) => c.channel === 'Email').length;
+    const resolvedCount = nonSpam.filter((c) => Boolean(c.resolved)).length;
+    const snoozedCount = nonSpam.filter(
       (c) =>
         Boolean(c.snoozedUntil) &&
         (!nowMs || new Date(c.snoozedUntil!).getTime() > nowMs)
     ).length;
+    const spamCount = conversations.filter((c) => c.isSpam || c.blocked).length;
+    const starredCount = nonSpam.filter((c) => Boolean(c.starred)).length;
+    const pinnedCount = nonSpam.filter((c) => Boolean(c.pinned)).length;
     return {
       unread,
       automated,
@@ -485,8 +617,24 @@ export function ThreePaneInbox({
       emailCount,
       resolvedCount,
       snoozedCount,
+      spamCount,
+      starredCount,
+      pinnedCount,
     };
   }, [conversations, nowMs]);
+
+  const extraFilterCount =
+    (unreadOnly ? 1 : 0) +
+    (starredOnly ? 1 : 0) +
+    (pinnedOnly ? 1 : 0) +
+    (priorityFilter !== 'all' ? 1 : 0) +
+    (assigneeFilter !== 'all' ? 1 : 0) +
+    (contactTypeFilter !== 'all' ? 1 : 0);
+
+  const pinnedMessages = useMemo(
+    () => messages.filter((m) => m.pinned),
+    [messages]
+  );
 
   const isRawPhoneName = (name: string) =>
     /^[\d\s()+-]{7,}$/.test((name || '').trim());
@@ -965,14 +1113,166 @@ export function ThreePaneInbox({
     setBulkSelectedIds([]);
   }
 
-  // Keyboard shortcuts: E resolve, H snooze, R focus reply (guarded against inputs & modifiers)
+  function handleResetExtraFilters() {
+    setUnreadOnly(false);
+    setStarredOnly(false);
+    setPinnedOnly(false);
+    setPriorityFilter('all');
+    setAssigneeFilter('all');
+    setContactTypeFilter('all');
+    setChannelFilter('all');
+    setTagFilter('all');
+    setAiModeFilter('all');
+  }
+
+  function handleToggleSelectAllVisible() {
+    const visibleIds = filteredConvs.map((c) => c.id);
+    const allSelected =
+      visibleIds.length > 0 &&
+      visibleIds.every((id) => bulkSelectedIds.includes(id));
+    setBulkSelectedIds(allSelected ? [] : visibleIds);
+  }
+
+  function handleBulkMarkReadState(unread: boolean) {
+    dataService.bulkMarkConversationsReadState(
+      tenant.id,
+      bulkSelectedIds,
+      unread
+    );
+    pushToast({
+      title: `Marked ${bulkSelectedIds.length} thread${bulkSelectedIds.length === 1 ? '' : 's'} as ${unread ? 'unread' : 'read'}`,
+    });
+    setBulkSelectedIds([]);
+  }
+
+  function handleBulkSpam(markSpam: boolean) {
+    dataService.bulkUpdateConversations(tenant.id, bulkSelectedIds, {
+      isSpam: markSpam,
+      ...(markSpam ? { unreadCount: 0 } : {}),
+    });
+    pushToast({
+      title: markSpam
+        ? `Moved ${bulkSelectedIds.length} thread${bulkSelectedIds.length === 1 ? '' : 's'} to Spam`
+        : `Restored ${bulkSelectedIds.length} thread${bulkSelectedIds.length === 1 ? '' : 's'}`,
+    });
+    setBulkSelectedIds([]);
+  }
+
+  function handleBulkPriority(priority: 'normal' | 'high' | 'urgent') {
+    dataService.bulkUpdateConversations(tenant.id, bulkSelectedIds, {
+      priority,
+    });
+    pushToast({
+      title: `Set ${bulkSelectedIds.length} thread${bulkSelectedIds.length === 1 ? '' : 's'} to ${priority} priority`,
+    });
+    setBulkSelectedIds([]);
+  }
+
+  function handleBulkReopen() {
+    dataService.bulkUpdateConversations(tenant.id, bulkSelectedIds, {
+      resolved: false,
+      resolvedAt: undefined,
+      snoozedUntil: undefined,
+    });
+    pushToast({ title: `Reopened ${bulkSelectedIds.length} threads` });
+    setBulkSelectedIds([]);
+  }
+
+  function handleToggleSendOnEnter() {
+    const next = !sendOnEnter;
+    setSendOnEnter(next);
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem('pd_inbox_send_enter', next ? '1' : '0');
+    }
+    pushToast({
+      title: next ? 'Send shortcut: Enter' : 'Send shortcut: ⌘/Ctrl + Enter',
+    });
+  }
+
+  function handleSavePhoneEmail(e: React.FormEvent) {
+    e.preventDefault();
+    if (!activeConv) return;
+    const nextPhone = phoneDraft.trim();
+    const nextEmail = emailDraft.trim();
+    dataService.updateConversation(tenant.id, activeConv.id, {
+      contactPhone: nextPhone,
+      contactEmail: nextEmail || undefined,
+    });
+    if (activeContact) {
+      dataService.updateContact(activeContact.id, {
+        phone: nextPhone || activeContact.phone,
+        email: nextEmail || undefined,
+      });
+    }
+    setEditingPhoneEmail(false);
+    pushToast({ title: 'Contact details updated' });
+  }
+
+  function handleOpenAddToPipelineModal() {
+    if (!activeConv || !isHQ) return;
+    const defaultPipe =
+      salesPipelines.find((p) => p.isDefault) || salesPipelines[0];
+    if (!defaultPipe) {
+      pushToast({
+        tone: 'warning',
+        title: 'Create a sales pipeline first',
+        action: {
+          label: 'Open Pipelines',
+          onClick: () => router.push('/hq/pipelines'),
+        },
+      });
+      return;
+    }
+    setPipelineModal({
+      pipelineId: defaultPipe.id,
+      stageId: defaultPipe.stages[0]?.id || '',
+      title: `${activeConv.prospectAudit?.businessName || activeConv.contactName} — Pocket Desk Plan`,
+      companyName: activeConv.prospectAudit?.businessName || activeContact?.companyOrCity || '',
+      value: String(activeConv.estimatedValue || 449),
+    });
+  }
+
+  function handleSavePipelineDealFromInbox(e: React.FormEvent) {
+    e.preventDefault();
+    if (!pipelineModal || !activeConv) return;
+    const pipe = salesPipelines.find((p) => p.id === pipelineModal.pipelineId);
+    const created = dataService.createPipelineDeal(tenant.id, {
+      pipelineId: pipelineModal.pipelineId,
+      stageId: pipelineModal.stageId,
+      title: pipelineModal.title.trim() || `${activeConv.contactName} Deal`,
+      companyName: pipelineModal.companyName.trim() || undefined,
+      contactId: activeContact?.id,
+      contactName: activeConv.contactName,
+      contactPhone: activeConv.contactPhone,
+      contactEmail: activeConv.contactEmail,
+      conversationId: activeConv.id,
+      value: Math.max(0, Number(pipelineModal.value) || 0),
+      source: activeConv.channel === 'SMS' ? 'Inbound' : activeConv.channel,
+      assignedTo: activeConv.assignedTo || 'Founder',
+    });
+    setPipelineModal(null);
+    pushToast({
+      title: `Added to ${pipe?.name || 'Sales Pipeline'}`,
+      description: created.title,
+      action: {
+        label: 'View Board',
+        onClick: () => router.push('/hq/pipelines'),
+      },
+    });
+  }
+
+  // Keyboard shortcuts: E resolve, H snooze, R focus reply, J/K navigate, U unread, S star, P pin
   useEffect(() => {
     const onKeyDown = (ev: KeyboardEvent) => {
-      if (ev.key === 'Escape' && pendingDeleteConvs) {
-        setPendingDeleteConvs(null);
+      if (ev.key === 'Escape') {
+        if (pendingDeleteConvs) setPendingDeleteConvs(null);
+        else if (pipelineModal) setPipelineModal(null);
+        else if (moreMenuOpen) setMoreMenuOpen(false);
+        else if (shortcutsHelpOpen) setShortcutsHelpOpen(false);
+        else if (editingPhoneEmail) setEditingPhoneEmail(false);
         return;
       }
-      if (pendingDeleteConvs) return;
+      if (pendingDeleteConvs || pipelineModal) return;
       if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
       const target = ev.target as HTMLElement | null;
       const tag = target?.tagName || '';
@@ -984,8 +1284,20 @@ export function ThreePaneInbox({
       ) {
         return;
       }
-      if (!activeConv) return;
       const key = ev.key.toLowerCase();
+      if (key === 'j' || key === 'k') {
+        if (filteredConvs.length === 0) return;
+        ev.preventDefault();
+        const idx = filteredConvs.findIndex((c) => c.id === activeConv?.id);
+        const nextIdx =
+          key === 'j'
+            ? (idx + 1) % filteredConvs.length
+            : (idx - 1 + filteredConvs.length) % filteredConvs.length;
+        const targetConv = filteredConvs[nextIdx];
+        if (targetConv) selectConversation(targetConv);
+        return;
+      }
+      if (!activeConv) return;
       if (key === 'e') {
         ev.preventDefault();
         handleToggleResolve(activeConv);
@@ -995,12 +1307,43 @@ export function ThreePaneInbox({
       } else if (key === 'r') {
         ev.preventDefault();
         composerRef.current?.focus();
+      } else if (key === 'u') {
+        ev.preventDefault();
+        if (activeConv.unreadCount > 0) {
+          dataService.markConversationRead(tenant.id, activeConv.id);
+          pushToast({ title: 'Marked as read' });
+        } else {
+          dataService.markConversationUnread(tenant.id, activeConv.id);
+          pushToast({ title: 'Marked as unread' });
+        }
+      } else if (key === 's') {
+        ev.preventDefault();
+        dataService.updateConversation(tenant.id, activeConv.id, {
+          starred: !activeConv.starred,
+        });
+      } else if (key === 'p') {
+        ev.preventDefault();
+        dataService.updateConversation(tenant.id, activeConv.id, {
+          pinned: !activeConv.pinned,
+        });
+      } else if (key === '?') {
+        ev.preventDefault();
+        setShortcutsHelpOpen((v) => !v);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeConv, tenant.id, pendingDeleteConvs]);
+  }, [
+    activeConv,
+    tenant.id,
+    pendingDeleteConvs,
+    pipelineModal,
+    moreMenuOpen,
+    shortcutsHelpOpen,
+    editingPhoneEmail,
+    filteredConvs,
+  ]);
 
   function formatCompactAge(iso: string): string {
     const d = new Date(iso);
@@ -1716,25 +2059,40 @@ export function ThreePaneInbox({
   return (
     <div className="w-full flex-1 rounded-2xl bg-[#06070A] border border-white/[0.07] overflow-hidden flex flex-col lg:flex-row min-h-[580px] lg:h-[calc(100vh-5.25rem)]">
       {/* PANE 1 (Far Left ~200px): Filter Navigation Rail */}
-      <aside className="hidden xl:flex w-[200px] shrink-0 border-r border-white/[0.06] bg-[#090B10] flex-col">
+      <aside
+        className={`${
+          railCollapsed ? 'hidden' : 'hidden xl:flex'
+        } w-[200px] shrink-0 border-r border-white/[0.06] bg-[#090B10] flex-col`}
+      >
         {/* Top Channel Selector */}
-        <div className="p-3 border-b border-white/[0.06]">
-          <div className="relative">
+        <div className="p-3 border-b border-white/[0.06] flex items-center gap-1.5">
+          <div className="relative flex-1 min-w-0">
             <select
               aria-label="Filter by channel"
               value={channelFilter}
               onChange={(e) =>
                 setChannelFilter(e.target.value as ChannelFilter)
               }
-              className="w-full os-input rounded-xl px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-slate-100 cursor-pointer"
+              className="w-full os-input rounded-xl px-2.5 py-2 text-[10.5px] font-semibold uppercase tracking-wider text-slate-100 cursor-pointer"
             >
-              <option value="all">All Channels ({conversations.length})</option>
+              <option value="all">
+                All ({conversations.length - metrics.spamCount})
+              </option>
               <option value="SMS">SMS ({metrics.smsCount})</option>
               <option value="Web">Web Quote ({metrics.webCount})</option>
-              <option value="DM">Direct Message ({metrics.dmCount})</option>
+              <option value="DM">Direct Msg ({metrics.dmCount})</option>
               <option value="Email">Email ({metrics.emailCount})</option>
             </select>
           </div>
+          <button
+            type="button"
+            onClick={() => setRailCollapsed(true)}
+            title="Collapse filter sidebar"
+            aria-label="Collapse filter sidebar"
+            className="p-1.5 rounded-lg bg-[#161B22] border border-white/[0.08] text-slate-400 hover:text-white cursor-pointer shrink-0"
+          >
+            <PanelLeftClose className="w-3.5 h-3.5" />
+          </button>
         </div>
 
         <div className="flex-1 overflow-y-auto p-2.5 space-y-4">
@@ -2034,20 +2392,24 @@ export function ThreePaneInbox({
         </div>
       </aside>
 
-      {/* PANE 2 (Left-Center ~275px): Unified Inbox Queue */}
-      <aside className="w-full lg:w-[275px] border-b lg:border-b-0 lg:border-r border-white/[0.07] flex flex-col shrink-0 bg-[#0B0D14]/75">
-        <div className="p-3.5 border-b border-white/[0.07] space-y-2.5">
+      {/* PANE 2 (Left-Center ~290px): Unified Inbox Queue */}
+      <aside
+        className={`${
+          queueCollapsed ? 'hidden' : 'w-full lg:w-[290px] flex'
+        } border-b lg:border-b-0 lg:border-r border-white/[0.07] flex-col shrink-0 bg-[#0B0D14]/75`}
+      >
+        <div className="p-3 border-b border-white/[0.07] space-y-2.5">
           <div className="flex items-center justify-between gap-2">
-            <div>
+            <div className="min-w-0">
               <h2 className="font-display text-sm font-bold tracking-tight text-slate-100">
                 Unified Inbox
               </h2>
-              <p className="text-[10px] text-slate-400">
+              <p className="text-[10px] text-slate-400 truncate">
                 {channelFilter === 'all' ? 'Global Stream' : `${channelFilter} Stream`}
                 {tagFilter !== 'all' ? ` · #${tagFilter}` : ''}
               </p>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1">
               {isHQ && (
                 <button
                   type="button"
@@ -2066,6 +2428,15 @@ export function ThreePaneInbox({
               >
                 <Plus className="w-3.5 h-3.5" />
               </button>
+              <button
+                type="button"
+                onClick={() => setQueueCollapsed(true)}
+                title="Collapse chat list"
+                aria-label="Collapse chat list"
+                className="hidden lg:inline-flex p-1.5 rounded-lg bg-[#161B22] border border-white/[0.08] text-slate-400 hover:text-white cursor-pointer"
+              >
+                <PanelLeftClose className="w-3.5 h-3.5" />
+              </button>
             </div>
           </div>
 
@@ -2075,18 +2446,28 @@ export function ThreePaneInbox({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search conversations..."
+              placeholder="Search name, phone, email..."
               className="os-input w-full !pl-8 !pr-3 !py-1.5 !text-xs"
             />
           </div>
 
-          {/* Triage View Toggle: Active / Snoozed / Resolved / All */}
-          <div className="grid grid-cols-4 gap-1 p-0.5 rounded-xl bg-[#07080D]/90 border border-white/[0.07]">
+          {/* Triage View Toggle: Active / Snoozed / Done / Spam / All */}
+          <div className="grid grid-cols-5 gap-0.5 p-0.5 rounded-xl bg-[#07080D]/90 border border-white/[0.07]">
             {(
               [
                 { id: 'active', label: 'Active' },
-                { id: 'snoozed', label: `Snoozed${metrics.snoozedCount ? ` (${metrics.snoozedCount})` : ''}` },
-                { id: 'resolved', label: `Done${metrics.resolvedCount ? ` (${metrics.resolvedCount})` : ''}` },
+                {
+                  id: 'snoozed',
+                  label: `Snoozed${metrics.snoozedCount ? `·${metrics.snoozedCount}` : ''}`,
+                },
+                {
+                  id: 'resolved',
+                  label: `Done${metrics.resolvedCount ? `·${metrics.resolvedCount}` : ''}`,
+                },
+                {
+                  id: 'spam',
+                  label: `Spam${metrics.spamCount ? `·${metrics.spamCount}` : ''}`,
+                },
                 { id: 'all', label: 'All' },
               ] as const
             ).map((opt) => {
@@ -2096,7 +2477,7 @@ export function ThreePaneInbox({
                   key={opt.id}
                   type="button"
                   onClick={() => setTriageFilter(opt.id)}
-                  className={`relative py-1 px-1 rounded-lg text-[10px] font-medium truncate cursor-pointer transition-colors ${
+                  className={`relative py-1 px-0.5 rounded-lg text-[9.5px] font-medium truncate cursor-pointer transition-colors ${
                     active ? 'text-white' : 'text-zinc-400 hover:text-zinc-200'
                   }`}
                 >
@@ -2113,6 +2494,163 @@ export function ThreePaneInbox({
             })}
           </div>
 
+          {/* Select All · Filters · Sort Strip */}
+          <div className="flex items-center justify-between gap-1.5">
+            <button
+              type="button"
+              onClick={handleToggleSelectAllVisible}
+              title="Select all visible chats"
+              className={`px-2 py-1 rounded-lg border text-[10px] font-medium inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                filteredConvs.length > 0 &&
+                filteredConvs.every((c) => bulkSelectedIds.includes(c.id))
+                  ? 'bg-sky-500/20 border-sky-400/40 text-sky-200'
+                  : 'bg-[#090B10] border-white/[0.08] text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <Check className="w-2.5 h-2.5" />
+              All
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setFiltersOpen((v) => !v)}
+              className={`px-2 py-1 rounded-lg border text-[10px] font-medium inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                filtersOpen || extraFilterCount > 0
+                  ? 'bg-sky-500/15 border-sky-400/35 text-sky-200'
+                  : 'bg-[#090B10] border-white/[0.08] text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <Filter className="w-2.5 h-2.5" />
+              Filters{extraFilterCount > 0 ? ` (${extraFilterCount})` : ''}
+            </button>
+
+            <div className="relative flex-1 min-w-0 flex items-center">
+              <ArrowUpDown className="w-2.5 h-2.5 text-slate-500 absolute left-2 pointer-events-none" />
+              <select
+                aria-label="Sort chats"
+                value={sortBy}
+                onChange={(e) =>
+                  setSortBy(
+                    e.target.value as
+                      | 'newest'
+                      | 'oldest'
+                      | 'unread'
+                      | 'value_desc'
+                      | 'priority'
+                      | 'waiting'
+                  )
+                }
+                className="os-input w-full !pl-6 !pr-2 !py-1 !text-[10px] cursor-pointer"
+              >
+                <option value="newest">Newest</option>
+                <option value="oldest">Oldest</option>
+                <option value="unread">Unread First</option>
+                <option value="priority">Priority</option>
+                <option value="waiting">Waiting Longest</option>
+                <option value="value_desc">Highest Value</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Collapsible Advanced Filter Drawer */}
+          {filtersOpen && (
+            <div className="rounded-xl bg-[#090B10] border border-white/[0.08] p-2.5 space-y-2 text-[10.5px]">
+              <div className="flex flex-wrap gap-1">
+                <button
+                  type="button"
+                  onClick={() => setUnreadOnly((v) => !v)}
+                  className={`px-2 py-0.5 rounded-full border cursor-pointer ${
+                    unreadOnly
+                      ? 'bg-sky-500/20 border-sky-400/40 text-sky-200'
+                      : 'bg-white/[0.03] border-white/[0.08] text-slate-400'
+                  }`}
+                >
+                  Unread ({metrics.unread})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStarredOnly((v) => !v)}
+                  className={`px-2 py-0.5 rounded-full border cursor-pointer ${
+                    starredOnly
+                      ? 'bg-amber-500/20 border-amber-400/40 text-amber-200'
+                      : 'bg-white/[0.03] border-white/[0.08] text-slate-400'
+                  }`}
+                >
+                  Starred ({metrics.starredCount})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPinnedOnly((v) => !v)}
+                  className={`px-2 py-0.5 rounded-full border cursor-pointer ${
+                    pinnedOnly
+                      ? 'bg-sky-500/20 border-sky-400/40 text-sky-200'
+                      : 'bg-white/[0.03] border-white/[0.08] text-slate-400'
+                  }`}
+                >
+                  Pinned ({metrics.pinnedCount})
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                <select
+                  aria-label="Filter by priority"
+                  value={priorityFilter}
+                  onChange={(e) =>
+                    setPriorityFilter(
+                      e.target.value as 'all' | 'urgent' | 'high' | 'normal'
+                    )
+                  }
+                  className="os-input !py-1 !px-2 !text-[10px]"
+                >
+                  <option value="all">All Priorities</option>
+                  <option value="urgent">Urgent</option>
+                  <option value="high">High</option>
+                  <option value="normal">Normal</option>
+                </select>
+                <select
+                  aria-label="Filter by contact type"
+                  value={contactTypeFilter}
+                  onChange={(e) =>
+                    setContactTypeFilter(
+                      e.target.value as 'all' | 'lead' | 'regular'
+                    )
+                  }
+                  className="os-input !py-1 !px-2 !text-[10px]"
+                >
+                  <option value="all">All Types</option>
+                  <option value="lead">{isHQ ? 'Lead' : 'New Request'}</option>
+                  <option value="regular">Regular</option>
+                </select>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <select
+                  aria-label="Filter by assignee"
+                  value={assigneeFilter}
+                  onChange={(e) => setAssigneeFilter(e.target.value)}
+                  className="os-input flex-1 !py-1 !px-2 !text-[10px]"
+                >
+                  <option value="all">All Assignees</option>
+                  <option value="__unassigned__">Unassigned</option>
+                  <option value="Pocket Desk AI">Pocket Desk AI</option>
+                  <option value={isHQ ? 'Founder' : 'Owner'}>
+                    {isHQ ? 'Founder' : 'Owner'}
+                  </option>
+                  {teamMembers.map((m) => (
+                    <option key={m.id} value={m.name}>
+                      {m.name}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={handleResetExtraFilters}
+                  className="px-2 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-[10px] text-slate-300 cursor-pointer shrink-0"
+                >
+                  Reset
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Bulk Action Bar */}
           {bulkSelectedIds.length > 0 && (
             <div className="rounded-xl bg-sky-500/12 border border-sky-400/35 p-2 space-y-2">
@@ -2120,42 +2658,71 @@ export function ThreePaneInbox({
                 <span className="font-semibold text-sky-100">
                   {bulkSelectedIds.length} selected
                 </span>
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={handleBulkResolve}
-                    className="px-2 py-0.5 rounded bg-emerald-500 text-slate-950 font-bold text-[10px] cursor-pointer"
-                  >
-                    Resolve
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const targets = conversations.filter((c) =>
-                        bulkSelectedIds.includes(c.id)
-                      );
-                      if (targets.length > 0) setPendingDeleteConvs(targets);
-                    }}
-                    className="px-2 py-0.5 rounded bg-red-500/20 hover:bg-red-500/30 border border-red-500/35 text-red-200 font-semibold text-[10px] inline-flex items-center gap-0.5 cursor-pointer"
-                  >
-                    <Trash2 className="w-2.5 h-2.5" />
-                    Delete
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setBulkSelectedIds([])}
-                    className="px-1.5 py-0.5 rounded bg-white/10 text-zinc-200 text-[10px] cursor-pointer"
-                  >
-                    Clear
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setBulkSelectedIds([])}
+                  className="px-1.5 py-0.5 rounded bg-white/10 text-zinc-200 text-[10px] cursor-pointer"
+                >
+                  Clear
+                </button>
               </div>
-              <div className="flex gap-1.5">
+              <div className="flex flex-wrap items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => handleBulkMarkReadState(false)}
+                  className="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 text-slate-100 text-[10px] cursor-pointer"
+                >
+                  Read
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleBulkMarkReadState(true)}
+                  className="px-1.5 py-0.5 rounded bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 text-[10px] cursor-pointer"
+                >
+                  Unread
+                </button>
+                <button
+                  type="button"
+                  onClick={handleBulkResolve}
+                  className="px-1.5 py-0.5 rounded bg-emerald-500 text-slate-950 font-bold text-[10px] cursor-pointer"
+                >
+                  Resolve
+                </button>
+                <button
+                  type="button"
+                  onClick={handleBulkReopen}
+                  className="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 text-slate-200 text-[10px] cursor-pointer"
+                >
+                  Reopen
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleBulkSpam(triageFilter !== 'spam')}
+                  className="px-1.5 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 text-[10px] inline-flex items-center gap-0.5 cursor-pointer"
+                >
+                  <MailWarning className="w-2.5 h-2.5" />
+                  {triageFilter === 'spam' ? 'Not Spam' : 'Spam'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const targets = conversations.filter((c) =>
+                      bulkSelectedIds.includes(c.id)
+                    );
+                    if (targets.length > 0) setPendingDeleteConvs(targets);
+                  }}
+                  className="px-1.5 py-0.5 rounded bg-red-500/20 hover:bg-red-500/30 border border-red-500/35 text-red-200 font-semibold text-[10px] inline-flex items-center gap-0.5 cursor-pointer"
+                >
+                  <Trash2 className="w-2.5 h-2.5" />
+                  Delete
+                </button>
+              </div>
+              <div className="grid grid-cols-3 gap-1">
                 <select
                   aria-label="Bulk assign"
                   value={bulkAssignValue}
                   onChange={(e) => handleBulkAssign(e.target.value)}
-                  className="os-input !py-1 !px-2 !text-[10.5px] flex-1"
+                  className="os-input !py-1 !px-1.5 !text-[10px]"
                 >
                   <option value="">Assign...</option>
                   <option value="__unassigned__">Unassigned</option>
@@ -2169,13 +2736,28 @@ export function ThreePaneInbox({
                     </option>
                   ))}
                 </select>
-                <form onSubmit={handleBulkTag} className="flex gap-1 flex-1">
+                <select
+                  aria-label="Bulk priority"
+                  defaultValue=""
+                  onChange={(e) => {
+                    const val = e.target.value as 'normal' | 'high' | 'urgent' | '';
+                    if (val) handleBulkPriority(val);
+                    e.target.value = '';
+                  }}
+                  className="os-input !py-1 !px-1.5 !text-[10px]"
+                >
+                  <option value="">Priority...</option>
+                  <option value="urgent">Urgent</option>
+                  <option value="high">High</option>
+                  <option value="normal">Normal</option>
+                </select>
+                <form onSubmit={handleBulkTag} className="flex">
                   <input
                     type="text"
                     value={bulkTagInput}
                     onChange={(e) => setBulkTagInput(e.target.value)}
                     placeholder="#tag"
-                    className="os-input !py-1 !px-2 !text-[10.5px] w-full"
+                    className="os-input !py-1 !px-1.5 !text-[10px] w-full"
                   />
                 </form>
               </div>
@@ -2338,9 +2920,24 @@ export function ThreePaneInbox({
                         />
                       )}
 
-                      <span className="text-xs font-semibold text-slate-100 truncate">
+                      {c.pinned && (
+                        <Pin className="w-2.5 h-2.5 text-sky-400 shrink-0" />
+                      )}
+                      {c.starred && (
+                        <Star className="w-2.5 h-2.5 text-amber-400 fill-amber-400 shrink-0" />
+                      )}
+                      <span
+                        className={`text-xs truncate ${
+                          c.unreadCount > 0
+                            ? 'font-bold text-white'
+                            : 'font-semibold text-slate-100'
+                        }`}
+                      >
                         {c.contactName}
                       </span>
+                      {c.muted && (
+                        <BellOff className="w-2.5 h-2.5 text-slate-500 shrink-0" />
+                      )}
                       {c.aiAutopilot && (
                         <span
                           title="AI Auto-Pilot Active"
@@ -2348,22 +2945,69 @@ export function ThreePaneInbox({
                         />
                       )}
                     </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <span className="font-mono-num text-[10px] text-zinc-500 tabular-nums">
+                    <div className="flex items-center gap-0.5 shrink-0">
+                      <span className="font-mono-num text-[10px] text-zinc-500 tabular-nums group-hover:hidden">
                         {formatCompactAge(c.lastMessageAt)}
                       </span>
-                      <button
-                        type="button"
-                        aria-label={`Delete chat with ${c.contactName}`}
-                        title="Delete chat"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setPendingDeleteConvs([c]);
-                        }}
-                        className="p-1 rounded hover:bg-red-500/20 text-zinc-500 hover:text-red-300 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity cursor-pointer"
-                      >
-                        <Trash2 className="w-3 h-3" />
-                      </button>
+                      <div className="hidden group-hover:flex focus-within:flex items-center gap-0.5">
+                        <button
+                          type="button"
+                          title={c.pinned ? 'Unpin' : 'Pin'}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            dataService.updateConversation(tenant.id, c.id, {
+                              pinned: !c.pinned,
+                            });
+                          }}
+                          className={`p-1 rounded hover:bg-white/[0.1] cursor-pointer ${
+                            c.pinned ? 'text-sky-300' : 'text-zinc-400 hover:text-sky-200'
+                          }`}
+                        >
+                          <Pin className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          title={c.starred ? 'Unstar' : 'Star'}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            dataService.updateConversation(tenant.id, c.id, {
+                              starred: !c.starred,
+                            });
+                          }}
+                          className={`p-1 rounded hover:bg-white/[0.1] cursor-pointer ${
+                            c.starred ? 'text-amber-300' : 'text-zinc-400 hover:text-amber-200'
+                          }`}
+                        >
+                          <Star className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          title={c.unreadCount > 0 ? 'Mark read' : 'Mark unread'}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (c.unreadCount > 0) {
+                              dataService.markConversationRead(tenant.id, c.id);
+                            } else {
+                              dataService.markConversationUnread(tenant.id, c.id);
+                            }
+                          }}
+                          className="p-1 rounded hover:bg-white/[0.1] text-zinc-400 hover:text-sky-200 cursor-pointer"
+                        >
+                          <MailOpen className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Delete chat with ${c.contactName}`}
+                          title="Delete chat"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setPendingDeleteConvs([c]);
+                          }}
+                          className="p-1 rounded hover:bg-red-500/20 text-zinc-400 hover:text-red-300 cursor-pointer"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </div>
                     </div>
                   </div>
 
@@ -2396,6 +3040,21 @@ export function ThreePaneInbox({
                           : 'Sent Quote'
                         : 'AI Handling'}
                     </span>
+                    {c.priority === 'urgent' && (
+                      <span className="text-[9px] font-mono-num uppercase px-1.5 py-0.5 rounded bg-red-500/15 border border-red-400/30 text-red-200">
+                        Urgent
+                      </span>
+                    )}
+                    {c.priority === 'high' && (
+                      <span className="text-[9px] font-mono-num uppercase px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-400/30 text-amber-200">
+                        High
+                      </span>
+                    )}
+                    {(c.isSpam || c.blocked) && (
+                      <span className="text-[9px] font-mono-num uppercase px-1.5 py-0.5 rounded bg-rose-500/15 border border-rose-400/30 text-rose-200">
+                        {c.blocked ? 'Blocked' : 'Spam'}
+                      </span>
+                    )}
                     {c.resolved && (
                       <span className="text-[9px] font-mono-num uppercase px-1.5 py-0.5 rounded bg-emerald-500/12 border border-emerald-400/25 text-emerald-300">
                         Resolved
@@ -2431,82 +3090,191 @@ export function ThreePaneInbox({
           <>
             {/* Top Session Header (Inline Rename + Snooze + Resolve + Consolidated Sync) */}
             <div className="px-4 py-3 border-b border-white/[0.07] bg-[#0B0E17]/85 backdrop-blur-xl flex flex-wrap items-center justify-between gap-2 relative z-20">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  {editingName ? (
+              <div className="min-w-0 flex items-start gap-2">
+                {(queueCollapsed || railCollapsed) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQueueCollapsed(false);
+                      setRailCollapsed(false);
+                    }}
+                    title="Show inbox sidebar & chat list"
+                    className="mt-0.5 p-1.5 rounded-lg bg-[#161B22] border border-white/[0.08] text-slate-300 hover:text-sky-300 hover:border-sky-400/35 cursor-pointer shrink-0"
+                  >
+                    <PanelLeftOpen className="w-3.5 h-3.5" />
+                  </button>
+                )}
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {editingName ? (
+                      <form
+                        onSubmit={handleSaveContactName}
+                        className="flex items-center gap-1.5"
+                      >
+                        <input
+                          type="text"
+                          autoFocus
+                          value={nameDraftInput}
+                          onChange={(e) => setNameDraftInput(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Escape') setEditingName(false);
+                          }}
+                          placeholder="Enter contact name..."
+                          className="os-input !py-1 !px-2 !text-xs w-44"
+                        />
+                        <button
+                          type="submit"
+                          className="os-btn-primary px-2 py-1 rounded-lg text-[10.5px] cursor-pointer"
+                        >
+                          Save
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingName(false)}
+                          className="p-1 text-zinc-400 hover:text-white cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </form>
+                    ) : (
+                      <>
+                        <h3 className="font-display text-sm font-bold tracking-tight text-slate-50 truncate">
+                          {activeConv.contactName}
+                        </h3>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNameDraftInput(
+                              isRawPhoneName(activeConv.contactName)
+                                ? ''
+                                : activeConv.contactName
+                            );
+                            setEditingName(true);
+                          }}
+                          title="Edit contact name"
+                          className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] cursor-pointer transition-colors ${
+                            isRawPhoneName(activeConv.contactName)
+                              ? 'bg-sky-500/20 border border-sky-400/35 text-sky-200 hover:bg-sky-500/30'
+                              : 'text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.06]'
+                          }`}
+                        >
+                          <Pencil className="w-2.5 h-2.5" />
+                          {isRawPhoneName(activeConv.contactName) && 'Add Name'}
+                        </button>
+                      </>
+                    )}
+                    {activeContact && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const nextType =
+                            (activeContact.contactType || 'lead') === 'lead'
+                              ? 'regular'
+                              : 'lead';
+                          dataService.updateContact(activeContact.id, {
+                            contactType: nextType,
+                          });
+                          pushToast({
+                            title: `Marked as ${
+                              nextType === 'lead'
+                                ? isHQ
+                                  ? 'Lead'
+                                  : 'New Request'
+                                : 'Regular'
+                            }`,
+                          });
+                        }}
+                        title="Toggle contact type"
+                        className={`text-[9.5px] font-mono-num uppercase px-2 py-0.5 rounded-full border cursor-pointer transition-colors ${
+                          (activeContact.contactType || 'lead') === 'lead'
+                            ? 'bg-sky-500/15 border-sky-400/35 text-sky-200 hover:bg-sky-500/25'
+                            : 'bg-emerald-500/15 border-emerald-400/35 text-emerald-200 hover:bg-emerald-500/25'
+                        }`}
+                      >
+                        {(activeContact.contactType || 'lead') === 'lead'
+                          ? isHQ
+                            ? 'Lead'
+                            : 'New Request'
+                          : 'Regular'}
+                      </button>
+                    )}
+                    {activeConv.pinned && (
+                      <Pin className="w-3 h-3 text-sky-400 shrink-0" />
+                    )}
+                    {activeConv.starred && (
+                      <Star className="w-3 h-3 text-amber-400 fill-amber-400 shrink-0" />
+                    )}
+                    {activeConv.muted && (
+                      <BellOff className="w-3 h-3 text-slate-500 shrink-0" />
+                    )}
+                  </div>
+
+                  {editingPhoneEmail ? (
                     <form
-                      onSubmit={handleSaveContactName}
-                      className="flex items-center gap-1.5"
+                      onSubmit={handleSavePhoneEmail}
+                      className="mt-1 flex flex-wrap items-center gap-1.5"
                     >
                       <input
-                        type="text"
-                        autoFocus
-                        value={nameDraftInput}
-                        onChange={(e) => setNameDraftInput(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Escape') setEditingName(false);
-                        }}
-                        placeholder="Enter contact name..."
-                        className="os-input !py-1 !px-2 !text-xs w-44"
+                        type="tel"
+                        placeholder="Phone"
+                        value={phoneDraft}
+                        onChange={(e) => setPhoneDraft(e.target.value)}
+                        className="os-input !py-0.5 !px-2 !text-[11px] font-mono-num w-32"
+                      />
+                      <input
+                        type="email"
+                        placeholder="Email"
+                        value={emailDraft}
+                        onChange={(e) => setEmailDraft(e.target.value)}
+                        className="os-input !py-0.5 !px-2 !text-[11px] font-mono-num w-44"
                       />
                       <button
                         type="submit"
-                        className="os-btn-primary px-2 py-1 rounded-lg text-[10.5px] cursor-pointer"
+                        className="px-2 py-0.5 rounded bg-sky-500 text-slate-950 font-bold text-[10px] cursor-pointer"
                       >
                         Save
                       </button>
                       <button
                         type="button"
-                        onClick={() => setEditingName(false)}
-                        className="p-1 text-zinc-400 hover:text-white cursor-pointer"
+                        onClick={() => setEditingPhoneEmail(false)}
+                        className="text-slate-400 hover:text-white cursor-pointer"
                       >
-                        <X className="w-3.5 h-3.5" />
+                        <X className="w-3 h-3" />
                       </button>
                     </form>
                   ) : (
-                    <>
-                      <h3 className="font-display text-sm font-bold tracking-tight text-slate-50 truncate">
-                        {activeConv.contactName}
-                      </h3>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-zinc-400 font-mono-num tabular-nums">
+                      <span>{activeConv.channel}</span>
+                      {activeConv.contactPhone && <span>· {activeConv.contactPhone}</span>}
+                      {activeConv.contactEmail && (
+                        <span className="truncate max-w-[180px]">
+                          · {activeConv.contactEmail}
+                        </span>
+                      )}
                       <button
                         type="button"
                         onClick={() => {
-                          setNameDraftInput(
-                            isRawPhoneName(activeConv.contactName)
-                              ? ''
-                              : activeConv.contactName
-                          );
-                          setEditingName(true);
+                          setPhoneDraft(activeConv.contactPhone || '');
+                          setEmailDraft(activeConv.contactEmail || '');
+                          setEditingPhoneEmail(true);
                         }}
-                        title="Edit contact name"
-                        className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] cursor-pointer transition-colors ${
-                          isRawPhoneName(activeConv.contactName)
-                            ? 'bg-sky-500/20 border border-sky-400/35 text-sky-200 hover:bg-sky-500/30'
-                            : 'text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.06]'
-                        }`}
+                        title="Edit phone & email"
+                        className="text-[10px] font-sans text-sky-400/80 hover:text-sky-300 cursor-pointer"
                       >
-                        <Pencil className="w-2.5 h-2.5" />
-                        {isRawPhoneName(activeConv.contactName) && 'Add Name'}
+                        Edit Info
                       </button>
-                    </>
-                  )}
-                  {activeConv.contactPhone && (
-                    <span className="font-mono-num text-[11px] text-zinc-400 hidden sm:inline tabular-nums">
-                      {activeConv.contactPhone}
-                    </span>
+                      <span>·</span>
+                      <span className="text-emerald-400">
+                        ${activeConv.estimatedValue.toLocaleString()}
+                      </span>
+                      {activeConv.snoozedUntil && (
+                        <span className="text-amber-300">
+                          · Snoozed until {formatMessageTimestamp(activeConv.snoozedUntil)}
+                        </span>
+                      )}
+                    </div>
                   )}
                 </div>
-                <p className="text-[11px] text-zinc-400 font-mono-num truncate tabular-nums">
-                  {activeConv.channel} · {activeConv.id.slice(-8)} ·{' '}
-                  <span className="text-emerald-400">
-                    ${activeConv.estimatedValue.toLocaleString()}
-                  </span>
-                  {activeConv.snoozedUntil && (
-                    <span className="ml-2 text-amber-300">
-                      · Snoozed until {formatMessageTimestamp(activeConv.snoozedUntil)}
-                    </span>
-                  )}
-                </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-1.5">
@@ -2734,6 +3502,180 @@ export function ThreePaneInbox({
                   <option value="booked">Booked Job</option>
                 </select>
 
+                {isHQ && (
+                  <button
+                    type="button"
+                    onClick={handleOpenAddToPipelineModal}
+                    title="Add chat to Sales Pipeline"
+                    className="px-2 py-1 rounded-lg bg-sky-500/12 hover:bg-sky-500/20 border border-sky-400/30 text-[11px] font-medium text-sky-200 inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <Kanban className="w-3 h-3" />
+                    <span className="hidden xl:inline">Pipeline</span>
+                  </button>
+                )}
+
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMoreMenuOpen((v) => !v);
+                      setSnoozeMenuOpen(false);
+                      setSyncMenuOpen(false);
+                    }}
+                    aria-label="More chat actions"
+                    title="More chat actions"
+                    className="p-1.5 rounded-lg border border-white/[0.08] bg-[#161B22] text-slate-300 hover:text-white hover:border-sky-400/35 cursor-pointer"
+                  >
+                    <MoreHorizontal className="w-3.5 h-3.5" />
+                  </button>
+                  {moreMenuOpen && (
+                    <div className="absolute right-0 top-full mt-1.5 w-56 rounded-2xl bg-[#131624]/95 backdrop-blur-2xl border border-white/[0.12] p-1.5 shadow-2xl z-30 text-xs space-y-0.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          dataService.updateConversation(tenant.id, activeConv.id, {
+                            pinned: !activeConv.pinned,
+                          });
+                          setMoreMenuOpen(false);
+                        }}
+                        className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/[0.06] text-slate-200 flex items-center gap-2 cursor-pointer"
+                      >
+                        <Pin className="w-3.5 h-3.5 text-sky-400" />
+                        {activeConv.pinned ? 'Unpin Chat (P)' : 'Pin Chat (P)'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          dataService.updateConversation(tenant.id, activeConv.id, {
+                            starred: !activeConv.starred,
+                          });
+                          setMoreMenuOpen(false);
+                        }}
+                        className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/[0.06] text-slate-200 flex items-center gap-2 cursor-pointer"
+                      >
+                        <Star className="w-3.5 h-3.5 text-amber-400" />
+                        {activeConv.starred ? 'Unstar Chat (S)' : 'Star Chat (S)'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (activeConv.unreadCount > 0) {
+                            dataService.markConversationRead(tenant.id, activeConv.id);
+                          } else {
+                            dataService.markConversationUnread(tenant.id, activeConv.id);
+                          }
+                          setMoreMenuOpen(false);
+                        }}
+                        className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/[0.06] text-slate-200 flex items-center gap-2 cursor-pointer"
+                      >
+                        <MailOpen className="w-3.5 h-3.5 text-sky-300" />
+                        {activeConv.unreadCount > 0 ? 'Mark as Read (U)' : 'Mark as Unread (U)'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          dataService.updateConversation(tenant.id, activeConv.id, {
+                            muted: !activeConv.muted,
+                          });
+                          pushToast({
+                            title: !activeConv.muted ? 'Chat muted' : 'Chat unmuted',
+                          });
+                          setMoreMenuOpen(false);
+                        }}
+                        className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-white/[0.06] text-slate-200 flex items-center gap-2 cursor-pointer"
+                      >
+                        {activeConv.muted ? (
+                          <BellRing className="w-3.5 h-3.5 text-emerald-400" />
+                        ) : (
+                          <BellOff className="w-3.5 h-3.5 text-slate-400" />
+                        )}
+                        {activeConv.muted ? 'Unmute Notifications' : 'Mute Notifications'}
+                      </button>
+
+                      <div className="my-1 border-t border-white/[0.07] px-2 pt-1.5 pb-1">
+                        <p className="text-[10px] font-mono-num uppercase text-slate-500 mb-1">
+                          Priority
+                        </p>
+                        <div className="grid grid-cols-3 gap-1">
+                          {(['normal', 'high', 'urgent'] as const).map((p) => (
+                            <button
+                              key={p}
+                              type="button"
+                              onClick={() => {
+                                dataService.updateConversation(tenant.id, activeConv.id, {
+                                  priority: p,
+                                });
+                                setMoreMenuOpen(false);
+                              }}
+                              className={`py-1 rounded text-[10px] capitalize cursor-pointer border ${
+                                (activeConv.priority || 'normal') === p
+                                  ? p === 'urgent'
+                                    ? 'bg-red-500/20 border-red-400/40 text-red-200'
+                                    : p === 'high'
+                                    ? 'bg-amber-500/20 border-amber-400/40 text-amber-200'
+                                    : 'bg-sky-500/20 border-sky-400/40 text-sky-200'
+                                  : 'bg-white/[0.03] border-white/[0.07] text-slate-400 hover:text-slate-200'
+                              }`}
+                            >
+                              {p}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="border-t border-white/[0.07] pt-1 space-y-0.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = !activeConv.isSpam;
+                            dataService.updateConversation(tenant.id, activeConv.id, {
+                              isSpam: next,
+                              ...(next ? { unreadCount: 0 } : {}),
+                            });
+                            pushToast({
+                              title: next ? 'Marked as spam' : 'Removed from spam',
+                            });
+                            setMoreMenuOpen(false);
+                          }}
+                          className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-amber-500/12 text-amber-200 flex items-center gap-2 cursor-pointer"
+                        >
+                          <ShieldAlert className="w-3.5 h-3.5" />
+                          {activeConv.isSpam ? 'Not Spam (Restore)' : 'Mark as Spam'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = !activeConv.blocked;
+                            dataService.updateConversation(tenant.id, activeConv.id, {
+                              blocked: next,
+                              ...(next ? { unreadCount: 0, aiAutopilot: false } : {}),
+                            });
+                            pushToast({
+                              title: next ? 'Sender blocked' : 'Sender unblocked',
+                            });
+                            setMoreMenuOpen(false);
+                          }}
+                          className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-rose-500/12 text-rose-200 flex items-center gap-2 cursor-pointer"
+                        >
+                          <Ban className="w-3.5 h-3.5" />
+                          {activeConv.blocked ? 'Unblock Sender' : 'Block Sender'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMoreMenuOpen(false);
+                            setPendingDeleteConvs([activeConv]);
+                          }}
+                          className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-red-500/15 text-red-300 flex items-center gap-2 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          Delete Chat
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
                 <button
                   type="button"
                   onClick={() => setPendingDeleteConvs([activeConv])}
@@ -2828,6 +3770,72 @@ export function ThreePaneInbox({
               </div>
             )}
 
+            {(activeConv.isSpam || activeConv.blocked) && (
+              <div className="px-4 py-2 bg-rose-500/12 border-b border-rose-500/30 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <span className="text-rose-200 inline-flex items-center gap-1.5 font-medium">
+                  {activeConv.blocked ? (
+                    <Ban className="w-3.5 h-3.5 text-rose-400" />
+                  ) : (
+                    <ShieldAlert className="w-3.5 h-3.5 text-rose-400" />
+                  )}
+                  {activeConv.blocked
+                    ? 'Sender blocked — hidden from Active inbox'
+                    : 'Marked as spam — hidden from Active inbox'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    dataService.updateConversation(tenant.id, activeConv.id, {
+                      isSpam: false,
+                      blocked: false,
+                    });
+                    pushToast({ title: 'Restored to Active inbox' });
+                  }}
+                  className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold cursor-pointer"
+                >
+                  Restore to Inbox
+                </button>
+              </div>
+            )}
+
+            {pinnedMessages.length > 0 && (
+              <div className="px-4 py-2 bg-sky-500/[0.08] border-b border-sky-400/20 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = pinnedMessages[pinnedMessages.length - 1];
+                    document
+                      .getElementById(`msg-${target.id}`)
+                      ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                  }}
+                  className="flex items-center gap-2 text-sky-100 hover:text-white min-w-0 cursor-pointer text-left"
+                >
+                  <Pin className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                  <span className="font-mono-num text-[10px] uppercase text-sky-300 shrink-0">
+                    {pinnedMessages.length} Pinned
+                  </span>
+                  <span className="truncate text-slate-300">
+                    {pinnedMessages[pinnedMessages.length - 1].body}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = pinnedMessages[pinnedMessages.length - 1];
+                    dataService.toggleMessagePinned(
+                      tenant.id,
+                      activeConv.id,
+                      target.id
+                    );
+                    pushToast({ title: 'Unpinned message' });
+                  }}
+                  className="text-[10px] text-slate-400 hover:text-sky-200 cursor-pointer shrink-0"
+                >
+                  Unpin latest
+                </button>
+              </div>
+            )}
+
             {/* Message Stream (Rich Interactive Timeline Cards + Co-Pilot Hover Bar) */}
             <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
               {messages.map((m) =>
@@ -2909,6 +3917,41 @@ export function ThreePaneInbox({
                     }}
                     onCopy={handleCopyText}
                     onPhotoQuote={(msg) => void handlePhotoQuoteFromMessage(msg)}
+                    onTogglePin={(msg) => {
+                      const next = dataService.toggleMessagePinned(
+                        tenant.id,
+                        activeConv.id,
+                        msg.id
+                      );
+                      pushToast({
+                        title: next ? 'Message pinned' : 'Message unpinned',
+                      });
+                    }}
+                    onEditMessage={(msg, nextBody) => {
+                      dataService.editMessage(
+                        tenant.id,
+                        activeConv.id,
+                        msg.id,
+                        nextBody
+                      );
+                      pushToast({ title: 'Message updated' });
+                    }}
+                    onDeleteMessage={(msg) => {
+                      dataService.deleteMessage(
+                        tenant.id,
+                        activeConv.id,
+                        msg.id
+                      );
+                      pushToast({ title: 'Message deleted' });
+                    }}
+                    onCancelScheduled={(msg) => {
+                      dataService.deleteMessage(
+                        tenant.id,
+                        activeConv.id,
+                        msg.id
+                      );
+                      pushToast({ title: 'Scheduled send cancelled' });
+                    }}
                   />
                 )
               )}
@@ -3240,6 +4283,7 @@ export function ThreePaneInbox({
                         return;
                       }
                       if (
+                        sendOnEnter &&
                         e.key === 'Enter' &&
                         !e.shiftKey &&
                         composerChannel !== 'Email'
@@ -3481,7 +4525,71 @@ export function ThreePaneInbox({
                       </button>
                     </div>
 
-                    <div className="flex items-center gap-1.5 relative">
+                    <div className="flex flex-wrap items-center gap-1.5 relative">
+                      {(composerText.trim() || composerImage || quotedMessage) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setComposerText('');
+                            setComposerImage(null);
+                            setQuotedMessage(null);
+                          }}
+                          title="Clear current draft"
+                          className="pd-btn-secondary px-2 py-1.5 rounded-lg text-[11px] text-slate-300 hover:text-red-200 inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <X className="w-3 h-3" />
+                          Clear
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={handleToggleSendOnEnter}
+                        title="Toggle Enter vs Cmd/Ctrl+Enter send behavior"
+                        className="px-2 py-1.5 rounded-lg bg-[#161B22] border border-white/[0.08] text-[10px] font-mono-num text-slate-400 hover:text-sky-200 hover:border-sky-400/35 cursor-pointer"
+                      >
+                        {sendOnEnter ? '↵ Send' : '⌘↵ Send'}
+                      </button>
+
+                      <div className="relative">
+                        <button
+                          type="button"
+                          onClick={() => setShortcutsHelpOpen((v) => !v)}
+                          title="Keyboard shortcuts (?)"
+                          aria-label="Keyboard shortcuts"
+                          className="p-1.5 rounded-lg bg-[#161B22] border border-white/[0.08] text-slate-400 hover:text-white cursor-pointer"
+                        >
+                          <HelpCircle className="w-3.5 h-3.5" />
+                        </button>
+                        {shortcutsHelpOpen && (
+                          <div className="absolute bottom-full right-0 mb-2 w-56 rounded-2xl bg-[#131624]/95 backdrop-blur-2xl border border-white/[0.12] p-3 shadow-2xl z-30 text-[11px] space-y-1.5">
+                            <p className="font-mono-num text-[10px] uppercase text-sky-300 pb-1 border-b border-white/[0.07]">
+                              Inbox Shortcuts
+                            </p>
+                            {[
+                              ['J / K', 'Next / Previous chat'],
+                              ['R', 'Focus reply box'],
+                              ['E', 'Resolve / Reopen'],
+                              ['U', 'Toggle Unread / Read'],
+                              ['S', 'Star / Unstar chat'],
+                              ['P', 'Pin / Unpin chat'],
+                              ['H', 'Snooze menu'],
+                              ['Esc', 'Close menus & modals'],
+                            ].map(([k, desc]) => (
+                              <div
+                                key={k}
+                                className="flex items-center justify-between gap-2 text-slate-300"
+                              >
+                                <span>{desc}</span>
+                                <kbd className="px-1.5 py-0.5 rounded bg-white/[0.07] font-mono-num text-[10px] text-slate-100">
+                                  {k}
+                                </kbd>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
                       {composerText.trim() && composerChannel === 'SMS' && (
                         <>
                           <a
@@ -3625,6 +4733,19 @@ export function ThreePaneInbox({
                   : 'Select a conversation from the queue.'}
               </p>
               <div className="flex flex-wrap items-center justify-center gap-2">
+                {(queueCollapsed || railCollapsed) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQueueCollapsed(false);
+                      setRailCollapsed(false);
+                    }}
+                    className="pd-btn-secondary px-4 py-2 rounded-xl text-xs font-semibold text-sky-200 inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <PanelLeftOpen className="w-3.5 h-3.5" />
+                    Show Chat List
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => routeCtx?.openNewRequestDrawer()}
@@ -3763,6 +4884,152 @@ export function ThreePaneInbox({
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {isHQ && pipelineModal && (
+        <div
+          className="fixed inset-0 z-[105] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setPipelineModal(null)}
+        >
+          <form
+            onSubmit={handleSavePipelineDealFromInbox}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-2xl hq-glass-popover p-6 space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="font-display text-base font-bold text-slate-50 flex items-center gap-2">
+                <Kanban className="w-4 h-4 text-sky-400" />
+                Add Chat to Sales Pipeline
+              </h3>
+              <button
+                type="button"
+                onClick={() => setPipelineModal(null)}
+                aria-label="Close pipeline modal"
+                className="text-slate-400 hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="space-y-3">
+              <div>
+                <label className="block text-[11px] text-slate-400 mb-1">
+                  Deal Title *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={pipelineModal.title}
+                  onChange={(e) =>
+                    setPipelineModal({ ...pipelineModal, title: e.target.value })
+                  }
+                  className="os-input w-full px-3 py-2 text-xs"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] text-slate-400 mb-1">
+                    Pipeline
+                  </label>
+                  <select
+                    value={pipelineModal.pipelineId}
+                    onChange={(e) => {
+                      const nextPipe = salesPipelines.find(
+                        (p) => p.id === e.target.value
+                      );
+                      setPipelineModal({
+                        ...pipelineModal,
+                        pipelineId: e.target.value,
+                        stageId: nextPipe?.stages[0]?.id || '',
+                      });
+                    }}
+                    className="os-input w-full px-2.5 py-2 text-xs"
+                  >
+                    {salesPipelines.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] text-slate-400 mb-1">
+                    Stage
+                  </label>
+                  <select
+                    value={pipelineModal.stageId}
+                    onChange={(e) =>
+                      setPipelineModal({
+                        ...pipelineModal,
+                        stageId: e.target.value,
+                      })
+                    }
+                    className="os-input w-full px-2.5 py-2 text-xs"
+                  >
+                    {(
+                      salesPipelines.find(
+                        (p) => p.id === pipelineModal.pipelineId
+                      )?.stages || []
+                    ).map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name} ({s.probability}%)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] text-slate-400 mb-1">
+                    Company
+                  </label>
+                  <input
+                    type="text"
+                    value={pipelineModal.companyName}
+                    onChange={(e) =>
+                      setPipelineModal({
+                        ...pipelineModal,
+                        companyName: e.target.value,
+                      })
+                    }
+                    className="os-input w-full px-3 py-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-slate-400 mb-1">
+                    Deal Value (CAD)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={pipelineModal.value}
+                    onChange={(e) =>
+                      setPipelineModal({
+                        ...pipelineModal,
+                        value: e.target.value,
+                      })
+                    }
+                    className="os-input w-full px-3 py-2 font-mono-num text-xs"
+                  />
+                </div>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2 border-t border-white/[0.07]">
+              <button
+                type="button"
+                onClick={() => setPipelineModal(null)}
+                className="pd-btn-secondary px-4 py-2 rounded-xl text-xs cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="os-btn-primary px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
+              >
+                Add to Pipeline
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>

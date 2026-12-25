@@ -1068,6 +1068,36 @@ export const dataService = {
     });
   },
 
+  markConversationUnread(tenantId: string, conversationId: string): void {
+    const db = loadDatabase();
+    saveDatabase({
+      ...db,
+      conversations: db.conversations.map((c) =>
+        c.tenantId === tenantId && c.id === conversationId
+          ? { ...c, unreadCount: Math.max(1, c.unreadCount) }
+          : c
+      ),
+    });
+  },
+
+  bulkMarkConversationsReadState(
+    tenantId: string,
+    conversationIds: string[],
+    unread: boolean
+  ): void {
+    if (conversationIds.length === 0) return;
+    const idSet = new Set(conversationIds);
+    const db = loadDatabase();
+    saveDatabase({
+      ...db,
+      conversations: db.conversations.map((c) =>
+        c.tenantId === tenantId && idSet.has(c.id)
+          ? { ...c, unreadCount: unread ? Math.max(1, c.unreadCount) : 0 }
+          : c
+      ),
+    });
+  },
+
   sendMessage(
     tenantId: string,
     conversationId: string,
@@ -1152,6 +1182,116 @@ export const dataService = {
         m.id === messageId ? { ...m, ...patch } : m
       ),
     });
+  },
+
+  editMessage(
+    tenantId: string,
+    conversationId: string,
+    messageId: string,
+    nextBody: string
+  ): void {
+    const trimmed = nextBody.trim();
+    if (!trimmed) return;
+    const db = loadDatabase();
+    const now = new Date().toISOString();
+    const convMessages = db.messages.filter(
+      (m) => m.tenantId === tenantId && m.conversationId === conversationId
+    );
+    const latestId = convMessages[convMessages.length - 1]?.id;
+
+    saveDatabase({
+      ...db,
+      messages: db.messages.map((m) =>
+        m.tenantId === tenantId &&
+        m.conversationId === conversationId &&
+        m.id === messageId
+          ? { ...m, body: trimmed, editedAt: now }
+          : m
+      ),
+      conversations:
+        latestId === messageId
+          ? db.conversations.map((c) =>
+              c.tenantId === tenantId && c.id === conversationId
+                ? { ...c, lastMessagePreview: trimmed }
+                : c
+            )
+          : db.conversations,
+    });
+  },
+
+  toggleMessagePinned(
+    tenantId: string,
+    conversationId: string,
+    messageId: string
+  ): boolean {
+    const db = loadDatabase();
+    let nextPinned = false;
+    saveDatabase({
+      ...db,
+      messages: db.messages.map((m) => {
+        if (
+          m.tenantId === tenantId &&
+          m.conversationId === conversationId &&
+          m.id === messageId
+        ) {
+          nextPinned = !m.pinned;
+          return { ...m, pinned: nextPinned };
+        }
+        return m;
+      }),
+    });
+    return nextPinned;
+  },
+
+  deleteMessage(
+    tenantId: string,
+    conversationId: string,
+    messageId: string
+  ): boolean {
+    const db = loadDatabase();
+    const exists = db.messages.some(
+      (m) =>
+        m.tenantId === tenantId &&
+        m.conversationId === conversationId &&
+        m.id === messageId
+    );
+    if (!exists) return false;
+    const nextMessages = db.messages.filter(
+      (m) =>
+        !(
+          m.tenantId === tenantId &&
+          m.conversationId === conversationId &&
+          m.id === messageId
+        )
+    );
+    const remainingForConv = nextMessages.filter(
+      (m) => m.tenantId === tenantId && m.conversationId === conversationId
+    );
+    const lastMsg = remainingForConv[remainingForConv.length - 1];
+
+    saveDatabase({
+      ...db,
+      messages: nextMessages,
+      conversations: db.conversations.map((c) => {
+        if (c.tenantId !== tenantId || c.id !== conversationId) return c;
+        if (!lastMsg) {
+          return {
+            ...c,
+            lastMessagePreview: 'No messages yet',
+          };
+        }
+        return {
+          ...c,
+          lastMessageAt: lastMsg.timestamp,
+          lastMessagePreview: lastMsg.scheduledFor
+            ? `Scheduled: ${lastMsg.body}`
+            : lastMsg.sender === 'ai'
+            ? `Pocket Desk AI: ${lastMsg.body}`
+            : lastMsg.body,
+        };
+      }),
+    });
+    return true;
   },
 
   updateConversation(
