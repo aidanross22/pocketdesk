@@ -8,73 +8,120 @@
 }
 
 .marketing-shell {
-  --mkt-obsidian: #06070a;
-  --mkt-elevated: rgba(14, 17, 23, 0.72);
-  --mkt-hairline: rgba(255, 255, 255, 0.08);
-  --mkt-border-hover: rgba(56, 189, 248, 0.35);
-  --mkt-accent-grad: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%);
+  --mkt-void: #030305;
+  --mkt-surface: #0a0b10;
+  --mkt-surface-elevated: rgba(10, 11, 16, 0.84);
+  --mkt-border: rgba(255, 255, 255, 0.08);
+  --mkt-border-strong: rgba(255, 255, 255, 0.14);
+  --mkt-cyan: #00e5ff;
+  --mkt-violet: #7c3aed;
   --mkt-emerald: #10b981;
-  --mkt-light-canvas: #f8fafc;
-  --mkt-light-ink: #0f172a;
 
-  background-color: var(--mkt-obsidian);
+  background-color: var(--mkt-void);
   color: #f8fafc;
   overflow-x: clip;
   position: relative;
 }
 
 .marketing-shell .mkt-display {
-  font-family: var(--font-display, "Plus Jakarta Sans", sans-serif);
-  letter-spacing: -0.03em;
+  font-family: var(--font-display, "Inter", "Plus Jakarta Sans", system-ui, sans-serif);
+  letter-spacing: -0.04em;
 }
 
 .marketing-shell .mkt-mono {
-  font-family: var(--font-mono, "JetBrains Mono", monospace);
+  font-family: var(--font-mono, "JetBrains Mono", ui-monospace, monospace);
   font-variant-numeric: tabular-nums;
 }
 
-.marketing-shell .mkt-glass-surface {
-  background: var(--mkt-elevated);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--mkt-hairline);
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.06),
-    0 20px 50px -24px rgba(0, 0, 0, 0.75);
+.marketing-shell .mkt-metallic-text {
+  background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 48%, #94a3b8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
-.marketing-shell .mkt-cta-gradient {
-  background: linear-gradient(135deg, #38bdf8 0%, #2563eb 100%);
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.3),
-    0 10px 30px -8px rgba(37, 99, 235, 0.6);
+.marketing-shell .mkt-cyan-metallic {
+  background: linear-gradient(135deg, #e0faff 0%, #00e5ff 45%, #7c3aed 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
-.marketing-shell .mkt-cta-gradient:hover {
-  filter: brightness(1.07);
-}
-
-.marketing-shell .mkt-canvas-grid {
+/* Architectural micro-grid with faint radial mask (no blurred blobs) */
+.marketing-shell .mkt-arch-grid {
   background-image:
-    radial-gradient(circle at center, rgba(148, 163, 184, 0.14) 1px, transparent 1px),
-    linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
-  background-size: 28px 28px, 112px 112px, 112px 112px;
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 48px 48px;
+  -webkit-mask-image: radial-gradient(ellipse 85% 70% at 50% 35%, #000 35%, transparent 100%);
+  mask-image: radial-gradient(ellipse 85% 70% at 50% 35%, #000 35%, transparent 100%);
 }
 
-.marketing-shell .mkt-canvas-grain {
-  opacity: 0.022;
+.marketing-shell .mkt-carbon-panel {
+  background: var(--mkt-surface);
+  border: 1px solid var(--mkt-border);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+}
+
+.marketing-shell .mkt-glass-pill {
+  background: rgba(10, 11, 16, 0.78);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.1),
+    0 24px 60px -20px rgba(0, 0, 0, 0.9);
+}
+
+.marketing-shell .mkt-primary-cta {
+  background: linear-gradient(135deg, #00e5ff 0%, #2563eb 58%, #7c3aed 100%);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.36),
+    0 0 0 1px rgba(0, 229, 255, 0.25),
+    0 12px 34px -10px rgba(0, 229, 255, 0.45);
+}
+
+.marketing-shell .mkt-primary-cta:hover {
+  filter: brightness(1.08);
+}
+
+/* Shimmer eyebrow badge */
+@keyframes mkt-shimmer-sweep {
+  0% {
+    transform: translateX(-130%);
+  }
+  100% {
+    transform: translateX(230%);
+  }
+}
+
+.marketing-shell .mkt-shimmer-pill {
+  position: relative;
+  overflow: hidden;
+}
+
+.marketing-shell .mkt-shimmer-pill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
   pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background: linear-gradient(
+    105deg,
+    transparent 0%,
+    rgba(0, 229, 255, 0.22) 50%,
+    transparent 100%
+  );
+  animation: mkt-shimmer-sweep 3.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
+/* Rotating conic-gradient perimeter light beam */
 @keyframes mkt-rotate-conic {
   to {
     --mkt-conic-angle: 360deg;
   }
 }
 
-/* Flagship animated perimeter beam on featured cards & subtle nav pill CTA */
 .marketing-shell .mkt-conic-beam {
   position: relative;
 }
@@ -89,10 +136,10 @@
   z-index: 2;
   background: conic-gradient(
     from var(--mkt-conic-angle),
-    transparent 0deg 250deg,
-    rgba(56, 189, 248, 0.9) 295deg,
-    rgba(37, 99, 235, 0.95) 325deg,
-    rgba(16, 185, 129, 0.75) 348deg,
+    transparent 0deg 220deg,
+    rgba(0, 229, 255, 0.95) 275deg,
+    rgba(124, 58, 237, 0.95) 318deg,
+    rgba(16, 185, 129, 0.85) 348deg,
     transparent 360deg
   );
   -webkit-mask:
@@ -100,39 +147,36 @@
     linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
-  animation: mkt-rotate-conic 5.5s linear infinite;
+  animation: mkt-rotate-conic 4.8s linear infinite;
 }
 
-.marketing-shell .mkt-conic-beam-soft::before {
-  animation-duration: 7.5s;
-  opacity: 0.72;
-}
-
-/* Cursor spotlight 1px border halo — fine pointer only */
-.marketing-shell .mkt-spotlight-card {
+/* Spatial cursor-tracked 1px specular border + inner surface halo */
+.marketing-shell .mkt-spatial-card {
   position: relative;
-  --spot-x: 50%;
-  --spot-y: 50%;
-  --spot-opacity: 0;
-  transition: border-color 220ms ease;
+  --mouse-x: 50%;
+  --mouse-y: 50%;
+  --spot-alpha: 0;
+  background: var(--mkt-surface);
+  border: 1px solid var(--mkt-border);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .marketing-shell .mkt-spotlight-card::before {
+  .marketing-shell .mkt-spatial-card::before {
     content: "";
     position: absolute;
     inset: -1px;
     border-radius: inherit;
     padding: 1px;
     pointer-events: none;
-    z-index: 1;
-    opacity: var(--spot-opacity);
-    transition: opacity 220ms ease;
+    z-index: 2;
+    opacity: var(--spot-alpha);
+    transition: opacity 200ms ease;
     background: radial-gradient(
-      340px circle at var(--spot-x) var(--spot-y),
-      rgba(56, 189, 248, 0.65),
-      rgba(37, 99, 235, 0.25) 45%,
-      transparent 75%
+      320px circle at var(--mouse-x) var(--mouse-y),
+      rgba(0, 229, 255, 0.85),
+      rgba(124, 58, 237, 0.45) 42%,
+      transparent 74%
     );
     -webkit-mask:
       linear-gradient(#000 0 0) content-box,
@@ -141,59 +185,55 @@
     mask-composite: exclude;
   }
 
-  .marketing-shell .mkt-spotlight-card::after {
+  .marketing-shell .mkt-spatial-card::after {
     content: "";
     position: absolute;
     inset: 0;
     border-radius: inherit;
     pointer-events: none;
     z-index: 0;
-    opacity: var(--spot-opacity);
-    transition: opacity 260ms ease;
+    opacity: var(--spot-alpha);
+    transition: opacity 220ms ease;
     background: radial-gradient(
-      420px circle at var(--spot-x) var(--spot-y),
-      rgba(56, 189, 248, 0.08),
-      transparent 70%
+      380px circle at var(--mouse-x) var(--mouse-y),
+      rgba(0, 229, 255, 0.09),
+      rgba(124, 58, 237, 0.04) 45%,
+      transparent 72%
     );
   }
 }
 
-/* Vision AI laser sweep micro-animation */
-@keyframes mkt-laser-sweep {
-  0%,
-  100% {
-    transform: translateY(8%);
-    opacity: 0.45;
-  }
-  50% {
-    transform: translateY(92%);
-    opacity: 0.95;
-  }
-}
-
-.marketing-shell .mkt-vision-scan {
-  animation: mkt-laser-sweep 2.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
-}
-
-@keyframes mkt-beam-dash {
+/* Animated SVG data beam dash */
+@keyframes mkt-beam-flow {
   from {
-    stroke-dashoffset: 48;
+    stroke-dashoffset: 64;
   }
   to {
     stroke-dashoffset: 0;
   }
 }
 
-.marketing-shell .mkt-svg-dash {
-  animation: mkt-beam-dash 1.8s linear infinite;
+.marketing-shell .mkt-beam-flow {
+  animation: mkt-beam-flow 1.4s linear infinite;
 }
 
-/* Precision calculator range sliders */
+@keyframes mkt-radar-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.marketing-shell .mkt-radar-sweep {
+  animation: mkt-radar-spin 4.5s linear infinite;
+  transform-origin: center;
+}
+
+/* Calculator Range Sliders — Electric Cyan active track */
 .marketing-shell input[type="range"].mkt-range {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  height: 6px;
+  height: 5px;
   border-radius: 9999px;
   background: rgba(255, 255, 255, 0.1);
   outline: none;
@@ -203,38 +243,54 @@
 .marketing-shell input[type="range"].mkt-range::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   border-radius: 9999px;
-  background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
-  border: 2px solid #06070a;
-  box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2), 0 4px 14px rgba(16, 185, 129, 0.45);
+  background: #00e5ff;
+  border: 3px solid #030305;
+  box-shadow:
+    0 0 0 3px rgba(0, 229, 255, 0.22),
+    0 0 18px rgba(0, 229, 255, 0.65);
   transition: transform 140ms ease, box-shadow 140ms ease;
 }
 
 .marketing-shell input[type="range"].mkt-range::-webkit-slider-thumb:hover {
-  transform: scale(1.08);
-  box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.26), 0 6px 18px rgba(16, 185, 129, 0.55);
+  transform: scale(1.1);
+  box-shadow:
+    0 0 0 5px rgba(0, 229, 255, 0.28),
+    0 0 24px rgba(0, 229, 255, 0.85);
 }
 
 .marketing-shell input[type="range"].mkt-range::-moz-range-thumb {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   border-radius: 9999px;
-  background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
-  border: 2px solid #06070a;
-  box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2);
+  background: #00e5ff;
+  border: 3px solid #030305;
+  box-shadow:
+    0 0 0 3px rgba(0, 229, 255, 0.22),
+    0 0 18px rgba(0, 229, 255, 0.65);
+}
+
+/* Watermark footer display typography */
+.marketing-shell .mkt-watermark-text {
+  font-size: clamp(3.5rem, 15vw, 14rem);
+  line-height: 0.84;
+  letter-spacing: -0.06em;
+  color: rgba(255, 255, 255, 0.025);
+  user-select: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .marketing-shell .mkt-shimmer-pill::after,
   .marketing-shell .mkt-conic-beam::before,
-  .marketing-shell .mkt-vision-scan,
-  .marketing-shell .mkt-svg-dash {
+  .marketing-shell .mkt-beam-flow,
+  .marketing-shell .mkt-radar-sweep {
     animation: none !important;
   }
 
-  .marketing-shell .mkt-spotlight-card::before,
-  .marketing-shell .mkt-spotlight-card::after {
+  .marketing-shell .mkt-spatial-card::before,
+  .marketing-shell .mkt-spatial-card::after {
     display: none !important;
   }
 }

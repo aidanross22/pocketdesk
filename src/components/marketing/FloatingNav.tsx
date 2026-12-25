@@ -1,58 +1,64 @@
 'use client';
 
 import React, { useState } from 'react';
-import Link from 'next/link';
 import { motion, useMotionValueEvent, useScroll } from 'motion/react';
-import { ArrowRight, Mail } from 'lucide-react';
+import { ArrowRight, Search } from 'lucide-react';
 import { PocketDeskLogo, PocketDeskWordmark } from '@/components/ui/PocketDeskLogo';
 import { useMarketingScrollTo } from './SmoothScrollProvider';
+import { MagneticButton } from './MagneticButton';
 
 interface FloatingNavProps {
-  onOpenSupport: () => void;
+  onOpenCommand: () => void;
 }
 
 const NAV_LINKS = [
-  { label: 'Workflow', target: '#workflow' },
-  { label: 'Modes', target: '#modes' },
-  { label: 'Features', target: '#features' },
-  { label: 'Calculator', target: '#calculator' },
+  { label: 'Engine', target: '#engine' },
+  { label: 'Sandbox', target: '#sandbox' },
+  { label: 'Circuit', target: '#circuit' },
   { label: 'Pricing', target: '#pricing' },
 ] as const;
 
-export function FloatingNav({ onOpenSupport }: FloatingNavProps) {
+export function FloatingNav({ onOpenCommand }: FloatingNavProps) {
   const { scrollY } = useScroll();
   const [scrolled, setScrolled] = useState(false);
   const scrollTo = useMarketingScrollTo();
 
   useMotionValueEvent(scrollY, 'change', (latest) => {
-    const next = latest > 40;
-    if (next !== scrolled) {
-      setScrolled(next);
-    }
+    const next = latest > 36;
+    if (next !== scrolled) setScrolled(next);
   });
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 pointer-events-none px-3 sm:px-6 pt-3 sm:pt-4 flex justify-center">
+    <header className="fixed inset-x-0 top-0 z-50 pointer-events-none px-3 sm:px-5 pt-3 sm:pt-4 flex justify-center">
       <motion.nav
         aria-label="Primary marketing navigation"
         layout
-        transition={{ type: 'spring', stiffness: 320, damping: 32 }}
-        className={`pointer-events-auto w-full flex items-center justify-between gap-2 sm:gap-4 transition-colors duration-300 ${
+        transition={{ type: 'spring', stiffness: 360, damping: 32 }}
+        className={`pointer-events-auto w-full flex items-center justify-between gap-2 sm:gap-3 rounded-full mkt-glass-pill transition-[max-width,height,padding] duration-300 ${
           scrolled
-            ? 'max-w-[920px] h-14 px-3.5 sm:px-5 rounded-full bg-[#06070A]/82 backdrop-blur-xl border border-white/[0.09] shadow-[0_18px_48px_-14px_rgba(0,0,0,0.88),inset_0_1px_0_rgba(255,255,255,0.08)]'
-            : 'max-w-7xl h-16 px-2 sm:px-4 rounded-2xl bg-transparent border border-transparent'
+            ? 'max-w-[920px] h-13 px-3 sm:px-4'
+            : 'max-w-[1040px] h-14 px-3.5 sm:px-5'
         }`}
       >
-        <button
-          type="button"
-          onClick={() => scrollTo(0)}
-          className="flex items-center gap-2.5 shrink-0 cursor-pointer text-left group"
-        >
-          <PocketDeskLogo size={28} />
-          <PocketDeskWordmark className="text-[15px] sm:text-base" />
-        </button>
+        {/* Brand + Live Status */}
+        <div className="flex items-center gap-2.5 sm:gap-3 shrink-0 min-w-0">
+          <button
+            type="button"
+            onClick={() => scrollTo(0)}
+            className="flex items-center gap-2 cursor-pointer text-left shrink-0"
+          >
+            <PocketDeskLogo size={26} />
+            <PocketDeskWordmark className="text-sm sm:text-[15px]" />
+          </button>
 
-        <div className="hidden md:flex items-center gap-1 lg:gap-2">
+          <span className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-[10px] mkt-mono tracking-wider text-emerald-300 uppercase">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            Systems Online
+          </span>
+        </div>
+
+        {/* Concise Section Anchors */}
+        <div className="hidden md:flex items-center gap-0.5">
           {NAV_LINKS.map((item) => (
             <button
               key={item.target}
@@ -65,25 +71,31 @@ export function FloatingNav({ onOpenSupport }: FloatingNavProps) {
           ))}
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        {/* Command Trigger + Magnetic CTA */}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
-            onClick={onOpenSupport}
-            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium text-slate-300 hover:text-sky-300 hover:bg-white/[0.05] transition-colors cursor-pointer"
+            onClick={onOpenCommand}
+            aria-label="Open command menu"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.09] text-[11px] mkt-mono text-slate-300 hover:text-[#00E5FF] transition-colors cursor-pointer"
           >
-            <Mail className="w-3.5 h-3.5 text-sky-400" />
-            Support
+            <Search className="w-3 h-3 text-slate-400" />
+            <span className="hidden sm:inline text-slate-400">Cmd</span>
+            <kbd className="text-[10px] px-1 py-0 rounded bg-white/[0.07] text-slate-200">
+              ⌘K
+            </kbd>
           </button>
 
-          <Link
-            href="/book/pocket-desk"
-            className="mkt-conic-beam mkt-conic-beam-soft rounded-full group relative inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0B1222] border border-sky-400/30 hover:border-sky-300/60 transition-colors whitespace-nowrap"
+          <MagneticButton
+            onClick={() => scrollTo('#pricing')}
+            radius={80}
+            strength={0.22}
+            className="mkt-primary-cta rounded-full px-3.5 sm:px-4 py-1.5 sm:py-2 text-xs font-semibold text-white inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
           >
-            <span className="relative z-10 inline-flex items-center gap-1.5">
-              Book a Demo
-              <ArrowRight className="w-3.5 h-3.5 text-sky-300 transition-transform duration-200 group-hover:translate-x-0.5" />
-            </span>
-          </Link>
+            <span className="hidden sm:inline">Claim Access</span>
+            <span className="sm:hidden">Access</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </MagneticButton>
         </div>
       </motion.nav>
     </header>
