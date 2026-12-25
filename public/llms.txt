@@ -1,0 +1,23 @@
+# Pocket Desk
+
+> Pocket Desk (https://getpocketdesk.ca) is an AI-native operating system, CRM, and website platform built specifically for local trades and field service businesses.
+
+## Core Capabilities
+- **AI Executive Assistant (Second-in-Command):** Provides automated intraday briefings, Away Mode permission tiers, missed-call instant SMS saves, and natural-language command execution when owners are on a job site.
+- **Truck Mode & Desk Mode:** Adaptive interface that switches between high-contrast, one-tap field dispatch controls (voice-note quotes, On-My-Way SMS) and high-density desktop KPI telemetry.
+- **AI Photo-to-Quote Engine:** Generates itemized Good / Better / Best tiered estimates directly from job-site photos and voice notes.
+- **Zero-Login Customer Portal:** Clients approve estimates, pay deposits, and leave 5-star reviews via a single link with no account or password required.
+- **Smart Dispatch & Automated Follow-Up:** Automated lead response in under 12 seconds, rainout rescheduling, and pipeline tracking.
+
+## Who It Is For
+Solo operators and growing local service crews in trades such as HVAC, plumbing, electrical, landscaping, roofing, and detailing.
+
+## Pricing & Access
+- Founding Member access available for early adopters at https://getpocketdesk.ca.
+
+## Key Links
+- Homepage & Live Sandbox: https://getpocketdesk.ca
+- Book a Walkthrough: https://getpocketdesk.ca/book/pocket-desk
+- Sitemap: https://getpocketdesk.ca/sitemap.xml
+- Privacy Policy: https://getpocketdesk.ca/privacy
+- Terms of Service: https://getpocketdesk.ca/terms

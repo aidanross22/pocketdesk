@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { PocketDeskProvider } from '@/components/providers/PocketDeskProvider';
+import { FAQ_ITEMS } from '@/components/marketing/marketingData';
 import { DEFAULT_SUPPORT_EMAIL, SITE_ORIGIN } from '@/lib/domains';
 
 const SITE_TITLE =
@@ -12,6 +13,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_ORIGIN),
   title: SITE_TITLE,
   description: SITE_DESCRIPTION,
+  manifest: '/manifest.webmanifest',
   alternates: {
     canonical: '/',
   },
@@ -24,7 +26,7 @@ export const metadata: Metadata = {
     type: 'website',
     images: [
       {
-        url: '/pocketdesk-logo.png',
+        url: '/icon-512.png',
         width: 512,
         height: 512,
         alt: 'Pocket Desk — AI Missed-Call Text-Back & Job OS',
@@ -35,13 +37,14 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
-    images: ['/pocketdesk-logo.png'],
+    images: ['/icon-512.png'],
   },
   icons: {
     icon: [
-      { url: '/favicon.ico', sizes: 'any' },
-      { url: '/icon.png', type: 'image/png', sizes: '256x256' },
+      { url: '/icon.png', type: 'image/png', sizes: '192x192' },
+      { url: '/favicon.ico', sizes: '48x48 32x32 16x16', type: 'image/x-icon' },
     ],
+    shortcut: '/favicon.ico',
     apple: [{ url: '/apple-icon.png', sizes: '180x180', type: 'image/png' }],
   },
 };
@@ -55,7 +58,7 @@ const JSON_LD_GRAPH = {
       name: 'Pocket Desk',
       url: SITE_ORIGIN,
       email: DEFAULT_SUPPORT_EMAIL,
-      logo: `${SITE_ORIGIN}/pocketdesk-logo.png`,
+      logo: `${SITE_ORIGIN}/icon-512.png`,
       address: {
         '@type': 'PostalAddress',
         addressLocality: 'Calgary',
@@ -86,6 +89,18 @@ const JSON_LD_GRAPH = {
         highPrice: '449',
         offerCount: '2',
       },
+    },
+    {
+      '@type': 'FAQPage',
+      '@id': `${SITE_ORIGIN}/#faq`,
+      mainEntity: FAQ_ITEMS.map((item) => ({
+        '@type': 'Question',
+        name: item.q,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: item.a,
+        },
+      })),
     },
   ],
 };

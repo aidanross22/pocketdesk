@@ -56,7 +56,15 @@ export function proxy(request: NextRequest) {
   );
   const hasMagicConfig = searchParams.has('config');
   const isApiRoute = pathname.startsWith('/api/');
-  const isSeoAsset = pathname === '/robots.txt' || pathname === '/sitemap.xml';
+  const isSeoAsset =
+    pathname === '/favicon.ico' ||
+    pathname === '/icon.png' ||
+    pathname === '/icon-512.png' ||
+    pathname === '/apple-icon.png' ||
+    pathname === '/robots.txt' ||
+    pathname === '/sitemap.xml' ||
+    pathname === '/llms.txt' ||
+    pathname === '/manifest.webmanifest';
   const isPreviewHost =
     host === 'localhost' ||
     host === '127.0.0.1' ||
@@ -142,6 +150,6 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!_next/static|_next/image|favicon\\.ico|icon\\.png|icon-512\\.png|apple-icon\\.png|robots\\.txt|sitemap\\.xml|llms\\.txt|manifest\\.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|webmanifest|xml)$).*)',
   ],
 };
