@@ -1105,7 +1105,7 @@ export function ContactDetailWorkspace({
                   const convId = ensureConversationId();
                   if (convId) onNavigate('inbox', convId);
                 }}
-                className="w-10 h-10 rounded-full bg-white/[0.06] hover:bg-sky-500/20 border border-white/10 hover:border-sky-400/40 flex items-center justify-center text-slate-200 hover:text-sky-300 transition cursor-pointer"
+                className="w-10 h-10 rounded-full bg-white/[0.06] hover:bg-sky-500/20 border border-white/10 hover:border-[#00E5FF]/45 flex items-center justify-center text-slate-200 hover:text-sky-300 transition cursor-pointer"
               >
                 <MessageSquare className="w-4 h-4" />
               </button>
@@ -1117,7 +1117,7 @@ export function ContactDetailWorkspace({
                 setActiveTab('emails');
                 setComposeEmailOpen(true);
               }}
-              className="w-10 h-10 rounded-full bg-white/[0.06] hover:bg-sky-500/20 border border-white/10 hover:border-sky-400/40 flex items-center justify-center text-slate-200 hover:text-sky-300 transition cursor-pointer"
+              className="w-10 h-10 rounded-full bg-white/[0.06] hover:bg-sky-500/20 border border-white/10 hover:border-[#00E5FF]/45 flex items-center justify-center text-slate-200 hover:text-sky-300 transition cursor-pointer"
             >
               <Mail className="w-4 h-4" />
             </button>
@@ -1141,7 +1141,7 @@ export function ContactDetailWorkspace({
             </button>
 
             {moreMenuOpen && (
-              <div className="absolute right-0 top-12 z-20 w-48 rounded-xl bg-[#07080D] border border-white/15 shadow-2xl p-1.5 space-y-1 text-xs">
+              <div className="absolute right-0 top-12 z-20 w-48 rounded-xl bg-[#07080C] border border-white/15 shadow-2xl p-1.5 space-y-1 text-xs">
                 <button
                   type="button"
                   onClick={() => {
@@ -1290,7 +1290,7 @@ export function ContactDetailWorkspace({
             {(contact.customProperties || []).map((prop) => (
               <div
                 key={prop.id}
-                className="rounded-xl bg-[#07080D]/80 border border-white/10 px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                className="rounded-xl bg-[#07080C]/80 border border-white/10 px-3 py-2 flex items-center justify-between gap-2 text-xs"
               >
                 <div className="min-w-0">
                   <p className="text-[10px] text-slate-400">{prop.label}</p>
@@ -1314,7 +1314,7 @@ export function ContactDetailWorkspace({
             {addingProperty ? (
               <form
                 onSubmit={handleAddProperty}
-                className="rounded-xl bg-[#07080D] border border-sky-400/35 p-2.5 space-y-2"
+                className="rounded-xl bg-[#07080C] border border-sky-400/35 p-2.5 space-y-2"
               >
                 <input
                   type="text"
@@ -1537,7 +1537,7 @@ export function ContactDetailWorkspace({
         </section>
 
         {/* RIGHT DEEP WORKSPACE PANE (Activity | Tasks | Emails | Communications | Documents) */}
-        <section className="flex-1 flex flex-col min-w-0 bg-[#07080D]/60">
+        <section className="flex-1 flex flex-col min-w-0 bg-[#07080C]/60">
           {/* 5-Tab Bar (Exact Match to Reference Tabs) */}
           <div className="border-b border-white/[0.07] px-3 sm:px-4 flex items-center gap-0.5 sm:gap-1 overflow-x-auto bg-[#11131D]/50">
             {(
@@ -1631,7 +1631,7 @@ export function ContactDetailWorkspace({
                           className={`px-2.5 py-1 rounded-lg text-[11px] border cursor-pointer ${
                             activityFilter === flt.id
                               ? 'bg-sky-500/20 border-sky-400/45 text-sky-100'
-                              : 'bg-[#07080D] border-white/10 text-slate-400'
+                              : 'bg-[#07080C] border-white/10 text-slate-400'
                           }`}
                         >
                           {flt.label}
@@ -1842,7 +1842,7 @@ export function ContactDetailWorkspace({
                       </span>
                     </div>
                     {emailSenderOptions.length > 0 && (
-                      <div className="flex items-center gap-2 rounded-xl bg-[#090B10] border border-white/[0.08] px-3 py-1.5 text-xs">
+                      <div className="flex items-center gap-2 rounded-xl bg-[#07080C] border border-white/[0.08] px-3 py-1.5 text-xs">
                         <span className="text-[11px] font-medium text-slate-400 shrink-0">
                           From:
                         </span>
@@ -1856,7 +1856,7 @@ export function ContactDetailWorkspace({
                             <option
                               key={opt.email}
                               value={opt.email}
-                              className="bg-[#090B10] text-slate-100"
+                              className="bg-[#07080C] text-slate-100"
                             >
                               {opt.label}
                             </option>
@@ -2342,7 +2342,7 @@ export function ContactDetailWorkspace({
                           {Object.entries(sub.answers).map(([k, v]) => (
                             <div
                               key={k}
-                              className="rounded-lg bg-[#07080D] border border-white/5 px-2.5 py-1.5 text-[11px]"
+                              className="rounded-lg bg-[#07080C] border border-white/5 px-2.5 py-1.5 text-[11px]"
                             >
                               <span className="text-slate-500">{k}: </span>
                               <span className="text-slate-200">{v || '—'}</span>

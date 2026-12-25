@@ -278,7 +278,7 @@ function CreateEventTaskModalBody({
                     ? `New ${isHQ ? 'Event / Meeting' : 'Booked Job'}`
                     : 'New Follow-Up Task'}
                 </h3>
-                <div className="inline-flex p-0.5 rounded-xl bg-[#07080D] border border-white/10">
+                <div className="inline-flex p-0.5 rounded-xl bg-[#07080C] border border-white/10">
                   <button
                     type="button"
                     onClick={() => setTab('booking')}
@@ -519,7 +519,7 @@ function CreateEventTaskModalBody({
                     className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors cursor-pointer ${
                       bookingAttachMeet
                         ? 'bg-sky-500 border-sky-400'
-                        : 'bg-[#07080D] border-white/20'
+                        : 'bg-[#07080C] border-white/20'
                     }`}
                   >
                     <span
@@ -544,7 +544,7 @@ function CreateEventTaskModalBody({
                       className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors cursor-pointer ${
                         bookingPayDeposit
                           ? 'bg-emerald-500 border-emerald-400'
-                          : 'bg-[#07080D] border-white/20'
+                          : 'bg-[#07080C] border-white/20'
                       }`}
                     >
                       <span

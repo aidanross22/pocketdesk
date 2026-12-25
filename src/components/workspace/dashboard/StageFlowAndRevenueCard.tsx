@@ -38,28 +38,28 @@ const STAGE_STYLES: Record<
   { bg: string; border: string; widthPct: number }
 > = {
   teal: {
-    bg: 'from-emerald-500/22 via-teal-500/12 to-emerald-500/5',
-    border: 'border-emerald-400/40',
+    bg: 'from-[#00E5FF]/18 via-[#00E5FF]/8 to-transparent',
+    border: 'border-[#00E5FF]/35',
     widthPct: 100,
   },
   indigo: {
-    bg: 'from-sky-500/22 via-blue-600/12 to-sky-500/5',
-    border: 'border-sky-400/40',
+    bg: 'from-[#7C3AED]/22 via-[#00E5FF]/10 to-transparent',
+    border: 'border-[#7C3AED]/40',
     widthPct: 86,
   },
   violet: {
-    bg: 'from-blue-600/28 via-sky-500/12 to-blue-600/5',
-    border: 'border-blue-400/40',
+    bg: 'from-[#7C3AED]/28 via-[#7C3AED]/10 to-transparent',
+    border: 'border-[#7C3AED]/50',
     widthPct: 74,
   },
   emerald: {
-    bg: 'from-cyan-500/22 via-blue-600/12 to-cyan-500/5',
-    border: 'border-cyan-400/40',
+    bg: 'from-[#00E5FF]/18 via-[#10B981]/12 to-transparent',
+    border: 'border-[#10B981]/40',
     widthPct: 62,
   },
   emerald_solid: {
-    bg: 'from-emerald-500/28 via-emerald-500/14 to-emerald-500/5',
-    border: 'border-emerald-400/55',
+    bg: 'from-[#10B981]/28 via-[#10B981]/12 to-transparent',
+    border: 'border-[#10B981]/55',
     widthPct: 52,
   },
 };

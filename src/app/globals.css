@@ -529,3 +529,302 @@ h3 {
     display: none !important;
   }
 }
+
+/* =========================================================================
+   POCKET DESK HQ "SPATIAL OBSIDIAN OS — WORKSPACE EDITION"
+   Strictly scoped to .hq-spatial-shell so marketing (/) stays untouched.
+   Layer 0: #030305 | Layer 1: #0A0B10 | Layer 2: #11131B
+   Accents: Cyan #00E5FF | Violet #7C3AED | Emerald #10B981 | Amber #F59E0B | Red #EF4444
+   ========================================================================= */
+
+.hq-spatial-shell {
+  --os-void: #030305;
+  --os-rail: #07080C;
+  --os-carbon: #0A0B10;
+  --os-elevated: #11131B;
+  --os-border: rgba(255, 255, 255, 0.07);
+  --os-border-strong: rgba(255, 255, 255, 0.12);
+  --os-cyan: #00E5FF;
+  --os-violet: #7C3AED;
+  --os-emerald: #10B981;
+  --os-amber: #F59E0B;
+  --os-red: #EF4444;
+  background-color: var(--os-void);
+  color: #F8FAFC;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+/* Ultra-faint architectural dot/grid texture only in empty Layer 0 canvas */
+.hq-spatial-canvas {
+  background-color: #030305;
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(to right, rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
+  background-size: 28px 28px, 56px 56px, 56px 56px;
+}
+
+/* Upgrade shared panel/card/input/button primitives inside /hq */
+.hq-spatial-shell .os-panel,
+.hq-spatial-shell .pd-card {
+  background-color: #0A0B10;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+}
+
+.hq-spatial-shell .hq-glass-popover {
+  background-color: rgba(17, 19, 27, 0.88);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.1),
+    0 24px 64px -18px rgba(0, 0, 0, 0.9);
+}
+
+.hq-spatial-shell .os-input,
+.hq-spatial-shell .pd-input {
+  background-color: #07080C;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  color: #F8FAFC;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.55);
+  color-scheme: dark;
+  transition: border-color 140ms ease-out, box-shadow 140ms ease-out, background-color 140ms ease-out;
+}
+
+.hq-spatial-shell .os-input::placeholder,
+.hq-spatial-shell .pd-input::placeholder {
+  color: #64748B;
+}
+
+.hq-spatial-shell .os-input:focus,
+.hq-spatial-shell .pd-input:focus {
+  outline: none;
+  background-color: #090B12;
+  border-color: #00E5FF;
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.5),
+    0 0 0 2px rgba(0, 229, 255, 0.2),
+    0 0 18px -6px rgba(0, 229, 255, 0.35);
+}
+
+.hq-spatial-shell .os-btn-primary,
+.hq-spatial-shell .pd-btn-primary {
+  background-image: none;
+  background-color: #FFFFFF;
+  color: #030305;
+  font-weight: 600;
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 1),
+    0 4px 16px -6px rgba(0, 229, 255, 0.35);
+  transition: background-color 140ms ease-out, transform 100ms ease-out, box-shadow 140ms ease-out;
+}
+
+.hq-spatial-shell .os-btn-primary:hover:not(:disabled),
+.hq-spatial-shell .pd-btn-primary:hover:not(:disabled) {
+  background-color: #E6FBFF;
+  filter: none;
+  box-shadow:
+    inset 0 1px 0 0 #FFFFFF,
+    0 6px 20px -4px rgba(0, 229, 255, 0.45);
+}
+
+.hq-spatial-shell .os-btn-primary:active:not(:disabled),
+.hq-spatial-shell .pd-btn-primary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.hq-spatial-shell .pd-btn-secondary {
+  background-color: #11131B;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
+  color: #E2E8F0;
+}
+
+.hq-spatial-shell .pd-btn-secondary:hover:not(:disabled) {
+  background-color: #181B26;
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #FFFFFF;
+}
+
+.hq-spatial-shell .btn-cyan-core {
+  background-color: #00E5FF;
+  color: #030305;
+  font-weight: 600;
+  border: 1px solid rgba(0, 229, 255, 0.85);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.45),
+    0 0 22px -6px rgba(0, 229, 255, 0.55);
+  transition: filter 140ms ease-out, transform 100ms ease-out;
+}
+
+.hq-spatial-shell .btn-cyan-core:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.hq-spatial-shell .btn-cyan-core:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* Lightweight mouse-tracked specular border highlight (hover only, zero idle CPU) */
+.spatial-card {
+  position: relative;
+  background-color: #0A0B10;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.055);
+  --mouse-x: 50%;
+  --mouse-y: 0%;
+  --spatial-hover: 0;
+  transition: border-color 140ms ease-out, background-color 140ms ease-out;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .spatial-card::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1px;
+    background: radial-gradient(
+      280px circle at var(--mouse-x) var(--mouse-y),
+      rgba(0, 229, 255, 0.55),
+      rgba(124, 58, 237, 0.25) 42%,
+      transparent 72%
+    );
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    opacity: var(--spatial-hover);
+    transition: opacity 160ms ease-out;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .spatial-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(
+      340px circle at var(--mouse-x) var(--mouse-y),
+      rgba(0, 229, 255, 0.055),
+      transparent 60%
+    );
+    opacity: var(--spatial-hover);
+    transition: opacity 160ms ease-out;
+    pointer-events: none;
+    z-index: 0;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .spatial-card::before,
+  .spatial-card::after {
+    display: none !important;
+  }
+}
+
+/* Custom dark scrollbars tuned for Spatial Obsidian */
+.hq-spatial-shell * {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.18) transparent;
+}
+.hq-spatial-shell *::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.hq-spatial-shell *::-webkit-scrollbar-track {
+  background: transparent;
+}
+.hq-spatial-shell *::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.18);
+  border-radius: 9999px;
+}
+.hq-spatial-shell *::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 229, 255, 0.45);
+}
+
+/* Truck Mode (Field Ergonomics): 48px targets, sunlight contrast, hide secondary chrome */
+.hq-spatial-shell[data-workspace-mode="truck"] {
+  --os-border: rgba(255, 255, 255, 0.16);
+  --os-carbon: #0E1017;
+  --os-elevated: #171A26;
+}
+
+.hq-spatial-shell[data-workspace-mode="truck"] .hq-desk-only {
+  display: none !important;
+}
+
+.hq-spatial-shell[data-workspace-mode="truck"] .os-panel,
+.hq-spatial-shell[data-workspace-mode="truck"] .spatial-card {
+  border-color: rgba(255, 255, 255, 0.15);
+  background-color: #0E1017;
+}
+
+.hq-spatial-shell[data-workspace-mode="truck"] .hq-touch-target,
+.hq-spatial-shell[data-workspace-mode="truck"] main button:not([role="switch"]),
+.hq-spatial-shell[data-workspace-mode="truck"] main input,
+.hq-spatial-shell[data-workspace-mode="truck"] main select {
+  min-height: 44px;
+}
+
+.hq-spatial-shell[data-workspace-mode="truck"] main tr {
+  min-height: 52px;
+}
+
+.hq-spatial-shell[data-workspace-mode="truck"] main .text-slate-500 {
+  color: #94A3B8;
+}
+
+.hq-spatial-shell[data-workspace-mode="truck"] main .text-slate-400 {
+  color: #CBD5E1;
+}
+
+.hq-spatial-shell[data-workspace-mode="desk"] .hq-truck-only {
+  display: none !important;
+}
+
+/* Active table rows obey mode ergonomics */
+.hq-spatial-shell[data-workspace-mode="desk"] .hq-grid-row {
+  height: 40px;
+}
+
+.hq-spatial-shell[data-workspace-mode="truck"] .hq-grid-row {
+  min-height: 52px;
+}
+
+/* Assistant AI Core breathing cyan/violet focus ring */
+@keyframes hq-cyan-breathe {
+  0%, 100% {
+    box-shadow:
+      inset 0 1px 0 0 rgba(0, 229, 255, 0.16),
+      0 0 0 1px rgba(0, 229, 255, 0.2),
+      0 0 22px -10px rgba(0, 229, 255, 0.35);
+  }
+  50% {
+    box-shadow:
+      inset 0 1px 0 0 rgba(0, 229, 255, 0.28),
+      0 0 0 1px rgba(124, 58, 237, 0.4),
+      0 0 30px -8px rgba(0, 229, 255, 0.45);
+  }
+}
+
+.hq-spatial-shell .hq-ai-breathing {
+  animation: hq-cyan-breathe 3.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hq-spatial-shell .hq-ai-breathing {
+    animation: none !important;
+  }
+}
+

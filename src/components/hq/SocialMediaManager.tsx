@@ -750,7 +750,7 @@ export function SocialMediaManager({
         {showAddChannel && (
           <form
             onSubmit={handleAddChannel}
-            className="rounded-xl bg-[#090B10] border border-sky-400/25 p-3.5 grid grid-cols-1 md:grid-cols-5 gap-2.5 items-end"
+            className="rounded-xl bg-[#07080C] border border-sky-400/25 p-3.5 grid grid-cols-1 md:grid-cols-5 gap-2.5 items-end"
           >
             <div>
               <label className="block text-[10px] font-mono-num uppercase text-slate-400 mb-1">
@@ -824,7 +824,7 @@ export function SocialMediaManager({
         )}
 
         {accounts.length === 0 ? (
-          <div className="rounded-xl border border-white/[0.07] bg-[#090B10] px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="rounded-xl border border-white/[0.07] bg-[#07080C] px-4 py-3 flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-slate-400">
               No social profiles connected yet. Connect Instagram, TikTok, LinkedIn, Facebook, YouTube Shorts, X, or Google Business Profile to preview posts under your real handle.
             </p>
@@ -843,7 +843,7 @@ export function SocialMediaManager({
               return (
                 <div
                   key={acc.id}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#090B10] border border-white/[0.07] px-3 py-1.5 text-xs"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#07080C] border border-white/[0.07] px-3 py-1.5 text-xs"
                 >
                   <span
                     className={`px-1.5 py-0.5 rounded border text-[10px] font-mono-num font-semibold ${meta.badgeClass}`}
@@ -1059,7 +1059,7 @@ export function SocialMediaManager({
               </div>
 
               {aiCreativeNote && (
-                <div className="rounded-xl bg-[#090B10] border border-sky-400/20 p-3 text-xs space-y-1">
+                <div className="rounded-xl bg-[#07080C] border border-sky-400/20 p-3 text-xs space-y-1">
                   <p className="text-sky-400 font-semibold flex items-center gap-1.5">
                     <Film className="w-3.5 h-3.5" />
                     AI Shot / Creative Direction
@@ -1102,7 +1102,7 @@ export function SocialMediaManager({
                         className={`px-2.5 py-1 rounded-lg border text-xs font-medium transition cursor-pointer ${
                           active
                             ? p.badgeClass
-                            : 'bg-[#090B10] text-slate-400 border-white/[0.08] hover:text-slate-200'
+                            : 'bg-[#07080C] text-slate-400 border-white/[0.08] hover:text-slate-200'
                         }`}
                       >
                         {p.label}
@@ -1145,7 +1145,7 @@ export function SocialMediaManager({
                 <label className="block text-[11px] font-mono-num uppercase text-slate-400 mb-1">
                   Hashtags (Press Enter or comma)
                 </label>
-                <div className="flex flex-wrap items-center gap-1.5 bg-[#090B10] border border-white/[0.08] rounded-xl px-2.5 py-2">
+                <div className="flex flex-wrap items-center gap-1.5 bg-[#07080C] border border-white/[0.08] rounded-xl px-2.5 py-2">
                   {hashtags.map((tag) => (
                     <span
                       key={tag}
@@ -1179,7 +1179,7 @@ export function SocialMediaManager({
               </div>
 
               {/* Media & Format */}
-              <div className="rounded-xl bg-[#090B10] border border-white/[0.07] p-3 space-y-2.5">
+              <div className="rounded-xl bg-[#07080C] border border-white/[0.07] p-3 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[11px] font-mono-num uppercase text-slate-400 flex items-center gap-1.5">
                     <ImageIcon className="w-3.5 h-3.5 text-sky-400" />
@@ -1380,7 +1380,7 @@ export function SocialMediaManager({
                         className={`px-2 py-0.5 rounded-md text-[10px] font-mono-num border cursor-pointer ${
                           isActive
                             ? meta.badgeClass
-                            : 'bg-[#090B10] text-slate-400 border-white/[0.08]'
+                            : 'bg-[#07080C] text-slate-400 border-white/[0.08]'
                         }`}
                       >
                         {meta.short}
@@ -1391,8 +1391,8 @@ export function SocialMediaManager({
               </div>
 
               {/* Hardware Bezel Simulated Platform Card */}
-              <div className="rounded-[22px] bg-[#06070A] p-2 border border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
-                <div className="rounded-2xl bg-[#090B10] border border-white/[0.07] overflow-hidden">
+              <div className="rounded-[22px] bg-[#07080C] p-2 border border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+                <div className="rounded-2xl bg-[#07080C] border border-white/[0.07] overflow-hidden">
                   <div className="p-3.5 flex items-center justify-between border-b border-white/[0.06]">
                     <div className="flex items-center gap-2.5">
                       <div className="w-8 h-8 rounded-full bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center text-xs font-bold text-white">
@@ -1423,7 +1423,7 @@ export function SocialMediaManager({
                   </div>
 
                   {mediaType !== 'text' && (
-                    <div className="aspect-video bg-[#0E1117] border-b border-white/[0.06] flex items-center justify-center overflow-hidden relative">
+                    <div className="aspect-video bg-[#0A0B10] border-b border-white/[0.06] flex items-center justify-center overflow-hidden relative">
                       {mediaUrl ? (
                         <>
                           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1572,7 +1572,7 @@ export function SocialMediaManager({
             {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
               <div
                 key={d}
-                className="bg-[#090B10] border-r border-b border-white/[0.07] px-2 py-2 text-[10px] font-mono-num uppercase text-slate-400 text-center"
+                className="bg-[#07080C] border-r border-b border-white/[0.07] px-2 py-2 text-[10px] font-mono-num uppercase text-slate-400 text-center"
               >
                 {d}
               </div>
@@ -1591,7 +1591,7 @@ export function SocialMediaManager({
                     setSubTab('composer');
                   }}
                   className={`min-h-[96px] border-r border-b border-white/[0.07] p-1.5 transition cursor-pointer hover:bg-white/[0.025] ${
-                    inMonth ? 'bg-[#0B0D14]' : 'bg-[#06070A]/70 opacity-50'
+                    inMonth ? 'bg-[#0B0D14]' : 'bg-[#07080C]/70 opacity-50'
                   }`}
                 >
                   <div className="flex items-center justify-between mb-1">
@@ -1644,7 +1644,7 @@ export function SocialMediaManager({
           </div>
 
           {selectedCalendarPost && (
-            <div className="rounded-xl bg-[#090B10] border border-sky-400/30 p-4 flex flex-wrap items-start justify-between gap-4">
+            <div className="rounded-xl bg-[#07080C] border border-sky-400/30 p-4 flex flex-wrap items-start justify-between gap-4">
               <div className="space-y-1.5 max-w-2xl">
                 <div className="flex flex-wrap items-center gap-2">
                   <span
@@ -1800,7 +1800,7 @@ export function SocialMediaManager({
                 return (
                   <div
                     key={post.id}
-                    className="rounded-xl bg-[#090B10] border border-white/[0.07] hover:border-white/[0.14] transition-colors p-4 space-y-3"
+                    className="rounded-xl bg-[#07080C] border border-white/[0.07] hover:border-white/[0.14] transition-colors p-4 space-y-3"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="space-y-1.5 flex-1 min-w-[240px]">

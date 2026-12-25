@@ -97,7 +97,7 @@ export function MiniTasksCard({
             placeholder="Follow-up or job prep task..."
             aria-label="New task title"
             autoFocus
-            className="flex-1 min-w-0 bg-[#090B10] border border-white/[0.1] rounded-lg px-2.5 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-sky-400/60"
+            className="flex-1 min-w-0 bg-[#07080C] border border-white/[0.1] rounded-lg px-2.5 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-[#00E5FF]"
           />
           <select
             value={priority}
@@ -105,7 +105,7 @@ export function MiniTasksCard({
               setPriority(e.target.value as 'high' | 'medium' | 'low')
             }
             aria-label="Task priority"
-            className="bg-[#090B10] border border-white/[0.1] rounded-lg px-1.5 py-1.5 text-[11px] text-slate-300 focus:outline-none"
+            className="bg-[#07080C] border border-white/[0.1] rounded-lg px-1.5 py-1.5 text-[11px] text-slate-300 focus:outline-none"
           >
             <option value="high">High</option>
             <option value="medium">Med</option>
@@ -122,13 +122,13 @@ export function MiniTasksCard({
       )}
 
       {/* Filter Tabs */}
-      <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-[#090B10] border border-white/[0.06] mb-2.5">
+      <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-[#07080C] border border-white/[0.06] mb-2.5">
         <button
           type="button"
           onClick={() => setFilter('active')}
           className={`px-2 py-0.5 rounded-md text-[10px] font-mono-num uppercase transition-colors cursor-pointer ${
             filter === 'active'
-              ? 'bg-[#161B22] border border-sky-400/30 text-white'
+              ? 'bg-[#11131B] border border-sky-400/30 text-white'
               : 'border border-transparent text-slate-400 hover:text-slate-200'
           }`}
         >
@@ -150,7 +150,7 @@ export function MiniTasksCard({
       {/* Tasks List */}
       <div className="space-y-1.5 max-h-[210px] overflow-y-auto pr-0.5">
         {visibleTasks.length === 0 ? (
-          <div className="rounded-xl bg-[#090B10] border border-white/[0.06] px-3 py-4 text-center">
+          <div className="rounded-xl bg-[#07080C] border border-white/[0.06] px-3 py-4 text-center">
             <p className="text-[11px] text-slate-500">
               {filter === 'active'
                 ? 'No open tasks. Click + Add Task to create one.'
@@ -161,7 +161,7 @@ export function MiniTasksCard({
           visibleTasks.map((task) => (
             <div
               key={task.id}
-              className="rounded-xl bg-[#090B10] hover:bg-[#161B22]/70 border border-white/[0.06] px-2.5 py-2 flex items-start gap-2 transition-colors"
+              className="rounded-xl bg-[#07080C] hover:bg-[#11131B]/70 border border-white/[0.06] px-2.5 py-2 flex items-start gap-2 transition-colors"
             >
               <button
                 type="button"
@@ -193,7 +193,7 @@ export function MiniTasksCard({
                         ? 'bg-red-500/10 border-red-500/25 text-red-300'
                         : task.priority === 'medium'
                         ? 'bg-amber-500/10 border-amber-500/25 text-amber-300'
-                        : 'bg-[#161B22] border-white/[0.08] text-slate-400'
+                        : 'bg-[#11131B] border-white/[0.08] text-slate-400'
                     }`}
                   >
                     {task.priority}

@@ -45,7 +45,7 @@ export function DeleteContactConfirmModal({
       onClick={onCancel}
     >
       <div
-        className="w-full max-w-md rounded-2xl bg-[#0E1117]/95 border border-red-500/30 p-5 shadow-2xl space-y-4"
+        className="w-full max-w-md rounded-2xl bg-[#0A0B10]/95 border border-red-500/30 p-5 shadow-2xl space-y-4"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">

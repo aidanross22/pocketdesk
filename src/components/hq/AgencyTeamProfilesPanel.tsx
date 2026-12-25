@@ -170,7 +170,7 @@ export function AgencyTeamProfilesPanel({
       {showAddForm && (
         <form
           onSubmit={handleAddMember}
-          className="rounded-2xl bg-[#090B10] border border-sky-400/25 p-4 space-y-3"
+          className="rounded-2xl bg-[#07080C] border border-sky-400/25 p-4 space-y-3"
         >
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
             <input
@@ -303,8 +303,8 @@ export function AgencyTeamProfilesPanel({
                 key={member.id}
                 className={`rounded-2xl border p-4 space-y-3 transition-colors ${
                   isEditing
-                    ? 'bg-[#090B10] border-sky-400/40'
-                    : 'bg-[#090B10] border-white/[0.07] hover:border-white/[0.14]'
+                    ? 'bg-[#07080C] border-sky-400/40'
+                    : 'bg-[#07080C] border-white/[0.07] hover:border-white/[0.14]'
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
@@ -400,7 +400,7 @@ export function AgencyTeamProfilesPanel({
                 )}
 
                 {/* Attached Antigravity AI Agent Slot */}
-                <div className="rounded-xl bg-[#0E1117] border border-white/[0.07] p-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div className="rounded-xl bg-[#0A0B10] border border-white/[0.07] p-2.5 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 text-[11px]">
                     <Sparkles className="w-3.5 h-3.5 text-sky-400" />
                     <span className="text-slate-300 font-medium">
@@ -471,7 +471,7 @@ export function AgencyTeamProfilesPanel({
 
       {/* Full Profile Editor Panel */}
       {editingMember && (
-        <div className="rounded-2xl bg-[#090B10] border border-sky-400/35 p-5 space-y-4">
+        <div className="rounded-2xl bg-[#07080C] border border-sky-400/35 p-5 space-y-4">
           <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
             <div>
               <p className="text-[10px] font-mono-num uppercase text-sky-400">
@@ -729,7 +729,7 @@ export function AgencyTeamProfilesPanel({
                       },
                     })
                   }
-                  className="px-2 py-1 rounded-lg bg-[#0E1117] border border-white/[0.08] text-[10px] text-slate-300 cursor-pointer"
+                  className="px-2 py-1 rounded-lg bg-[#0A0B10] border border-white/[0.08] text-[10px] text-slate-300 cursor-pointer"
                 >
                   Rep Preset
                 </button>
@@ -774,7 +774,7 @@ export function AgencyTeamProfilesPanel({
                         ? perm.key === 'danger_reset'
                           ? 'bg-red-500/15 border-red-500/35 text-red-200'
                           : 'bg-emerald-500/12 border-emerald-500/30 text-emerald-200'
-                        : 'bg-[#090B10] border-white/[0.07] text-slate-400 hover:text-slate-200'
+                        : 'bg-[#07080C] border-white/[0.07] text-slate-400 hover:text-slate-200'
                     }`}
                   >
                     <span className="truncate">{perm.label}</span>
@@ -805,7 +805,7 @@ export function AgencyTeamProfilesPanel({
                       className={`px-2.5 py-1 rounded-lg border text-[11px] cursor-pointer transition-colors ${
                         assigned
                           ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-300'
-                          : 'bg-[#0E1117] border-white/[0.08] text-slate-400 hover:text-slate-200'
+                          : 'bg-[#0A0B10] border-white/[0.08] text-slate-400 hover:text-slate-200'
                       }`}
                     >
                       {assigned ? '✓ ' : '+ '}

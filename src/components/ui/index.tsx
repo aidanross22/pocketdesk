@@ -5,6 +5,14 @@ import { AnimatePresence, motion } from 'motion/react';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
+export {
+  SpatialCard,
+  StatusBadge,
+  WorkspaceModeToggle,
+  SPATIAL_SPRING,
+  type StatusTone,
+} from './spatial';
+
 export const LINEAR_SPRING = {
   type: 'spring' as const,
   stiffness: 420,
@@ -17,16 +25,17 @@ export function Button({
   className,
   ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: 'primary' | 'secondary' | 'emerald' | 'danger' | 'ghost';
+  variant?: 'primary' | 'secondary' | 'cyan' | 'emerald' | 'danger' | 'ghost';
   size?: 'sm' | 'md' | 'lg';
 }) {
   const variants = {
     primary: 'pd-btn-primary',
     secondary: 'pd-btn-secondary',
+    cyan: 'btn-cyan-core',
     emerald:
-      'bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold border border-emerald-300/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.3)] active:scale-[0.98]',
+      'bg-[#10B981] hover:bg-emerald-400 text-[#030305] font-semibold border border-emerald-300/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.3)] active:scale-[0.98]',
     danger:
-      'bg-red-500/12 hover:bg-red-500/20 border border-red-500/30 text-red-200 active:scale-[0.98]',
+      'bg-[#EF4444]/12 hover:bg-[#EF4444]/20 border border-[#EF4444]/30 text-red-200 active:scale-[0.98]',
     ghost: 'hover:bg-white/[0.06] text-slate-300 hover:text-white active:scale-[0.98]',
   };
   const sizes = {
@@ -52,18 +61,18 @@ export function Badge({
   className,
   children,
 }: {
-  tone?: 'sky' | 'violet' | 'emerald' | 'amber' | 'red' | 'slate';
+  tone?: 'sky' | 'cyan' | 'violet' | 'emerald' | 'amber' | 'red' | 'slate';
   className?: string;
   children: React.ReactNode;
 }) {
   const tones = {
-    sky: 'bg-sky-500/12 border-sky-400/25 text-sky-300',
-    // Unified alias: keep 'violet' prop type compatible while enforcing cyan/blue brand discipline
-    violet: 'bg-sky-500/12 border-sky-400/25 text-sky-300',
-    emerald: 'bg-emerald-500/12 border-emerald-400/25 text-emerald-300',
-    amber: 'bg-amber-500/12 border-amber-400/25 text-amber-300',
-    red: 'bg-red-500/12 border-red-400/25 text-red-300',
-    slate: 'bg-[#161B22] border-white/[0.08] text-slate-300',
+    sky: 'bg-[#00E5FF]/10 border-[#00E5FF]/25 text-[#7CF0FF]',
+    cyan: 'bg-[#00E5FF]/10 border-[#00E5FF]/30 text-[#00E5FF]',
+    violet: 'bg-[#7C3AED]/14 border-[#7C3AED]/35 text-violet-200',
+    emerald: 'bg-[#10B981]/12 border-[#10B981]/30 text-emerald-300',
+    amber: 'bg-[#F59E0B]/12 border-[#F59E0B]/30 text-amber-300',
+    red: 'bg-[#EF4444]/12 border-[#EF4444]/30 text-red-300',
+    slate: 'bg-[#11131B] border-white/[0.09] text-slate-300',
   };
   return (
     <span
@@ -197,16 +206,16 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        'relative overflow-hidden rounded-2xl bg-[#0E1117] border border-white/[0.07] p-8 text-center space-y-2.5',
+        'relative overflow-hidden rounded-xl bg-[#0A0B10] border border-white/[0.07] p-8 text-center space-y-2.5',
         className
       )}
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 -top-12 h-32 bg-[radial-gradient(ellipse_at_center,rgba(56,189,248,0.12),transparent_70%)]"
+        className="pointer-events-none absolute inset-x-0 -top-12 h-32 bg-[radial-gradient(ellipse_at_center,rgba(0,229,255,0.12),transparent_70%)]"
       />
       {icon && (
-        <div className="relative mx-auto w-10 h-10 rounded-xl bg-[#161B22] border border-white/[0.08] flex items-center justify-center text-sky-400">
+        <div className="relative mx-auto w-10 h-10 rounded-xl bg-[#11131B] border border-white/[0.09] flex items-center justify-center text-[#00E5FF]">
           {icon}
         </div>
       )}

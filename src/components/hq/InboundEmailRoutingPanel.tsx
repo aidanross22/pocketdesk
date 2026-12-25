@@ -402,7 +402,7 @@ export function InboundEmailRoutingPanel({
           ].map((stat) => (
             <div
               key={stat.label}
-              className="rounded-xl bg-[#090B10] border border-white/[0.07] px-3.5 py-2.5"
+              className="rounded-xl bg-[#07080C] border border-white/[0.07] px-3.5 py-2.5"
             >
               <p className="text-[10px] font-mono-num uppercase tracking-wider text-slate-500">
                 {stat.label}
@@ -418,7 +418,7 @@ export function InboundEmailRoutingPanel({
         {adding && (
           <form
             onSubmit={handleCreateRoute}
-            className="rounded-2xl bg-[#090B10] border border-sky-400/25 p-4 space-y-3"
+            className="rounded-2xl bg-[#07080C] border border-sky-400/25 p-4 space-y-3"
           >
             <div className="flex items-center justify-between">
               <p className="text-xs font-semibold text-sky-300">
@@ -445,12 +445,12 @@ export function InboundEmailRoutingPanel({
                     value={localPart}
                     onChange={(e) => setLocalPart(e.target.value)}
                     placeholder="support, sales, partners..."
-                    className="flex-1 min-w-0 bg-[#0E1117] border border-white/[0.1] rounded-l-xl px-3 py-2 text-xs text-slate-100 font-mono-num focus:border-sky-400/60 focus:outline-none"
+                    className="flex-1 min-w-0 bg-[#0A0B10] border border-white/[0.1] rounded-l-xl px-3 py-2 text-xs text-slate-100 font-mono-num focus:border-[#00E5FF] focus:outline-none"
                   />
                   <select
                     value={domain}
                     onChange={(e) => setDomain(e.target.value)}
-                    className="bg-[#0E1117] border border-l-0 border-white/[0.1] rounded-r-xl px-2.5 py-2 text-xs text-sky-300 font-mono-num focus:outline-none cursor-pointer"
+                    className="bg-[#0A0B10] border border-l-0 border-white/[0.1] rounded-r-xl px-2.5 py-2 text-xs text-sky-300 font-mono-num focus:outline-none cursor-pointer"
                   >
                     <option value={SITE_DOMAIN}>@{SITE_DOMAIN}</option>
                     <option value={APP_DOMAIN}>@{APP_DOMAIN}</option>
@@ -586,7 +586,7 @@ export function InboundEmailRoutingPanel({
 
         {/* Routing Rules List */}
         {routes.length === 0 ? (
-          <div className="rounded-xl bg-[#090B10] border border-white/[0.07] p-6 text-center space-y-2">
+          <div className="rounded-xl bg-[#07080C] border border-white/[0.07] p-6 text-center space-y-2">
             <Inbox className="w-6 h-6 text-slate-500 mx-auto" />
             <p className="text-xs text-slate-300 font-medium">
               No email routes configured yet
@@ -605,8 +605,8 @@ export function InboundEmailRoutingPanel({
                   key={route.id}
                   className={`rounded-xl border p-4 transition-colors ${
                     route.enabled
-                      ? 'bg-[#090B10] border-white/[0.08] hover:border-white/[0.14]'
-                      : 'bg-[#090B10]/50 border-white/[0.05] opacity-70'
+                      ? 'bg-[#07080C] border-white/[0.08] hover:border-white/[0.14]'
+                      : 'bg-[#07080C]/50 border-white/[0.05] opacity-70'
                   }`}
                 >
                   <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -736,7 +736,7 @@ export function InboundEmailRoutingPanel({
                           <button
                             type="button"
                             onClick={() => setDeleteConfirmId(null)}
-                            className="px-2 py-1 rounded-lg bg-[#161B22] border border-white/10 text-[10px] text-slate-300 cursor-pointer"
+                            className="px-2 py-1 rounded-lg bg-[#11131B] border border-white/10 text-[10px] text-slate-300 cursor-pointer"
                           >
                             Cancel
                           </button>
@@ -775,7 +775,7 @@ export function InboundEmailRoutingPanel({
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">
-          <div className="rounded-xl bg-[#090B10] border border-white/[0.07] p-4 space-y-2">
+          <div className="rounded-xl bg-[#07080C] border border-white/[0.07] p-4 space-y-2">
             <p className="font-semibold text-slate-100">
               Option A — Free Forwarding → Gmail Sync (Easiest)
             </p>
@@ -790,12 +790,12 @@ export function InboundEmailRoutingPanel({
             </ol>
           </div>
 
-          <div className="rounded-xl bg-[#090B10] border border-white/[0.07] p-4 space-y-2.5">
+          <div className="rounded-xl bg-[#07080C] border border-white/[0.07] p-4 space-y-2.5">
             <p className="font-semibold text-slate-100">
               Option B — Direct Inbound Webhook URL
             </p>
             <div className="flex items-center gap-2">
-              <code className="flex-1 min-w-0 truncate rounded-lg bg-[#06070A] border border-white/[0.08] px-3 py-2 text-[11px] font-mono-num text-emerald-400">
+              <code className="flex-1 min-w-0 truncate rounded-lg bg-[#07080C] border border-white/[0.08] px-3 py-2 text-[11px] font-mono-num text-emerald-400">
                 {webhookUrl}
               </code>
               <button
@@ -825,8 +825,8 @@ export function InboundEmailRoutingPanel({
         </div>
 
         {/* Monospace Code Well for Cloudflare Email Worker */}
-        <div className="rounded-xl bg-[#090B10] border border-white/[0.08] overflow-hidden">
-          <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-[#06070A] border-b border-white/[0.06]">
+        <div className="rounded-xl bg-[#07080C] border border-white/[0.08] overflow-hidden">
+          <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-[#07080C] border-b border-white/[0.06]">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-emerald-400/80" />
               <p className="text-[11px] font-mono-num font-medium text-slate-300">

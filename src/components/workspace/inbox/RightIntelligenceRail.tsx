@@ -271,9 +271,9 @@ export function RightIntelligenceRail({
   const enrolledIds = activeConv.enrolledWorkflowIds || [];
 
   return (
-    <aside className="w-full lg:w-[320px] border-t lg:border-t-0 lg:border-l border-white/[0.06] bg-[#090B10] flex flex-col shrink-0 overflow-hidden">
+    <aside className="w-full lg:w-[320px] border-t lg:border-t-0 lg:border-l border-white/[0.06] bg-[#07080C] flex flex-col shrink-0 overflow-hidden">
       {/* Header + Tabs */}
-      <div className="px-4 pt-3.5 border-b border-white/[0.06] bg-[#090B10]">
+      <div className="px-4 pt-3.5 border-b border-white/[0.06] bg-[#07080C]">
         <div className="flex items-center justify-between mb-2.5">
           <span className="font-display text-xs font-semibold uppercase tracking-wider text-slate-200 inline-flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5 text-[#38BDF8]" />
@@ -315,7 +315,7 @@ export function RightIntelligenceRail({
           <>
             {/* Est. Value + Live AI Auto-Pilot Card (breathing cyan glow when ON) */}
             <div
-              className={`rounded-xl bg-[#0E1117] border border-white/[0.07] p-3 flex items-center justify-between gap-3 transition-all ${
+              className={`rounded-xl bg-[#0A0B10] border border-white/[0.07] p-3 flex items-center justify-between gap-3 transition-all ${
                 activeConv.aiAutopilot ? 'hq-ai-breathing' : ''
               }`}
             >
@@ -345,25 +345,25 @@ export function RightIntelligenceRail({
 
             {/* 2x2 Matte KPI Grid */}
             <div className="grid grid-cols-2 gap-2.5">
-              <div className="rounded-xl bg-[#0E1117] border border-white/[0.07] p-2.5">
+              <div className="rounded-xl bg-[#0A0B10] border border-white/[0.07] p-2.5">
                 <p className="pd-eyebrow !text-[10px]">Est. Value</p>
                 <p className="font-mono-num text-base font-bold text-emerald-400 mt-0.5 tabular-nums">
                   ${activeConv.estimatedValue.toLocaleString()}
                 </p>
               </div>
-              <div className="rounded-xl bg-[#0E1117] border border-white/[0.07] p-2.5">
+              <div className="rounded-xl bg-[#0A0B10] border border-white/[0.07] p-2.5">
                 <p className="pd-eyebrow !text-[10px]">Messages</p>
                 <p className="font-mono-num text-base font-bold text-slate-100 mt-0.5 tabular-nums">
                   {messages.length}
                 </p>
               </div>
-              <div className="rounded-xl bg-[#0E1117] border border-white/[0.07] p-2.5">
+              <div className="rounded-xl bg-[#0A0B10] border border-white/[0.07] p-2.5">
                 <p className="pd-eyebrow !text-[10px]">Unread</p>
                 <p className="font-mono-num text-base font-bold text-slate-100 mt-0.5 tabular-nums">
                   {unreadTotal}
                 </p>
               </div>
-              <div className="rounded-xl bg-[#0E1117] border border-white/[0.07] p-2.5">
+              <div className="rounded-xl bg-[#0A0B10] border border-white/[0.07] p-2.5">
                 <p className="pd-eyebrow !text-[10px]">Channel</p>
                 <p className="font-mono-num text-xs font-semibold text-sky-300 mt-1 uppercase">
                   {activeConv.channel}
@@ -865,7 +865,7 @@ export function RightIntelligenceRail({
           <div className="space-y-4">
             {/* Auto-Pilot & Agent */}
             <div
-              className={`rounded-xl bg-[#0E1117] border border-white/[0.07] p-3.5 space-y-3 transition-all ${
+              className={`rounded-xl bg-[#0A0B10] border border-white/[0.07] p-3.5 space-y-3 transition-all ${
                 activeConv.aiAutopilot ? 'hq-ai-breathing' : ''
               }`}
             >

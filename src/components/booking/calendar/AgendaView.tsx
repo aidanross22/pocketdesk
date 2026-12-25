@@ -199,7 +199,7 @@ export function AgendaView({
                   <div
                     key={apt.id}
                     onClick={() => onSelectAppointment(apt)}
-                    className="rounded-xl bg-[#0B0D14]/90 hover:bg-white/[0.05] border border-white/10 hover:border-sky-400/40 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 cursor-pointer transition-all"
+                    className="rounded-xl bg-[#0B0D14]/90 hover:bg-white/[0.05] border border-white/10 hover:border-[#00E5FF]/45 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 cursor-pointer transition-all"
                   >
                     <div className="flex items-start gap-3 min-w-0">
                       <div className="w-20 shrink-0 font-mono-num text-xs text-slate-200 pt-0.5">

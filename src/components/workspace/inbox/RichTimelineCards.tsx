@@ -706,18 +706,18 @@ export function RichMessageBubble({
           )}
 
           <div
-            className={`rounded-2xl px-4 py-2.5 text-xs sm:text-sm leading-relaxed border shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)] ${
-              m.pinned ? 'ring-1 ring-sky-400/50' : ''
+            className={`rounded-xl px-4 py-2.5 text-xs sm:text-sm leading-relaxed border shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] ${
+              m.pinned ? 'ring-1 ring-[#00E5FF]/55' : ''
             } ${
               isNote
-                ? 'bg-amber-500/15 border-amber-500/40 text-amber-100'
+                ? 'bg-[#F59E0B]/12 border-[#F59E0B]/35 text-amber-100'
                 : isEmail
-                ? 'bg-sky-600/20 border-sky-400/35 text-slate-50'
+                ? 'bg-[#7C3AED]/14 border-[#7C3AED]/35 text-slate-50'
                 : isInbound
-                ? 'bg-[#0E1117] border-white/[0.08] text-slate-100'
+                ? 'bg-[#11131B] border-white/[0.1] text-slate-100'
                 : isAI
-                ? 'bg-gradient-to-b from-sky-500/85 to-blue-600/90 border-sky-400/40 text-white'
-                : 'bg-emerald-600/20 border-emerald-400/35 text-slate-50'
+                ? 'bg-[#00E5FF]/[0.1] border-[#00E5FF]/35 text-slate-50'
+                : 'bg-[#00E5FF]/[0.08] border-[#00E5FF]/25 text-slate-50'
             }`}
           >
             {quotedMessage && (

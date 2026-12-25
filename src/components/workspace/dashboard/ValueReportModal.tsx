@@ -52,7 +52,7 @@ export function ValueReportModal({
                 </h3>
               </div>
               <div className="flex items-center gap-2">
-                <div className="flex p-0.5 rounded-lg bg-[#07080D] border border-white/10 text-[10px] font-semibold">
+                <div className="flex p-0.5 rounded-lg bg-[#07080C] border border-white/10 text-[10px] font-semibold">
                   <button
                     type="button"
                     onClick={() => setDigestPeriod('weekly')}
@@ -87,7 +87,7 @@ export function ValueReportModal({
               </div>
             </div>
 
-            <div className="rounded-2xl bg-[#07080D]/90 border border-white/10 p-5 space-y-4">
+            <div className="rounded-2xl bg-[#07080C]/90 border border-white/10 p-5 space-y-4">
               <div className="flex items-center justify-between border-b border-white/10 pb-3">
                 <div>
                   <p className="text-xs text-slate-400">Business</p>

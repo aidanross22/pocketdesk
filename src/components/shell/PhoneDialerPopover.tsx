@@ -186,7 +186,7 @@ export function PhoneDialerPopover({
           className="fixed right-4 top-16 z-[90] w-[calc(100vw-2rem)] max-w-[348px] rounded-2xl hq-glass-popover overflow-hidden"
         >
           {/* Header */}
-          <div className="px-4 py-3 border-b border-white/[0.06] flex items-center justify-between bg-[#090B10]/85">
+          <div className="px-4 py-3 border-b border-white/[0.06] flex items-center justify-between bg-[#07080C]/85">
             <div className="flex items-center gap-2.5">
               <div className="w-7 h-7 rounded-lg bg-emerald-500/12 border border-emerald-500/30 text-emerald-400 flex items-center justify-center">
                 <Phone className="w-3.5 h-3.5" />
@@ -214,7 +214,7 @@ export function PhoneDialerPopover({
 
           {/* Tabs */}
           {!inCall && (
-            <div className="grid grid-cols-3 gap-1 p-1.5 bg-[#090B10]/70 border-b border-white/[0.06]">
+            <div className="grid grid-cols-3 gap-1 p-1.5 bg-[#07080C]/70 border-b border-white/[0.06]">
               {(
                 [
                   { id: 'keypad', label: 'Keypad', icon: Phone },
@@ -239,7 +239,7 @@ export function PhoneDialerPopover({
                       <motion.span
                         layoutId="dialer-active-tab"
                         transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                        className="absolute inset-0 rounded-lg bg-[#161B22] border border-sky-400/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                        className="absolute inset-0 rounded-lg bg-[#11131B] border border-sky-400/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
                       />
                     )}
                     <Icon
@@ -282,7 +282,7 @@ export function PhoneDialerPopover({
                   className={`py-2.5 rounded-xl border text-xs font-medium flex flex-col items-center gap-1 cursor-pointer transition-colors ${
                     muted
                       ? 'bg-amber-500/15 border-amber-500/35 text-amber-200'
-                      : 'bg-[#161B22] border-white/[0.08] text-slate-200 hover:border-white/[0.15]'
+                      : 'bg-[#11131B] border-white/[0.08] text-slate-200 hover:border-white/[0.15]'
                   }`}
                 >
                   {muted ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
@@ -296,7 +296,7 @@ export function PhoneDialerPopover({
                   className={`py-2.5 rounded-xl border text-xs font-medium flex flex-col items-center gap-1 cursor-pointer transition-colors ${
                     onHold
                       ? 'bg-amber-500/15 border-amber-500/35 text-amber-200'
-                      : 'bg-[#161B22] border-white/[0.08] text-slate-200 hover:border-white/[0.15]'
+                      : 'bg-[#11131B] border-white/[0.08] text-slate-200 hover:border-white/[0.15]'
                   }`}
                 >
                   {onHold ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
@@ -340,7 +340,7 @@ export function PhoneDialerPopover({
             <div className="p-4 space-y-3.5">
               {/* Hardware Digital Readout */}
               <div className="space-y-1">
-                <div className="flex items-center gap-2 bg-[#06070A] border border-white/[0.08] focus-within:border-sky-400/60 focus-within:ring-2 focus-within:ring-sky-500/15 rounded-xl px-3.5 py-2.5 transition-all">
+                <div className="flex items-center gap-2 bg-[#07080C] border border-white/[0.08] focus-within:border-[#00E5FF] focus-within:ring-2 focus-within:ring-sky-500/15 rounded-xl px-3.5 py-2.5 transition-all">
                   <input
                     type="tel"
                     value={dialNumber}
@@ -377,7 +377,7 @@ export function PhoneDialerPopover({
                     transition={{ type: 'spring', stiffness: 500, damping: 28 }}
                     type="button"
                     onClick={() => setDialNumber(`${dialNumber}${k.digit}`)}
-                    className="w-14 h-14 mx-auto rounded-full bg-[#161B22] hover:bg-[#1E2633] border border-white/[0.08] hover:border-white/[0.16] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] flex flex-col items-center justify-center cursor-pointer transition-colors"
+                    className="w-14 h-14 mx-auto rounded-full bg-[#11131B] hover:bg-[#1E2633] border border-white/[0.08] hover:border-white/[0.16] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] flex flex-col items-center justify-center cursor-pointer transition-colors"
                   >
                     <span className="font-mono-num text-base font-semibold text-slate-50 leading-none">
                       {k.digit}

@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { usePocketDesk } from '@/components/providers/PocketDeskProvider';
+import { SlideOverDrawer, StatusBadge } from '@/components/ui';
 import { useOptionalWorkspaceRoute } from '@/components/workspace/WorkspaceRouteContext';
 import { dataService } from '@/services/dataService';
 import { ContactDetailWorkspace } from './ContactDetailWorkspace';
@@ -335,13 +336,22 @@ export function ContactsPageView({ tenant, onNavigate }: ContactsPageViewProps) 
   // Drawers & Workspace
   const [importOpen, setImportOpen] = useState(false);
   const [activeContactId, setActiveContactId] = useState<string | null>(null);
+  const [inspectorContactId, setInspectorContactId] = useState<string | null>(null);
+
+  const inspectorContact = useMemo(
+    () => contacts.find((c) => c.id === inspectorContactId) ?? null,
+    [contacts, inspectorContactId]
+  );
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
     const sel = params.get('selected');
+    const inspect = params.get('contact');
     if (sel) {
       Promise.resolve().then(() => setActiveContactId(sel));
+    } else if (inspect) {
+      Promise.resolve().then(() => setInspectorContactId(inspect));
     }
   }, []);
 
@@ -883,7 +893,7 @@ export function ContactsPageView({ tenant, onNavigate }: ContactsPageViewProps) 
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-white/[0.06] bg-[#090B10] text-[10px] font-mono-num uppercase tracking-wider text-slate-500">
+                <tr className="sticky top-0 z-10 border-b border-white/[0.07] bg-[#07080C]/90 backdrop-blur-md text-[11px] font-mono-num uppercase tracking-wider text-slate-400">
                   <th className="py-3 px-3.5 w-10">
                     <input
                       type="checkbox"
@@ -893,7 +903,7 @@ export function ContactsPageView({ tenant, onNavigate }: ContactsPageViewProps) 
                         filteredContacts.every((c) => selectedIds.includes(c.id))
                       }
                       onChange={handleSelectAllVisible}
-                      className="accent-sky-400 cursor-pointer"
+                      className="accent-[#00E5FF] cursor-pointer"
                     />
                   </th>
                   <th className="py-3 px-3.5 font-medium">Contact</th>
@@ -911,26 +921,26 @@ export function ContactsPageView({ tenant, onNavigate }: ContactsPageViewProps) 
                   return (
                     <tr
                       key={contact.id}
-                      className="hover:bg-white/[0.028] transition-colors"
+                      className="hq-grid-row hover:bg-[#00E5FF]/[0.03] transition-colors"
                     >
-                      <td className="py-3.5 px-3.5 align-top">
+                      <td className="py-3 px-3.5 align-top">
                         <input
                           type="checkbox"
                           aria-label={`Select ${contact.name}`}
                           checked={checked}
                           onChange={() => toggleRowSelection(contact.id)}
-                          className="accent-sky-500 cursor-pointer mt-1"
+                          className="accent-[#00E5FF] cursor-pointer mt-1"
                         />
                       </td>
 
-                      <td className="py-3.5 px-3.5 align-top">
+                      <td className="py-3 px-3.5 align-top">
                         <div className="space-y-1">
                           <button
                             type="button"
-                            onClick={() => setActiveContactId(contact.id)}
+                            onClick={() => setInspectorContactId(contact.id)}
                             className="text-left group cursor-pointer block"
                           >
-                            <p className="font-semibold text-slate-100 group-hover:text-sky-300 transition-colors">
+                            <p className="font-semibold text-slate-100 group-hover:text-[#00E5FF] transition-colors">
                               {contact.name}
                             </p>
                           </button>
@@ -950,13 +960,13 @@ export function ContactsPageView({ tenant, onNavigate }: ContactsPageViewProps) 
                                   }`,
                                 });
                               }}
-                              className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border cursor-pointer transition-colors ${
-                                getKind(contact) === 'regular'
-                                  ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300 hover:bg-emerald-500/25'
-                                  : 'bg-amber-500/15 border-amber-400/40 text-amber-200 hover:bg-amber-500/25'
-                              }`}
+                              className="cursor-pointer"
                             >
-                              {getKind(contact) === 'regular' ? 'Regular' : leadLabel}
+                              <StatusBadge
+                                tone={getKind(contact) === 'regular' ? 'emerald' : 'amber'}
+                              >
+                                {getKind(contact) === 'regular' ? 'ACTIVE' : leadLabel.toUpperCase()}
+                              </StatusBadge>
                             </button>
                             {contact.companyOrCity && (
                               <span className="text-[11px] text-slate-400">
@@ -1261,6 +1271,174 @@ export function ContactsPageView({ tenant, onNavigate }: ContactsPageViewProps) 
         </div>
       )}
 
+      {/* Right Slide-Over Contact Inspector Drawer */}
+      <SlideOverDrawer
+        open={Boolean(inspectorContact)}
+        title={inspectorContact?.name || 'Contact Inspector'}
+        onClose={() => setInspectorContactId(null)}
+      >
+        {inspectorContact && (
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const next: ContactKind =
+                    getKind(inspectorContact) === 'lead' ? 'regular' : 'lead';
+                  dataService.updateContact(inspectorContact.id, {
+                    contactType: next,
+                  });
+                  pushToast({
+                    title: `${inspectorContact.name} marked as ${
+                      next === 'lead' ? leadLabel : 'Regular'
+                    }`,
+                  });
+                }}
+                className="cursor-pointer"
+              >
+                <StatusBadge
+                  tone={getKind(inspectorContact) === 'regular' ? 'emerald' : 'amber'}
+                  pulse={getKind(inspectorContact) === 'lead'}
+                >
+                  {getKind(inspectorContact) === 'regular'
+                    ? 'ACTIVE / REGULAR'
+                    : `${leadLabel.toUpperCase()} · CLICK TO TOGGLE`}
+                </StatusBadge>
+              </button>
+              <span className="font-mono-num text-[10px] text-slate-500">
+                {(SOURCE_LABELS[inspectorContact.source] || SOURCE_LABELS.manual).label}
+              </span>
+            </div>
+
+            <div className="rounded-xl bg-[#07080C] border border-white/[0.08] p-4 space-y-2.5 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono-num text-[10px] uppercase text-slate-500">
+                  Phone
+                </span>
+                <span className="font-mono-num text-slate-100">
+                  {inspectorContact.phone || '—'}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2 border-t border-white/[0.05] pt-2.5">
+                <span className="font-mono-num text-[10px] uppercase text-slate-500">
+                  Email
+                </span>
+                <span className="text-slate-200 truncate max-w-[210px]">
+                  {inspectorContact.email || '—'}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2 border-t border-white/[0.05] pt-2.5">
+                <span className="font-mono-num text-[10px] uppercase text-slate-500">
+                  City / Co
+                </span>
+                <span className="text-slate-200 truncate">
+                  {inspectorContact.companyOrCity || '—'}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2 border-t border-white/[0.05] pt-2.5">
+                <span className="font-mono-num text-[10px] uppercase text-slate-500">
+                  Added
+                </span>
+                <span className="font-mono-num text-slate-300">
+                  {formatDateTime(inspectorContact.importedAt || inspectorContact.createdAt)}
+                </span>
+              </div>
+            </div>
+
+            {inspectorContact.tags.length > 0 && (
+              <div className="space-y-1.5">
+                <p className="font-mono-num text-[10px] uppercase tracking-wider text-slate-500">
+                  Assigned Tags
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {inspectorContact.tags.map((tag) => (
+                    <span
+                      key={tag}
+                      className={`px-2 py-0.5 rounded-full border text-[11px] ${tagBadgeStyle(
+                        tag
+                      )}`}
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {inspectorContact.notes && (
+              <div className="space-y-1.5">
+                <p className="font-mono-num text-[10px] uppercase tracking-wider text-slate-500">
+                  Notes
+                </p>
+                <p className="rounded-xl bg-[#07080C] border border-white/[0.07] p-3 text-xs text-slate-300 leading-relaxed whitespace-pre-wrap">
+                  {inspectorContact.notes}
+                </p>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const id = inspectorContact.id;
+                  setInspectorContactId(null);
+                  setActiveContactId(id);
+                }}
+                className="col-span-2 os-btn-primary py-2.5 rounded-lg text-xs cursor-pointer"
+              >
+                Open Full Profile &amp; Timeline
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (routeCtx) {
+                    routeCtx.openDialer({
+                      phone: inspectorContact.phone,
+                      contactName: inspectorContact.name,
+                    });
+                  }
+                }}
+                className="pd-btn-secondary py-2 rounded-lg text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Phone className="w-3.5 h-3.5 text-[#10B981]" />
+                Call
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setInspectorContactId(null);
+                  if (onNavigate) {
+                    onNavigate('inbox', inspectorContact.conversationId);
+                  } else if (routeCtx) {
+                    routeCtx.navigateView(
+                      'inbox',
+                      inspectorContact.conversationId
+                    );
+                  }
+                }}
+                className="pd-btn-secondary py-2 rounded-lg text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <MessageSquare className="w-3.5 h-3.5 text-[#00E5FF]" />
+                Message
+              </button>
+            </div>
+
+            <div className="pt-3 border-t border-white/[0.07]">
+              <button
+                type="button"
+                onClick={() => {
+                  setContactPendingDelete(inspectorContact);
+                }}
+                className="w-full py-2 rounded-lg bg-[#EF4444]/10 hover:bg-[#EF4444]/20 border border-[#EF4444]/30 text-xs font-medium text-red-200 inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                Delete Contact
+              </button>
+            </div>
+          </div>
+        )}
+      </SlideOverDrawer>
+
       <DeleteContactConfirmModal
         open={Boolean(contactPendingDelete)}
         contactName={contactPendingDelete?.name}
@@ -1271,6 +1449,7 @@ export function ContactsPageView({ tenant, onNavigate }: ContactsPageViewProps) 
           dataService.deleteContact(target.id, tenant.id);
           setSelectedIds((prev) => prev.filter((id) => id !== target.id));
           if (activeContactId === target.id) setActiveContactId(null);
+          if (inspectorContactId === target.id) setInspectorContactId(null);
           setContactPendingDelete(null);
           pushToast({ title: `Deleted ${target.name}` });
         }}
@@ -1284,6 +1463,9 @@ export function ContactsPageView({ tenant, onNavigate }: ContactsPageViewProps) 
           const removed = dataService.deleteContacts(tenant.id, selectedIds);
           if (activeContactId && selectedIds.includes(activeContactId)) {
             setActiveContactId(null);
+          }
+          if (inspectorContactId && selectedIds.includes(inspectorContactId)) {
+            setInspectorContactId(null);
           }
           setSelectedIds([]);
           setConfirmBulkDelete(false);

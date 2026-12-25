@@ -681,7 +681,7 @@ export function WorkflowStudio({ tenant }: WorkflowStudioProps) {
             >
               <div>
                 <div className="flex items-center justify-between gap-3">
-                  <span className="font-mono-num text-[11px] px-2.5 py-0.5 rounded-full bg-[#161B22] border border-white/[0.08] text-sky-300">
+                  <span className="font-mono-num text-[11px] px-2.5 py-0.5 rounded-full bg-[#11131B] border border-white/[0.08] text-sky-300">
                     {auto.timingLabel}
                   </span>
                   <ToggleSwitch
@@ -754,7 +754,7 @@ export function WorkflowStudio({ tenant }: WorkflowStudioProps) {
                   key={idx}
                   type="button"
                   onClick={() => setAiPrompt(idea)}
-                  className="text-[11px] px-2.5 py-1 rounded-full bg-[#161B22] hover:bg-sky-500/15 border border-white/[0.08] hover:border-sky-400/30 text-slate-300 truncate max-w-[320px] cursor-pointer transition-colors"
+                  className="text-[11px] px-2.5 py-1 rounded-full bg-[#11131B] hover:bg-sky-500/15 border border-white/[0.08] hover:border-sky-400/30 text-slate-300 truncate max-w-[320px] cursor-pointer transition-colors"
                 >
                   {idea}
                 </button>
@@ -792,7 +792,7 @@ export function WorkflowStudio({ tenant }: WorkflowStudioProps) {
                   {availableTemplates.map((tpl) => (
                     <div
                       key={tpl.id}
-                      className="rounded-2xl bg-[#090B10] border border-white/[0.07] hover:border-sky-400/35 p-5 flex flex-col justify-between gap-4 transition-colors"
+                      className="rounded-2xl bg-[#07080C] border border-white/[0.07] hover:border-[#00E5FF]/40 p-5 flex flex-col justify-between gap-4 transition-colors"
                     >
                       <div className="space-y-2">
                         <span className="text-[10px] font-mono-num uppercase px-2 py-0.5 rounded-full bg-sky-500/12 border border-sky-400/25 text-sky-300">
@@ -818,9 +818,9 @@ export function WorkflowStudio({ tenant }: WorkflowStudioProps) {
               </div>
             </div>
           ) : (
-            <div className="rounded-2xl bg-[#06070A] border border-white/[0.07] overflow-hidden flex flex-col lg:flex-row min-h-[650px] relative">
+            <div className="rounded-2xl bg-[#07080C] border border-white/[0.07] overflow-hidden flex flex-col lg:flex-row min-h-[650px] relative">
               {/* FLOATING LEFT NODE PALETTE (Reference Inspired: Core / Logic / Actions) */}
-              <aside className="w-full lg:w-[220px] border-b lg:border-b-0 lg:border-r border-white/[0.06] bg-[#090B10] p-3 space-y-4 overflow-y-auto max-h-[660px] shrink-0">
+              <aside className="w-full lg:w-[220px] border-b lg:border-b-0 lg:border-r border-white/[0.06] bg-[#07080C] p-3 space-y-4 overflow-y-auto max-h-[660px] shrink-0">
                 <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/[0.06]">
                   <input
                     type="text"
@@ -879,7 +879,7 @@ export function WorkflowStudio({ tenant }: WorkflowStudioProps) {
                               );
                             }}
                             onClick={() => handleAddNodeToCanvas(item.type)}
-                            className="w-full text-left px-2.5 py-2 rounded-xl bg-white/[0.02] hover:bg-[#161B22] border border-transparent hover:border-white/[0.08] flex items-center gap-2 text-xs text-slate-200 cursor-grab active:cursor-grabbing transition-colors"
+                            className="w-full text-left px-2.5 py-2 rounded-xl bg-white/[0.02] hover:bg-[#11131B] border border-transparent hover:border-white/[0.08] flex items-center gap-2 text-xs text-slate-200 cursor-grab active:cursor-grabbing transition-colors"
                           >
                             <span
                               className={`w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 ${meta.badgeClass}`}
@@ -1110,7 +1110,7 @@ export function WorkflowStudio({ tenant }: WorkflowStudioProps) {
                             };
                           }
                         }}
-                        className={`absolute rounded-2xl bg-[#0E1117] border p-3 transition-colors cursor-move ${
+                        className={`absolute rounded-2xl bg-[#0A0B10] border p-3 transition-colors cursor-move ${
                           testing
                             ? 'border-emerald-400 ring-2 ring-emerald-400/45'
                             : selected
@@ -1131,7 +1131,7 @@ export function WorkflowStudio({ tenant }: WorkflowStudioProps) {
                             className={`absolute -left-2 top-[35px] w-3.5 h-3.5 rounded-full border-2 cursor-pointer transition-transform ${
                               connectingFrom
                                 ? 'bg-emerald-400 border-slate-950 scale-125'
-                                : 'bg-[#06070A] border-slate-400 hover:border-sky-400'
+                                : 'bg-[#07080C] border-slate-400 hover:border-sky-400'
                             }`}
                           />
                         )}
@@ -1159,7 +1159,7 @@ export function WorkflowStudio({ tenant }: WorkflowStudioProps) {
                               (branch) => (
                                 <div
                                   key={branch}
-                                  className="relative rounded-lg bg-[#090B10] border border-white/[0.07] px-2.5 py-1.5 text-[11px] font-medium text-slate-200 flex items-center justify-between"
+                                  className="relative rounded-lg bg-[#07080C] border border-white/[0.07] px-2.5 py-1.5 text-[11px] font-medium text-slate-200 flex items-center justify-between"
                                 >
                                   <span className="truncate">{branch}</span>
                                   <button
@@ -1177,7 +1177,7 @@ export function WorkflowStudio({ tenant }: WorkflowStudioProps) {
                                       connectingFrom?.nodeId === node.id &&
                                       connectingFrom?.branch === branch
                                         ? 'bg-sky-400 border-white scale-125'
-                                        : 'bg-[#06070A] border-sky-400/70 hover:bg-sky-500'
+                                        : 'bg-[#07080C] border-sky-400/70 hover:bg-sky-500'
                                     }`}
                                   />
                                 </div>
@@ -1197,7 +1197,7 @@ export function WorkflowStudio({ tenant }: WorkflowStudioProps) {
                               className={`absolute -right-2 top-[35px] w-3.5 h-3.5 rounded-full border-2 cursor-pointer transition-transform ${
                                 connectingFrom?.nodeId === node.id
                                   ? 'bg-sky-400 border-white scale-125'
-                                  : 'bg-[#06070A] border-slate-400 hover:border-sky-400'
+                                  : 'bg-[#07080C] border-slate-400 hover:border-sky-400'
                               }`}
                             />
                           )
@@ -1305,7 +1305,7 @@ export function WorkflowStudio({ tenant }: WorkflowStudioProps) {
 
               {/* RIGHT NODE CONFIG INSPECTOR */}
               {selectedNode && (
-                <aside className="w-full lg:w-[295px] border-t lg:border-t-0 lg:border-l border-white/[0.06] bg-[#090B10] p-4 space-y-4 overflow-y-auto max-h-[660px] shrink-0">
+                <aside className="w-full lg:w-[295px] border-t lg:border-t-0 lg:border-l border-white/[0.06] bg-[#07080C] p-4 space-y-4 overflow-y-auto max-h-[660px] shrink-0">
                   <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
                     <div>
                       <p className="text-[10px] font-mono-num uppercase text-sky-400">
@@ -1387,7 +1387,7 @@ export function WorkflowStudio({ tenant }: WorkflowStudioProps) {
                               },
                             })
                           }
-                          className="w-full rounded-xl bg-[#06070A] border border-amber-400/35 p-3 text-xs text-amber-100 resize-none focus:outline-none focus:border-amber-400/60"
+                          className="w-full rounded-xl bg-[#07080C] border border-amber-400/35 p-3 text-xs text-amber-100 resize-none focus:outline-none focus:border-amber-400/60"
                         />
                       </div>
                     )}
@@ -1596,7 +1596,7 @@ export function WorkflowStudio({ tenant }: WorkflowStudioProps) {
                                     },
                                   })
                                 }
-                                className="px-2 py-0.5 rounded bg-[#161B22] hover:bg-sky-500/15 border border-white/[0.08] hover:border-sky-400/30 font-mono-num text-[10px] text-sky-300 cursor-pointer transition-colors"
+                                className="px-2 py-0.5 rounded bg-[#11131B] hover:bg-sky-500/15 border border-white/[0.08] hover:border-sky-400/30 font-mono-num text-[10px] text-sky-300 cursor-pointer transition-colors"
                               >
                                 {tok}
                               </button>
@@ -1650,7 +1650,7 @@ export function WorkflowStudio({ tenant }: WorkflowStudioProps) {
               {availableTemplates.map((tpl) => (
                 <div
                   key={tpl.id}
-                  className="rounded-2xl bg-[#090B10] border border-white/[0.07] hover:border-sky-400/35 p-4 flex flex-col justify-between gap-3 transition-colors"
+                  className="rounded-2xl bg-[#07080C] border border-white/[0.07] hover:border-[#00E5FF]/40 p-4 flex flex-col justify-between gap-3 transition-colors"
                 >
                   <div className="space-y-1.5">
                     <span className="text-[10px] font-mono-num uppercase px-2 py-0.5 rounded-full bg-sky-500/12 border border-sky-400/25 text-sky-300">
@@ -1712,7 +1712,7 @@ export function WorkflowStudio({ tenant }: WorkflowStudioProps) {
                 </button>
               </div>
             </div>
-            <pre className="rounded-2xl bg-[#06070A] border border-white/[0.07] p-4 font-mono-num text-[11px] text-emerald-300 overflow-auto max-h-[60vh]">
+            <pre className="rounded-2xl bg-[#07080C] border border-white/[0.07] p-4 font-mono-num text-[11px] text-emerald-300 overflow-auto max-h-[60vh]">
               {JSON.stringify(
                 {
                   name: activeWorkflow.name,

@@ -172,7 +172,7 @@ export function SnapshotsManager({
                   {snap.name}
                 </h3>
                 <p className="text-xs text-slate-400 mt-1">{snap.description}</p>
-                <div className="mt-3 rounded-xl bg-[#090B10] border border-white/[0.07] p-3 text-[11px] text-slate-300 leading-relaxed">
+                <div className="mt-3 rounded-xl bg-[#07080C] border border-white/[0.07] p-3 text-[11px] text-slate-300 leading-relaxed">
                   <span className="text-sky-400 font-medium">
                     Missed-Call Script:{' '}
                   </span>
@@ -250,7 +250,7 @@ export function SnapshotsManager({
             {clientTenants.map((t) => (
               <div
                 key={t.id}
-                className="rounded-xl bg-[#090B10] border border-white/[0.07] hover:border-white/[0.14] transition-colors p-3.5 space-y-2"
+                className="rounded-xl bg-[#07080C] border border-white/[0.07] hover:border-white/[0.14] transition-colors p-3.5 space-y-2"
               >
                 <p className="text-xs font-semibold text-slate-100 truncate">
                   {t.name}
@@ -621,7 +621,7 @@ export function MarketingHubModule() {
                 ).map((item) => (
                   <div
                     key={item.key}
-                    className="rounded-xl bg-[#090B10] border border-white/[0.07] p-4 flex flex-col justify-between gap-3"
+                    className="rounded-xl bg-[#07080C] border border-white/[0.07] p-4 flex flex-col justify-between gap-3"
                   >
                     <div>
                       <p className="text-[11px] font-mono-num uppercase text-sky-400 mb-1.5">
@@ -879,7 +879,7 @@ export function FeatureLabManager() {
               className={`px-3 py-1.5 rounded-xl text-xs font-medium border cursor-pointer transition-colors ${
                 audienceFilter === tab.id
                   ? 'bg-sky-500/15 border-sky-400/40 text-sky-200 font-semibold'
-                  : 'bg-[#090B10] border-white/[0.07] text-slate-400 hover:text-slate-200'
+                  : 'bg-[#07080C] border-white/[0.07] text-slate-400 hover:text-slate-200'
               }`}
             >
               {tab.label}
@@ -894,7 +894,7 @@ export function FeatureLabManager() {
               className={`px-2.5 py-1 rounded-lg text-[11px] font-mono-num border cursor-pointer ${
                 stageFilter === st
                   ? 'bg-white/[0.12] border-white/25 text-white'
-                  : 'bg-[#090B10] border-white/[0.06] text-slate-500 hover:text-slate-300'
+                  : 'bg-[#07080C] border-white/[0.06] text-slate-500 hover:text-slate-300'
               }`}
             >
               {st === 'all' ? 'All Stages' : st}
@@ -965,7 +965,7 @@ export function FeatureLabManager() {
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <div className="inline-flex items-center gap-2.5 rounded-xl bg-[#090B10] border border-white/[0.07] px-3 py-1.5">
+                  <div className="inline-flex items-center gap-2.5 rounded-xl bg-[#07080C] border border-white/[0.07] px-3 py-1.5">
                     <span
                       className={`font-mono-num text-[11px] font-semibold ${
                         flag.globalEnabled ? 'text-emerald-400' : 'text-slate-500'
@@ -1022,7 +1022,7 @@ export function FeatureLabManager() {
                           className={`px-2.5 py-1 rounded-full border font-mono-num cursor-pointer transition-colors ${
                             enabled
                               ? 'bg-sky-500/15 border-sky-400/35 text-sky-200'
-                              : 'bg-[#090B10] border-white/[0.08] text-slate-500 hover:text-slate-300'
+                              : 'bg-[#07080C] border-white/[0.08] text-slate-500 hover:text-slate-300'
                           }`}
                         >
                           {tier === 'wedge'
@@ -1068,7 +1068,7 @@ export function FeatureLabManager() {
                                 } border text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                                   effective
                                     ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-300'
-                                    : 'bg-[#090B10] border-white/[0.08] text-slate-400 hover:text-slate-200'
+                                    : 'bg-[#07080C] border-white/[0.08] text-slate-400 hover:text-slate-200'
                                 }`}
                               >
                                 <span
@@ -1093,7 +1093,7 @@ export function FeatureLabManager() {
                                       title: `Reset ${t.name} override to default`,
                                     });
                                   }}
-                                  className="px-1.5 py-1.5 rounded-r-xl border border-white/[0.1] bg-[#090B10] text-[10px] text-slate-400 hover:text-white cursor-pointer"
+                                  className="px-1.5 py-1.5 rounded-r-xl border border-white/[0.1] bg-[#07080C] text-[10px] text-slate-400 hover:text-white cursor-pointer"
                                 >
                                   ↺
                                 </button>
@@ -1296,7 +1296,7 @@ export function SaaSRebillingTracker() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <div className="rounded-xl bg-[#090B10] border border-white/[0.08] px-3.5 py-2">
+          <div className="rounded-xl bg-[#07080C] border border-white/[0.08] px-3.5 py-2">
             <label className="block text-[10px] font-mono-num uppercase text-slate-400">
               Website & Forms Add-On ($/mo)
             </label>
@@ -1357,7 +1357,7 @@ export function SaaSRebillingTracker() {
         {showGatewayForm && (
           <form
             onSubmit={handleConnectGateway}
-            className="rounded-xl bg-[#090B10] border border-sky-400/25 p-4 space-y-3"
+            className="rounded-xl bg-[#07080C] border border-sky-400/25 p-4 space-y-3"
           >
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div>
@@ -1489,8 +1489,8 @@ export function SaaSRebillingTracker() {
                 key={gw.id}
                 className={`rounded-xl border p-4 space-y-2.5 transition-colors ${
                   gw.isDefault
-                    ? 'bg-[#090B10] border-sky-400/35 shadow-[inset_0_1px_0_rgba(56,189,248,0.12)]'
-                    : 'bg-[#090B10] border-white/[0.07] hover:border-white/[0.14]'
+                    ? 'bg-[#07080C] border-sky-400/35 shadow-[inset_0_1px_0_rgba(56,189,248,0.12)]'
+                    : 'bg-[#07080C] border-white/[0.07] hover:border-white/[0.14]'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
@@ -1641,7 +1641,7 @@ export function SaaSRebillingTracker() {
                           className={`px-2.5 py-1 rounded-lg border text-[11px] font-mono-num cursor-pointer transition-colors ${
                             c.landingPageAddon
                               ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-300'
-                              : 'bg-[#090B10] border-white/[0.08] text-slate-400 hover:text-slate-200'
+                              : 'bg-[#07080C] border-white/[0.08] text-slate-400 hover:text-slate-200'
                           }`}
                         >
                           {c.landingPageAddon

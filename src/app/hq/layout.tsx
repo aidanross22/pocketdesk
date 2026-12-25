@@ -9,8 +9,8 @@ export default function FounderHQLayout({
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#07080D] flex items-center justify-center text-slate-400 text-sm">
-          Loading Founder HQ...
+        <div className="hq-spatial-shell hq-spatial-canvas min-h-screen bg-[#030305] flex items-center justify-center font-mono-num text-xs uppercase tracking-[0.1em] text-slate-400">
+          Initializing Founder HQ...
         </div>
       }
     >

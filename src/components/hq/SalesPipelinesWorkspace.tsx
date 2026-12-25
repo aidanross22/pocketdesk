@@ -715,7 +715,7 @@ export function SalesPipelinesWorkspace({ tenant }: { tenant: Tenant }) {
                 className={`relative px-3.5 py-2 rounded-xl text-xs font-medium inline-flex items-center gap-2 cursor-pointer transition-colors ${
                   isActive
                     ? 'text-white'
-                    : 'text-slate-400 hover:text-slate-200 bg-[#090B10] border border-white/[0.06]'
+                    : 'text-slate-400 hover:text-slate-200 bg-[#07080C] border border-white/[0.06]'
                 }`}
               >
                 {isActive && (
@@ -862,7 +862,7 @@ export function SalesPipelinesWorkspace({ tenant }: { tenant: Tenant }) {
               </select>
             </div>
 
-            <div className="inline-flex p-1 rounded-xl bg-[#090B10] border border-white/[0.07]">
+            <div className="inline-flex p-1 rounded-xl bg-[#07080C] border border-white/[0.07]">
               {(
                 [
                   { id: 'board', label: 'Board', icon: Kanban },
@@ -884,7 +884,7 @@ export function SalesPipelinesWorkspace({ tenant }: { tenant: Tenant }) {
                       <motion.span
                         layoutId="pipelineViewMode"
                         transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                        className="absolute inset-0 rounded-lg bg-[#161B22] border border-sky-400/35"
+                        className="absolute inset-0 rounded-lg bg-[#11131B] border border-sky-400/35"
                       />
                     )}
                     <Icon className="relative z-10 w-3.5 h-3.5" />
@@ -928,7 +928,7 @@ export function SalesPipelinesWorkspace({ tenant }: { tenant: Tenant }) {
                       setDragDealId(null);
                       setDropStageId(null);
                     }}
-                    className={`w-[300px] shrink-0 rounded-2xl bg-[#090B10] border transition-colors flex flex-col min-h-[420px] ${
+                    className={`w-[300px] shrink-0 rounded-2xl bg-[#07080C] border transition-colors flex flex-col min-h-[420px] ${
                       isDropTarget
                         ? 'border-sky-400/70 ring-2 ring-sky-500/20 bg-[#0C1220]'
                         : 'border-white/[0.07]'
@@ -985,7 +985,7 @@ export function SalesPipelinesWorkspace({ tenant }: { tenant: Tenant }) {
                               setDragDealId(null);
                               setDropStageId(null);
                             }}
-                            className={`group rounded-xl bg-[#0E1117] border border-white/[0.08] hover:border-sky-400/40 p-3 space-y-2.5 cursor-grab active:cursor-grabbing transition-all ${
+                            className={`group rounded-xl bg-[#0A0B10] border border-white/[0.08] hover:border-[#00E5FF]/45 p-3 space-y-2.5 cursor-grab active:cursor-grabbing transition-all ${
                               dragDealId === deal.id ? 'opacity-45 scale-[0.98]' : ''
                             }`}
                           >
@@ -1140,7 +1140,7 @@ export function SalesPipelinesWorkspace({ tenant }: { tenant: Tenant }) {
                         <button
                           type="button"
                           onClick={() => openNewDealModal(stage.id)}
-                          className="w-full py-6 rounded-xl border border-dashed border-white/[0.08] hover:border-sky-400/35 text-[11px] text-slate-500 hover:text-sky-300 transition-colors cursor-pointer"
+                          className="w-full py-6 rounded-xl border border-dashed border-white/[0.08] hover:border-[#00E5FF]/40 text-[11px] text-slate-500 hover:text-sky-300 transition-colors cursor-pointer"
                         >
                           Drop deal here or + Add
                         </button>
@@ -1214,7 +1214,7 @@ export function SalesPipelinesWorkspace({ tenant }: { tenant: Tenant }) {
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="border-b border-white/[0.07] bg-[#090B10] text-[10px] font-mono-num uppercase tracking-wider text-slate-500">
+                    <tr className="border-b border-white/[0.07] bg-[#07080C] text-[10px] font-mono-num uppercase tracking-wider text-slate-500">
                       <th className="py-3 pl-4 pr-2 w-8">
                         <button
                           type="button"
@@ -1805,8 +1805,8 @@ export function SalesPipelinesWorkspace({ tenant }: { tenant: Tenant }) {
                       onClick={() => setNewPipelineTemplate(tpl.id)}
                       className={`p-3 rounded-xl border text-left cursor-pointer transition-colors ${
                         newPipelineTemplate === tpl.id
-                          ? 'bg-[#161B22] border-sky-400/45 text-white'
-                          : 'bg-[#090B10] border-white/[0.07] text-slate-400 hover:border-white/[0.15]'
+                          ? 'bg-[#11131B] border-sky-400/45 text-white'
+                          : 'bg-[#07080C] border-white/[0.07] text-slate-400 hover:border-white/[0.15]'
                       }`}
                     >
                       <p className="text-xs font-semibold">{tpl.label}</p>
@@ -1926,7 +1926,7 @@ export function SalesPipelinesWorkspace({ tenant }: { tenant: Tenant }) {
               {editStages.map((stg, idx) => (
                 <div
                   key={stg.id}
-                  className="rounded-xl bg-[#090B10] border border-white/[0.07] p-2.5 flex flex-wrap items-center gap-2"
+                  className="rounded-xl bg-[#07080C] border border-white/[0.07] p-2.5 flex flex-wrap items-center gap-2"
                 >
                   <div className="flex flex-col gap-0.5">
                     <button

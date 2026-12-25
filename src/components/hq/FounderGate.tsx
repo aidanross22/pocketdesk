@@ -96,8 +96,8 @@ export function FounderGate({ children }: { children?: React.ReactNode }) {
 
   if (!hydrated || !cloudHydrated || needsSetupRedirect) {
     return (
-      <div className="min-h-screen bg-[#06070A] flex items-center justify-center">
-        <div className="w-8 h-8 rounded-full border-2 border-sky-400 border-t-transparent animate-spin" />
+      <div className="hq-spatial-shell hq-spatial-canvas min-h-screen flex items-center justify-center">
+        <div className="w-7 h-7 rounded-full border-2 border-[#00E5FF] border-t-transparent animate-spin" />
       </div>
     );
   }
@@ -111,11 +111,11 @@ export function FounderGate({ children }: { children?: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen bg-[#06070A] text-[#F8FAFC] flex items-center justify-center p-4 dot-grid-bg os-ambient-wash">
-      <div className="w-full max-w-md rounded-2xl hq-glass-popover p-7 space-y-5">
+    <div className="hq-spatial-shell hq-spatial-canvas min-h-screen text-[#F8FAFC] flex items-center justify-center p-4">
+      <div className="w-full max-w-md rounded-xl hq-glass-popover p-7 space-y-5">
         <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-2xl bg-sky-500/12 border border-sky-400/30 flex items-center justify-center mx-auto">
-            <Lock className="w-6 h-6 text-sky-400" />
+          <div className="w-12 h-12 rounded-xl bg-[#00E5FF]/10 border border-[#00E5FF]/30 flex items-center justify-center mx-auto">
+            <Lock className="w-5 h-5 text-[#00E5FF]" />
           </div>
 
           <div>

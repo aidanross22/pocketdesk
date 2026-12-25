@@ -347,7 +347,7 @@ export function AgencySettingsView() {
                   <motion.span
                     layoutId="hqSettingsNav"
                     transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-xl bg-[#161B22] border border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
+                    className="absolute inset-0 rounded-xl bg-[#11131B] border border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
                   >
                     <span className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-r-full bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.8)]" />
                   </motion.span>
@@ -461,7 +461,7 @@ export function AgencySettingsView() {
               </div>
 
               {/* Dual-Domain Cloud Run Routing Summary */}
-              <div className="rounded-xl bg-[#090B10] border border-white/[0.07] p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div className="rounded-xl bg-[#07080C] border border-white/[0.07] p-3.5 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5 text-xs">
                   <Globe className="w-4 h-4 text-sky-400 shrink-0" />
                   <div className="space-y-0.5">
@@ -500,7 +500,7 @@ export function AgencySettingsView() {
                     <img
                       src={settings.logoUrl || '/pocketdesk-logo.png'}
                       alt="Agency logo preview"
-                      className="w-11 h-11 rounded-xl object-contain bg-[#090B10] border border-white/[0.08] p-1"
+                      className="w-11 h-11 rounded-xl object-contain bg-[#07080C] border border-white/[0.08] p-1"
                     />
                     <input
                       type="text"
@@ -540,8 +540,8 @@ export function AgencySettingsView() {
                         onClick={() => patchAgency({ accentTheme: theme.id })}
                         className={`rounded-xl p-2.5 border text-left text-xs flex items-center gap-2 cursor-pointer transition-colors ${
                           settings.accentTheme === theme.id
-                            ? 'bg-[#161B22] border-sky-400/45 text-white'
-                            : 'bg-[#090B10] border-white/[0.07] text-slate-400 hover:text-slate-200'
+                            ? 'bg-[#11131B] border-sky-400/45 text-white'
+                            : 'bg-[#07080C] border-white/[0.07] text-slate-400 hover:text-slate-200'
                         }`}
                       >
                         <span className={`w-3 h-3 rounded-full ${theme.swatch} shrink-0`} />
@@ -809,7 +809,7 @@ export function AgencySettingsView() {
               </div>
 
               {/* Connection Card */}
-              <div className="rounded-2xl bg-[#090B10] border border-white/[0.07] p-4 flex flex-wrap items-center justify-between gap-4">
+              <div className="rounded-2xl bg-[#07080C] border border-white/[0.07] p-4 flex flex-wrap items-center justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <ShieldCheck className="w-4 h-4 text-emerald-400" />
@@ -867,7 +867,7 @@ export function AgencySettingsView() {
 
               {/* Scopes & Redirect URI */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="rounded-xl bg-[#090B10] border border-white/[0.07] p-3.5 space-y-2">
+                <div className="rounded-xl bg-[#07080C] border border-white/[0.07] p-3.5 space-y-2">
                   <p className="text-[11px] font-semibold text-slate-300">
                     Required Google OAuth Scopes
                   </p>
@@ -883,12 +883,12 @@ export function AgencySettingsView() {
                   </div>
                 </div>
 
-                <div className="rounded-xl bg-[#090B10] border border-white/[0.07] p-3.5 space-y-2">
+                <div className="rounded-xl bg-[#07080C] border border-white/[0.07] p-3.5 space-y-2">
                   <p className="text-[11px] font-semibold text-slate-300">
                     Authorized Redirect URI
                   </p>
                   <div className="flex items-center gap-2">
-                    <code className="flex-1 truncate font-mono-num text-[11px] text-emerald-400 bg-[#06070A] px-2.5 py-1.5 rounded-lg border border-white/[0.08]">
+                    <code className="flex-1 truncate font-mono-num text-[11px] text-emerald-400 bg-[#07080C] px-2.5 py-1.5 rounded-lg border border-white/[0.08]">
                       {oauthInfo.redirectUri}
                     </code>
                     <button
@@ -914,7 +914,7 @@ export function AgencySettingsView() {
 
               {/* Default HQ Toggles */}
               <div className="space-y-3 pt-3 border-t border-white/[0.06]">
-                <div className="flex items-center justify-between gap-4 rounded-xl bg-[#090B10] border border-white/[0.07] p-3.5">
+                <div className="flex items-center justify-between gap-4 rounded-xl bg-[#07080C] border border-white/[0.07] p-3.5">
                   <div>
                     <p className="text-xs font-semibold text-slate-100">
                       Auto-attach Google Meet link to all HQ sales demos
@@ -933,7 +933,7 @@ export function AgencySettingsView() {
                   />
                 </div>
 
-                <div className="flex items-center justify-between gap-4 rounded-xl bg-[#090B10] border border-white/[0.07] p-3.5">
+                <div className="flex items-center justify-between gap-4 rounded-xl bg-[#07080C] border border-white/[0.07] p-3.5">
                   <div>
                     <p className="text-xs font-semibold text-slate-100">
                       Send outreach follow-up emails from my connected Gmail
@@ -952,7 +952,7 @@ export function AgencySettingsView() {
                   />
                 </div>
 
-                <div className="rounded-xl bg-[#090B10] border border-white/[0.07] p-3.5 space-y-3">
+                <div className="rounded-xl bg-[#07080C] border border-white/[0.07] p-3.5 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <p className="text-xs font-semibold text-slate-100">
@@ -1117,7 +1117,7 @@ export function AgencySettingsView() {
                         <option value="off">Disabled</option>
                       </select>
                     </div>
-                    <div className="rounded-lg bg-[#06070A] border border-white/[0.06] px-3 py-2 text-[11px] text-slate-400">
+                    <div className="rounded-lg bg-[#07080C] border border-white/[0.06] px-3 py-2 text-[11px] text-slate-400">
                       <p className="font-semibold text-slate-200 mb-0.5">
                         Personal Events → Busy Only
                       </p>
@@ -1136,25 +1136,25 @@ export function AgencySettingsView() {
                   Connected Platform Services
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-                  <div className="rounded-xl bg-[#090B10] border border-white/[0.07] p-3">
+                  <div className="rounded-xl bg-[#07080C] border border-white/[0.07] p-3">
                     <p className="font-semibold text-slate-100">Resend Email</p>
                     <p className="text-[11px] text-emerald-400 font-mono-num mt-1">
                       LIVE · @getpocketdesk.ca
                     </p>
                   </div>
-                  <div className="rounded-xl bg-[#090B10] border border-white/[0.07] p-3">
+                  <div className="rounded-xl bg-[#07080C] border border-white/[0.07] p-3">
                     <p className="font-semibold text-slate-100">Google OAuth</p>
                     <p className={`text-[11px] font-mono-num mt-1 ${hqIntegration.googleCalendar.connected ? 'text-emerald-400' : 'text-amber-300'}`}>
                       {hqIntegration.googleCalendar.connected ? 'CONNECTED' : 'NOT LINKED'}
                     </p>
                   </div>
-                  <div className="rounded-xl bg-[#090B10] border border-white/[0.07] p-3">
+                  <div className="rounded-xl bg-[#07080C] border border-white/[0.07] p-3">
                     <p className="font-semibold text-slate-100">Cloudflare Routing</p>
                     <p className="text-[11px] text-emerald-400 font-mono-num mt-1">
                       MX ACTIVE
                     </p>
                   </div>
-                  <div className="rounded-xl bg-[#090B10] border border-white/[0.07] p-3">
+                  <div className="rounded-xl bg-[#07080C] border border-white/[0.07] p-3">
                     <p className="font-semibold text-slate-100">Firebase Auth</p>
                     <p className="text-[11px] text-emerald-400 font-mono-num mt-1">
                       ACTIVE
@@ -1185,8 +1185,8 @@ export function AgencySettingsView() {
                   }
                   className={`rounded-2xl p-4 text-left border cursor-pointer transition-colors ${
                     settings.telephonyMode === 'google_voice_bridge'
-                      ? 'bg-[#161B22] border-sky-400/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
-                      : 'bg-[#090B10] border-white/[0.07] hover:border-white/[0.14]'
+                      ? 'bg-[#11131B] border-sky-400/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+                      : 'bg-[#07080C] border-white/[0.07] hover:border-white/[0.14]'
                   }`}
                 >
                   <p className="text-xs font-bold text-slate-100">
@@ -1203,7 +1203,7 @@ export function AgencySettingsView() {
                   className={`rounded-2xl p-4 text-left border cursor-pointer transition-colors ${
                     settings.telephonyMode === 'automated_voip'
                       ? 'bg-emerald-500/10 border-emerald-500/40'
-                      : 'bg-[#090B10] border-white/[0.07] hover:border-white/[0.14]'
+                      : 'bg-[#07080C] border-white/[0.07] hover:border-white/[0.14]'
                   }`}
                 >
                   <p className="text-xs font-bold text-slate-100">
@@ -1216,7 +1216,7 @@ export function AgencySettingsView() {
               </div>
 
               {settings.telephonyMode === 'google_voice_bridge' ? (
-                <div className="space-y-4 rounded-2xl bg-[#090B10] border border-white/[0.07] p-4">
+                <div className="space-y-4 rounded-2xl bg-[#07080C] border border-white/[0.07] p-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-[11px] font-medium text-slate-400 mb-1.5">
@@ -1258,7 +1258,7 @@ export function AgencySettingsView() {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between gap-4 rounded-xl bg-[#0E1117] border border-white/[0.07] p-3">
+                  <div className="flex items-center justify-between gap-4 rounded-xl bg-[#0A0B10] border border-white/[0.07] p-3">
                     <div>
                       <p className="text-xs font-semibold text-slate-100">
                         Auto-sync missed calls &amp; texts from Google Voice Gmail alerts (`voice-noreply@google.com`)
@@ -1306,7 +1306,7 @@ export function AgencySettingsView() {
                   </div>
                 </div>
               ) : (
-                <div className="space-y-4 rounded-2xl bg-[#090B10] border border-white/[0.07] p-4">
+                <div className="space-y-4 rounded-2xl bg-[#07080C] border border-white/[0.07] p-4">
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <div>
                       <label className="block text-[11px] text-slate-400 mb-1">
@@ -1319,7 +1319,7 @@ export function AgencySettingsView() {
                         onChange={(e) =>
                           patchAgency({ twilioAccountSid: e.target.value })
                         }
-                        className="w-full bg-[#06070A] border border-white/[0.08] rounded-xl px-3 py-2 font-mono-num text-xs text-slate-100 focus:border-sky-400/60 focus:outline-none"
+                        className="w-full bg-[#07080C] border border-white/[0.08] rounded-xl px-3 py-2 font-mono-num text-xs text-slate-100 focus:border-[#00E5FF] focus:outline-none"
                       />
                     </div>
                     <div>
@@ -1333,7 +1333,7 @@ export function AgencySettingsView() {
                         onChange={(e) =>
                           patchAgency({ twilioAuthTokenMasked: e.target.value })
                         }
-                        className="w-full bg-[#06070A] border border-white/[0.08] rounded-xl px-3 py-2 font-mono-num text-xs text-slate-100 focus:border-sky-400/60 focus:outline-none"
+                        className="w-full bg-[#07080C] border border-white/[0.08] rounded-xl px-3 py-2 font-mono-num text-xs text-slate-100 focus:border-[#00E5FF] focus:outline-none"
                       />
                     </div>
                     <div>
@@ -1347,7 +1347,7 @@ export function AgencySettingsView() {
                         onChange={(e) =>
                           patchAgency({ telnyxApiKeyMasked: e.target.value })
                         }
-                        className="w-full bg-[#06070A] border border-white/[0.08] rounded-xl px-3 py-2 font-mono-num text-xs text-slate-100 focus:border-sky-400/60 focus:outline-none"
+                        className="w-full bg-[#07080C] border border-white/[0.08] rounded-xl px-3 py-2 font-mono-num text-xs text-slate-100 focus:border-[#00E5FF] focus:outline-none"
                       />
                     </div>
                   </div>
@@ -1367,7 +1367,7 @@ export function AgencySettingsView() {
                             smsMarkupPct: Math.max(0, Number(e.target.value) || 0),
                           })
                         }
-                        className="w-full bg-[#06070A] border border-white/[0.08] rounded-xl px-3 py-2 font-mono-num text-xs text-slate-100 focus:border-sky-400/60 focus:outline-none"
+                        className="w-full bg-[#07080C] border border-white/[0.08] rounded-xl px-3 py-2 font-mono-num text-xs text-slate-100 focus:border-[#00E5FF] focus:outline-none"
                       />
                     </div>
                     <div>
@@ -1384,7 +1384,7 @@ export function AgencySettingsView() {
                             aiMarkupPct: Math.max(0, Number(e.target.value) || 0),
                           })
                         }
-                        className="w-full bg-[#06070A] border border-white/[0.08] rounded-xl px-3 py-2 font-mono-num text-xs text-slate-100 focus:border-sky-400/60 focus:outline-none"
+                        className="w-full bg-[#07080C] border border-white/[0.08] rounded-xl px-3 py-2 font-mono-num text-xs text-slate-100 focus:border-[#00E5FF] focus:outline-none"
                       />
                     </div>
                   </div>
@@ -1392,7 +1392,7 @@ export function AgencySettingsView() {
               )}
 
               {/* Routing, Call Handling, Compliance & Alerts */}
-              <div className="space-y-4 rounded-2xl bg-[#090B10] border border-white/[0.07] p-4">
+              <div className="space-y-4 rounded-2xl bg-[#07080C] border border-white/[0.07] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="font-display text-sm font-bold text-slate-100">
@@ -1475,7 +1475,7 @@ export function AgencySettingsView() {
                 </div>
 
                 {/* Quiet Hours */}
-                <div className="rounded-xl bg-[#0E1117] border border-white/[0.07] p-3.5 space-y-3">
+                <div className="rounded-xl bg-[#0A0B10] border border-white/[0.07] p-3.5 space-y-3">
                   <div className="flex items-center justify-between gap-4">
                     <div>
                       <p className="text-xs font-semibold text-slate-100">
@@ -1528,7 +1528,7 @@ export function AgencySettingsView() {
 
                 {/* Call Protection & Logging Toggles */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
-                  <div className="flex items-center justify-between gap-2 rounded-xl bg-[#0E1117] border border-white/[0.07] px-3 py-2.5 text-xs text-slate-200">
+                  <div className="flex items-center justify-between gap-2 rounded-xl bg-[#0A0B10] border border-white/[0.07] px-3 py-2.5 text-xs text-slate-200">
                     <span>Spam Call Guard</span>
                     <ToggleSwitch
                       checked={settings.spamGuardEnabled ?? true}
@@ -1539,7 +1539,7 @@ export function AgencySettingsView() {
                       accent="sky"
                     />
                   </div>
-                  <div className="flex items-center justify-between gap-2 rounded-xl bg-[#0E1117] border border-white/[0.07] px-3 py-2.5 text-xs text-slate-200">
+                  <div className="flex items-center justify-between gap-2 rounded-xl bg-[#0A0B10] border border-white/[0.07] px-3 py-2.5 text-xs text-slate-200">
                     <span>Call Recording</span>
                     <ToggleSwitch
                       checked={Boolean(settings.callRecordingEnabled)}
@@ -1550,7 +1550,7 @@ export function AgencySettingsView() {
                       accent="sky"
                     />
                   </div>
-                  <div className="flex items-center justify-between gap-2 rounded-xl bg-[#0E1117] border border-white/[0.07] px-3 py-2.5 text-xs text-slate-200">
+                  <div className="flex items-center justify-between gap-2 rounded-xl bg-[#0A0B10] border border-white/[0.07] px-3 py-2.5 text-xs text-slate-200">
                     <span>AI Call Transcription</span>
                     <ToggleSwitch
                       checked={Boolean(settings.transcriptionEnabled)}
@@ -1565,7 +1565,7 @@ export function AgencySettingsView() {
 
                 {/* SMS Alert Toggles */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
-                  <div className="flex items-center justify-between gap-2 rounded-xl bg-[#0E1117] border border-white/[0.07] px-3 py-2.5 text-xs text-slate-200">
+                  <div className="flex items-center justify-between gap-2 rounded-xl bg-[#0A0B10] border border-white/[0.07] px-3 py-2.5 text-xs text-slate-200">
                     <span>Missed-Call Alert SMS</span>
                     <ToggleSwitch
                       checked={settings.notifyOnMissedCall}
@@ -1576,7 +1576,7 @@ export function AgencySettingsView() {
                       accent="emerald"
                     />
                   </div>
-                  <div className="flex items-center justify-between gap-2 rounded-xl bg-[#0E1117] border border-white/[0.07] px-3 py-2.5 text-xs text-slate-200">
+                  <div className="flex items-center justify-between gap-2 rounded-xl bg-[#0A0B10] border border-white/[0.07] px-3 py-2.5 text-xs text-slate-200">
                     <span>Booking Confirm SMS</span>
                     <ToggleSwitch
                       checked={settings.notifyOnBooking}
@@ -1587,7 +1587,7 @@ export function AgencySettingsView() {
                       accent="emerald"
                     />
                   </div>
-                  <div className="flex items-center justify-between gap-2 rounded-xl bg-[#0E1117] border border-white/[0.07] px-3 py-2.5 text-xs text-slate-200">
+                  <div className="flex items-center justify-between gap-2 rounded-xl bg-[#0A0B10] border border-white/[0.07] px-3 py-2.5 text-xs text-slate-200">
                     <span>Paid Invoice SMS</span>
                     <ToggleSwitch
                       checked={Boolean(settings.notifyPaidInvoiceSms)}
@@ -1606,7 +1606,7 @@ export function AgencySettingsView() {
                     Twilio / Telnyx Missed-Call Webhook Endpoint
                   </label>
                   <div className="flex items-center gap-2">
-                    <code className="flex-1 truncate font-mono-num text-[11px] text-emerald-400 bg-[#06070A] px-3 py-2 rounded-lg border border-white/[0.08]">
+                    <code className="flex-1 truncate font-mono-num text-[11px] text-emerald-400 bg-[#07080C] px-3 py-2 rounded-lg border border-white/[0.08]">
                       {`https://${APP_DOMAIN}/api/webhooks/twilio/missed-call`}
                     </code>
                     <button
@@ -1692,8 +1692,8 @@ export function AgencySettingsView() {
                         onClick={() => patchAgency({ emailProvider: opt.id })}
                         className={`rounded-2xl p-4 text-left border cursor-pointer transition-colors ${
                           active
-                            ? 'bg-[#161B22] border-sky-400/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
-                            : 'bg-[#090B10] border-white/[0.07] hover:border-white/[0.14]'
+                            ? 'bg-[#11131B] border-sky-400/45 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+                            : 'bg-[#07080C] border-white/[0.07] hover:border-white/[0.14]'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
@@ -1760,7 +1760,7 @@ export function AgencySettingsView() {
                 </div>
 
                 {(settings.emailProvider || 'resend') === 'smtp' && (
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 rounded-xl bg-[#090B10] border border-white/[0.07] p-3.5">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 rounded-xl bg-[#07080C] border border-white/[0.07] p-3.5">
                     <div>
                       <label className="block text-[11px] text-slate-400 mb-1">
                         SMTP Host
@@ -1830,7 +1830,7 @@ export function AgencySettingsView() {
                         className="os-input w-full px-3 py-2 text-xs"
                       />
                     </div>
-                    <div className="flex items-center justify-between gap-3 rounded-xl bg-[#090B10] border border-white/[0.07] px-3 py-2.5 text-xs text-slate-200">
+                    <div className="flex items-center justify-between gap-3 rounded-xl bg-[#07080C] border border-white/[0.07] px-3 py-2.5 text-xs text-slate-200">
                       <span>Send Booking &amp; Estimate Emails Automatically</span>
                       <ToggleSwitch
                         checked={settings.sendBookingAndEstimateEmails ?? true}
@@ -1845,7 +1845,7 @@ export function AgencySettingsView() {
                 </div>
 
                 {/* DNS Authentication Checklist */}
-                <div className="rounded-xl bg-[#090B10] border border-white/[0.07] p-3.5 space-y-2.5">
+                <div className="rounded-xl bg-[#07080C] border border-white/[0.07] p-3.5 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-[11px] font-semibold text-slate-200">
                       Domain Authentication Status ({SITE_DOMAIN})
@@ -1863,7 +1863,7 @@ export function AgencySettingsView() {
                     ].map((rec) => (
                       <div
                         key={rec.label}
-                        className="rounded-lg bg-[#06070A] border border-white/[0.06] px-2.5 py-2"
+                        className="rounded-lg bg-[#07080C] border border-white/[0.06] px-2.5 py-2"
                       >
                         <div className="flex items-center gap-1.5 text-emerald-400 font-semibold">
                           <Check className="w-3 h-3 shrink-0" />
@@ -2012,7 +2012,7 @@ export function AgencySettingsView() {
                     <label className="block text-[11px] font-medium text-slate-400 mb-1.5">
                       Workspace Density
                     </label>
-                    <div className="inline-flex p-1 rounded-xl bg-[#090B10] border border-white/[0.07]">
+                    <div className="inline-flex p-1 rounded-xl bg-[#07080C] border border-white/[0.07]">
                       {(['comfortable', 'compact'] as const).map((mode) => (
                         <button
                           key={mode}
@@ -2028,7 +2028,7 @@ export function AgencySettingsView() {
                             <motion.span
                               layoutId="hqDensityPill"
                               transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                              className="absolute inset-0 rounded-lg bg-[#161B22] border border-sky-400/35"
+                              className="absolute inset-0 rounded-lg bg-[#11131B] border border-sky-400/35"
                             />
                           )}
                           <SlidersHorizontal className="relative z-10 w-3 h-3 text-sky-400" />
@@ -2049,7 +2049,7 @@ export function AgencySettingsView() {
                   ).map((item) => (
                     <div
                       key={item.key}
-                      className="flex items-center justify-between gap-2 rounded-xl bg-[#090B10] border border-white/[0.07] px-3 py-2.5 text-xs text-slate-200"
+                      className="flex items-center justify-between gap-2 rounded-xl bg-[#07080C] border border-white/[0.07] px-3 py-2.5 text-xs text-slate-200"
                     >
                       <span>{item.label}</span>
                       <ToggleSwitch

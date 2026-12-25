@@ -288,7 +288,7 @@ export function AppointmentInspectorCard({
           · {durationMins}m
         </p>
         {appointment.notes && (
-          <p className="text-[11px] text-slate-400 mt-1.5 bg-[#07080D]/60 border border-white/[0.06] rounded-lg px-2.5 py-1.5">
+          <p className="text-[11px] text-slate-400 mt-1.5 bg-[#07080C]/60 border border-white/[0.06] rounded-lg px-2.5 py-1.5">
             {appointment.notes}
           </p>
         )}
@@ -438,7 +438,7 @@ export function AppointmentInspectorCard({
         </button>
 
         {rescheduleOpen && (
-          <div className="rounded-xl bg-[#07080D]/80 border border-white/10 p-3 space-y-2.5">
+          <div className="rounded-xl bg-[#07080C]/80 border border-white/10 p-3 space-y-2.5">
             <div>
               <label className="block text-[10px] text-slate-400 mb-1">
                 Pick New Date (Open Slots Respect Buffers &amp; GCal)

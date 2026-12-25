@@ -852,7 +852,7 @@ export function CalendarWorkspace({
         {/* LEFT: MAIN CALENDAR PANEL */}
         <div className="xl:col-span-8 2xl:col-span-9 os-panel overflow-hidden flex flex-col">
           {/* Calendar Panel Top Header: Title + Segmented Switcher */}
-          <div className="px-4 py-3 border-b border-white/[0.06] bg-[#090B10] flex flex-wrap items-center justify-between gap-3">
+          <div className="px-4 py-3 border-b border-white/[0.06] bg-[#07080C] flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 min-w-0">
               <CalendarIcon className="w-4 h-4 text-[#38BDF8] shrink-0" />
               <h1 className="font-display text-xs sm:text-sm font-semibold uppercase tracking-[0.1em] text-slate-100 truncate">
@@ -861,7 +861,7 @@ export function CalendarWorkspace({
             </div>
 
             {/* Segmented Switcher: Day | Week | Month | Agenda */}
-            <div className="inline-flex p-1 rounded-xl bg-[#06070A] border border-white/[0.07]">
+            <div className="inline-flex p-1 rounded-xl bg-[#07080C] border border-white/[0.07]">
               {(['day', 'week', 'month', 'agenda'] as const).map((mode) => {
                 const active = viewMode === mode;
                 return (
@@ -883,7 +883,7 @@ export function CalendarWorkspace({
                           stiffness: 420,
                           damping: 32,
                         }}
-                        className="absolute inset-0 rounded-lg bg-[#161B22] border border-sky-400/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                        className="absolute inset-0 rounded-lg bg-[#11131B] border border-sky-400/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
                       />
                     )}
                     <span className="relative z-10">{mode}</span>
@@ -894,13 +894,13 @@ export function CalendarWorkspace({
           </div>
 
           {/* Calendar Controls Bar: Date Range + Prev/Next/Today + Filters & Tools */}
-          <div className="px-4 py-2.5 border-b border-white/[0.06] bg-[#090B10]/65 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="px-4 py-2.5 border-b border-white/[0.06] bg-[#07080C]/65 flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex flex-wrap items-center gap-2.5">
               <h2 className="font-display text-sm sm:text-base font-semibold tracking-[-0.02em] text-slate-50">
                 {rangeLabel}
               </h2>
 
-              <div className="inline-flex items-center rounded-xl bg-[#06070A] border border-white/[0.07] p-0.5">
+              <div className="inline-flex items-center rounded-xl bg-[#07080C] border border-white/[0.07] p-0.5">
                 <button
                   type="button"
                   onClick={() => navigatePeriod(-1)}
@@ -995,7 +995,7 @@ export function CalendarWorkspace({
                 role="switch"
                 aria-checked={aiSuggestionsEnabled}
                 onClick={() => setAiSuggestionsEnabled((v) => !v)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#07080D]/90 border border-white/[0.08] text-[11px] text-slate-300 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#07080C]/90 border border-white/[0.08] text-[11px] text-slate-300 cursor-pointer"
               >
                 <span className="hidden md:inline text-slate-400">
                   AI Suggestions:
@@ -2352,7 +2352,7 @@ export function CalendarWorkspace({
 
               if (affectedJobs.length === 0) {
                 return (
-                  <div className="rounded-2xl bg-[#07080D]/70 border border-dashed border-white/15 p-6 text-center text-xs text-slate-400">
+                  <div className="rounded-2xl bg-[#07080C]/70 border border-dashed border-white/15 p-6 text-center text-xs text-slate-400">
                     No active outdoor booked jobs scheduled on {rainoutDate}.
                   </div>
                 );
@@ -2378,7 +2378,7 @@ export function CalendarWorkspace({
                           className={`w-full text-left flex items-center justify-between gap-3 rounded-xl border p-3 text-xs cursor-pointer transition-colors ${
                             included
                               ? 'bg-amber-500/10 border-amber-500/30 text-slate-100'
-                              : 'bg-[#07080D]/60 border-white/10 text-slate-400'
+                              : 'bg-[#07080C]/60 border-white/10 text-slate-400'
                           }`}
                         >
                           <div className="min-w-0">

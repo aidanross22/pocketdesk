@@ -39,8 +39,13 @@ import {
   Phone,
   Globe,
   Kanban,
+  Bot,
+  Camera,
+  Mic,
+  Navigation,
 } from 'lucide-react';
 import { PocketDeskLogo, PocketDeskWordmark } from '@/components/ui/PocketDeskLogo';
+import { WorkspaceModeToggle } from '@/components/ui/spatial';
 import { usePocketDesk } from '@/components/providers/PocketDeskProvider';
 import { isFounderUser } from '@/config/access';
 import { buildAppUrl, buildSiteUrl } from '@/lib/domains';
@@ -73,6 +78,7 @@ import {
 } from '@/components/hq/FounderHQModules';
 import { AgencySettingsView } from '@/components/hq/AgencySettingsView';
 import { SalesPipelinesWorkspace } from '@/components/hq/SalesPipelinesWorkspace';
+import { AiAssistantMissionControl } from '@/components/hq/AiAssistantMissionControl';
 import {
   CrewDispatchView,
   DatabaseReactivationView,
@@ -113,6 +119,7 @@ interface NavItem {
 
 function viewFromPathname(pathname: string, isHQ: boolean): WorkspaceView {
   if (isHQ) {
+    if (pathname.startsWith('/hq/assistant')) return 'assistant';
     if (pathname.startsWith('/hq/outreach')) return 'inbox';
     if (pathname.startsWith('/hq/contacts')) return 'contacts';
     if (pathname.startsWith('/hq/pipelines')) return 'pipelines';
@@ -144,6 +151,31 @@ function viewFromPathname(pathname: string, isHQ: boolean): WorkspaceView {
   return 'command_center';
 }
 
+function getHqBreadcrumb(view: WorkspaceView, pathname: string): string[] {
+  if (view === 'assistant') return ['HQ', 'ASSISTANT', 'MISSION CONTROL'];
+  if (view === 'inbox') return ['HQ', 'OUTREACH', 'THREADS'];
+  if (view === 'contacts') {
+    return pathname.endsWith('/new')
+      ? ['HQ', 'CONTACTS', 'NEW']
+      : ['HQ', 'CONTACTS', 'DIRECTORY'];
+  }
+  if (view === 'pipelines') return ['HQ', 'PIPELINES', 'DEALS'];
+  if (view === 'calendar') return ['HQ', 'CALENDAR', 'SCHEDULE'];
+  if (view === 'booking_hub') {
+    if (pathname.endsWith('/links')) return ['HQ', 'BOOKING', 'LINKS'];
+    if (pathname.endsWith('/prep')) return ['HQ', 'BOOKING', 'PREP'];
+    return ['HQ', 'BOOKING', 'HUB'];
+  }
+  if (view === 'landing_page') return ['HQ', 'GROWTH', 'LANDING PAGES'];
+  if (view === 'automations') return ['HQ', 'OPS', 'AUTOMATIONS'];
+  if (view === 'marketing_hub') return ['HQ', 'GROWTH', 'MARKETING'];
+  if (view === 'snapshots') return ['HQ', 'GROWTH', 'SNAPSHOTS'];
+  if (view === 'feature_lab') return ['HQ', 'SYSTEM', 'FEATURE LAB'];
+  if (view === 'saas_rebilling') return ['HQ', 'SYSTEM', 'BILLING'];
+  if (view === 'settings') return ['HQ', 'SYSTEM', 'SETTINGS'];
+  return ['HQ', 'DASHBOARD', 'OVERVIEW'];
+}
+
 function pathForView(
   view: WorkspaceView,
   isHQ: boolean,
@@ -154,6 +186,9 @@ function pathForView(
   let base = '';
   if (isHQ) {
     switch (view) {
+      case 'assistant':
+        base = '/hq/assistant';
+        break;
       case 'inbox':
         base = '/hq/outreach';
         break;
@@ -263,6 +298,10 @@ export function WorkspaceShell({
     db,
     density,
     setDensity,
+    workspaceMode,
+    setWorkspaceMode,
+    awayModeTier,
+    setAwayModeTier,
     pushToast,
     authUser,
     cloudSynced,
@@ -297,6 +336,7 @@ export function WorkspaceShell({
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [cmdQuery, setCmdQuery] = useState('');
+  const [cmdActiveIdx, setCmdActiveIdx] = useState(0);
   const [activeDrawer, setActiveDrawer] = useState<DrawerType>(null);
   const [customValuesTenantId, setCustomValuesTenantId] = useState(tenant.id);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -443,6 +483,7 @@ export function WorkspaceShell({
     if (isHQ) {
       return [
         { id: 'command_center', label: 'Command Center', icon: LayoutDashboard, group: 'CORE' },
+        { id: 'assistant', label: 'AI Assistant', icon: Bot, group: 'CORE' },
         {
           id: 'inbox',
           label: 'Outreach Inbox',
@@ -657,24 +698,76 @@ export function WorkspaceShell({
     const list: {
       id: string;
       label: string;
+      subtitle?: string;
       group: string;
+      shortcut?: string;
       action: () => void;
     }[] = [
       {
         id: 'act-new-req',
-        label: isHQ
-          ? 'Log New Outreach Contact'
-          : 'Log New Job Request',
+        label: isHQ ? 'New Quote / Log Outreach Contact' : 'New Quote / Job Request',
         group: 'Quick Actions',
+        shortcut: 'N',
         action: () => handleOpenNewRequestDrawer(),
       },
       {
         id: 'act-dialer',
-        label: 'Open Phone Dialer / Google Voice Bridge',
+        label: 'Log Call / Open Phone Dialer',
         group: 'Quick Actions',
+        shortcut: 'C',
         action: () => {
           setDialerTarget(null);
           setDialerOpen(true);
+        },
+      },
+      ...(isHQ
+        ? [
+            {
+              id: 'act-away-toggle',
+              label:
+                awayModeTier === 0
+                  ? 'Toggle Away Mode ON (Tier 2: Auto-Rescue)'
+                  : `Disable Away Mode (Currently Tier ${awayModeTier})`,
+              group: 'Quick Actions',
+              shortcut: 'A',
+              action: () => {
+                const next = awayModeTier === 0 ? 2 : 0;
+                setAwayModeTier(next);
+                pushToast({
+                  tone: next === 0 ? 'success' : 'warning',
+                  title:
+                    next === 0
+                      ? 'AI Active — Returned from Away Mode'
+                      : 'Away Mode Engaged: Tier 2 (Auto-Rescue)',
+                });
+              },
+            },
+            {
+              id: 'act-assistant',
+              label: 'Open AI Executive Assistant (/hq/assistant)',
+              group: 'Quick Actions',
+              action: () => handleNavigate('assistant'),
+            },
+          ]
+        : []),
+      {
+        id: 'act-mode-toggle',
+        label:
+          workspaceMode === 'desk'
+            ? 'Switch to Truck Mode (Field Ergonomics)'
+            : 'Switch to Desk Mode (High-Density HUD)',
+        group: 'Quick Actions',
+        shortcut: 'M',
+        action: () => {
+          const next = workspaceMode === 'desk' ? 'truck' : 'desk';
+          setWorkspaceMode(next);
+          pushToast({
+            tone: 'info',
+            title:
+              next === 'truck'
+                ? 'Truck Mode Active — 48px touch targets'
+                : 'Desk Mode Active — High-density telemetry',
+          });
         },
       },
       {
@@ -690,6 +783,62 @@ export function WorkspaceShell({
         action: () => setActiveDrawer('availability'),
       },
     ];
+
+    // Live contact & conversation search
+    const q = cmdQuery.trim().toLowerCase();
+    const contacts = dataService.getContacts(tenant.id);
+    const matchedContacts = (
+      q
+        ? contacts.filter(
+            (c) =>
+              c.name.toLowerCase().includes(q) ||
+              (c.phone || '').toLowerCase().includes(q) ||
+              (c.email || '').toLowerCase().includes(q)
+          )
+        : contacts
+    ).slice(0, q ? 6 : 3);
+
+    matchedContacts.forEach((c) => {
+      list.push({
+        id: `contact-${c.id}`,
+        label: c.name,
+        subtitle: c.phone || c.email || c.companyOrCity || 'Contact',
+        group: 'Contacts',
+        action: () => {
+          if (routeMode) {
+            router.push(
+              isHQ
+                ? `/hq/contacts?contact=${encodeURIComponent(c.id)}`
+                : `/app/${tenant.slug}/contacts?contact=${encodeURIComponent(c.id)}`
+            );
+          } else {
+            handleNavigate('contacts');
+          }
+        },
+      });
+    });
+
+    const convs = dataService.getConversations(tenant.id);
+    const matchedConvs = (
+      q
+        ? convs.filter(
+            (c) =>
+              c.contactName.toLowerCase().includes(q) ||
+              (c.requestedService || '').toLowerCase().includes(q) ||
+              (c.lastMessagePreview || '').toLowerCase().includes(q)
+          )
+        : convs
+    ).slice(0, q ? 6 : 3);
+
+    matchedConvs.forEach((c) => {
+      list.push({
+        id: `conv-${c.id}`,
+        label: `${c.contactName} — ${c.requestedService}`,
+        subtitle: c.lastMessagePreview || c.channel,
+        group: isHQ ? 'Threads' : 'Job Requests',
+        action: () => handleNavigate('inbox', c.id),
+      });
+    });
 
     if (isFounder) {
       list.push(
@@ -751,14 +900,15 @@ export function WorkspaceShell({
       });
     }
 
-    const q = cmdQuery.trim().toLowerCase();
     if (!q) return list;
     return list.filter(
       (i) =>
-        i.label.toLowerCase().includes(q) || i.group.toLowerCase().includes(q)
+        i.label.toLowerCase().includes(q) ||
+        i.group.toLowerCase().includes(q) ||
+        (i.subtitle || '').toLowerCase().includes(q)
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [db, tenant, navItems, isHQ, isFounder, cmdQuery]);
+  }, [db, tenant, navItems, isHQ, isFounder, cmdQuery, awayModeTier, workspaceMode]);
 
   async function handleCreateFromAI(e: React.FormEvent) {
     e.preventDefault();
@@ -845,7 +995,12 @@ export function WorkspaceShell({
   }
 
   return (
-    <div className="min-h-screen bg-[#06070A] text-[#F8FAFC] flex flex-col relative">
+    <div
+      data-workspace-mode={workspaceMode}
+      className={`${
+        isHQ ? 'hq-spatial-shell hq-spatial-canvas' : ''
+      } min-h-screen bg-[#030305] text-[#F8FAFC] flex flex-col relative`}
+    >
       {/* Zero-Setup Magic Link Welcome Pill */}
       {magicWelcomeBusinessName && !magicBannerDismissed && (
         <div className="relative z-10 bg-[#090B10] border-b border-sky-400/25 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -931,8 +1086,8 @@ export function WorkspaceShell({
       <div className="relative z-10 flex-1 flex min-h-0">
         {/* DESKTOP COLLAPSIBLE SIDEBAR */}
         <aside
-          className={`hidden md:flex flex-col border-r border-white/[0.06] bg-[#090B10] transition-all duration-200 shrink-0 ${
-            sidebarCollapsed ? 'w-[68px]' : 'w-[248px]'
+          className={`hidden md:flex flex-col border-r border-white/[0.07] bg-[#07080C] transition-all duration-150 shrink-0 ${
+            sidebarCollapsed ? 'w-[68px]' : 'w-[240px]'
           }`}
         >
           {/* Workspace Header / Switcher (Switcher restricted to Founder) */}
@@ -1095,18 +1250,18 @@ export function WorkspaceShell({
                               layoutId="hqSidebarActive"
                               transition={{
                                 type: 'spring',
-                                stiffness: 420,
-                                damping: 32,
+                                stiffness: 460,
+                                damping: 34,
                               }}
-                              className="absolute inset-0 rounded-lg bg-[#161B22]/95 border border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
+                              className="absolute inset-0 rounded-lg bg-[#00E5FF]/[0.08] border border-[#00E5FF]/20"
                             >
-                              <span className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-r-full bg-[#38BDF8] shadow-[0_0_10px_rgba(56,189,248,0.85)]" />
+                              <span className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-r-full bg-[#00E5FF] shadow-[0_0_12px_rgba(0,229,255,0.95)]" />
                             </motion.span>
                           )}
                           <div className="relative flex items-center gap-2.5 min-w-0">
                             <Icon
                               className={`w-3.5 h-3.5 shrink-0 transition-colors ${
-                                active ? 'text-[#38BDF8]' : 'text-slate-500'
+                                active ? 'text-[#00E5FF]' : 'text-slate-500'
                               }`}
                             />
                             {!sidebarCollapsed && (
@@ -1122,7 +1277,7 @@ export function WorkspaceShell({
                               )}
                               {typeof item.badge === 'number' &&
                                 item.badge > 0 && (
-                                  <span className="font-mono-num text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300">
+                                  <span className="font-mono-num text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-[#00E5FF]/15 border border-[#00E5FF]/35 text-[#7CF0FF]">
                                     {item.badge}
                                   </span>
                                 )}
@@ -1137,8 +1292,46 @@ export function WorkspaceShell({
             )}
           </nav>
 
-          {/* Bottom Controls: Help & Shortcuts + Collapse */}
-          <div className="p-2 border-t border-white/[0.06] space-y-0.5 relative">
+          {/* Bottom Controls: Hardware AI Status Pill + Help & Shortcuts + Collapse */}
+          <div className="p-2 border-t border-white/[0.07] space-y-1 relative">
+            {isHQ && (
+              <button
+                type="button"
+                onClick={() => setActiveView('assistant')}
+                title={
+                  awayModeTier === 0
+                    ? 'AI Executive Assistant Active — click for Mission Control'
+                    : `Away Mode Tier ${awayModeTier} — click to configure`
+                }
+                className={`w-full rounded-lg border px-2.5 py-2 flex items-center gap-2 transition-colors cursor-pointer ${
+                  awayModeTier === 0
+                    ? 'bg-[#10B981]/[0.07] border-[#10B981]/25 hover:border-[#10B981]/45 text-emerald-300'
+                    : 'bg-[#F59E0B]/[0.08] border-[#F59E0B]/30 hover:border-[#F59E0B]/55 text-amber-300'
+                }`}
+              >
+                <span className="relative flex h-2 w-2 shrink-0 mx-auto md:mx-0">
+                  <span
+                    className={`absolute inline-flex h-full w-full rounded-full opacity-75 animate-ping ${
+                      awayModeTier === 0 ? 'bg-[#10B981]' : 'bg-[#F59E0B]'
+                    }`}
+                  />
+                  <span
+                    className={`relative inline-flex rounded-full h-2 w-2 ${
+                      awayModeTier === 0
+                        ? 'bg-[#10B981] shadow-[0_0_8px_rgba(16,185,129,0.9)]'
+                        : 'bg-[#F59E0B] shadow-[0_0_8px_rgba(245,158,11,0.9)]'
+                    }`}
+                  />
+                </span>
+                {!sidebarCollapsed && (
+                  <span className="font-mono-num text-[10px] font-semibold uppercase tracking-[0.06em] truncate">
+                    {awayModeTier === 0
+                      ? 'AI ACTIVE'
+                      : `AWAY MODE: TIER ${awayModeTier}`}
+                  </span>
+                )}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setHelpOpen((v) => !v)}
@@ -1217,55 +1410,103 @@ export function WorkspaceShell({
         </aside>
 
         {/* MAIN CONTENT AREA */}
-        <div className="flex-1 flex flex-col min-w-0 bg-[#06070A] os-ambient-wash">
-          {/* Sleek 56px Glass Topbar (Left Breadcrumb · Center Cmd+K Pill · Right Controls) */}
-          <header className="sticky top-0 z-30 h-14 bg-[#090B10]/85 backdrop-blur-xl border-b border-white/[0.06] px-4 sm:px-5 grid grid-cols-[1fr_auto] md:grid-cols-[1fr_minmax(220px,340px)_1fr] items-center gap-3">
-            {/* Left: Clean Breadcrumb */}
-            <div className="flex items-center gap-2 min-w-0">
-              <a
-                href={buildSiteUrl('/')}
-                className="text-xs hover:opacity-90 transition-opacity shrink-0"
-              >
-                <PocketDeskWordmark className="text-xs" />
-              </a>
-              <span className="text-slate-700">/</span>
-              {!isHQ && (
+        <div className="flex-1 flex flex-col min-w-0">
+          {/* Minimal 56px Glassmilled Telemetry Topbar */}
+          <header className="sticky top-0 z-30 h-14 bg-[#030305]/80 backdrop-blur-md border-b border-white/[0.07] px-3 sm:px-5 grid grid-cols-[1fr_auto] md:grid-cols-[1fr_minmax(220px,360px)_1fr] items-center gap-2 sm:gap-3">
+            {/* Left: Dynamic Monospace Breadcrumb */}
+            <div className="flex items-center gap-1.5 min-w-0">
+              {isHQ ? (
+                <div className="flex items-center gap-1.5 min-w-0 font-mono-num text-[11px] tracking-[0.06em]">
+                  {getHqBreadcrumb(activeView, pathname).map((seg, idx, arr) => (
+                    <React.Fragment key={`${seg}-${idx}`}>
+                      {idx > 0 && <span className="text-slate-700">/</span>}
+                      <span
+                        className={
+                          idx === arr.length - 1
+                            ? 'text-white font-semibold truncate'
+                            : idx === 0
+                            ? 'text-[#00E5FF] font-semibold shrink-0'
+                            : 'text-slate-400 truncate hidden sm:inline'
+                        }
+                      >
+                        {seg}
+                      </span>
+                    </React.Fragment>
+                  ))}
+                </div>
+              ) : (
                 <>
+                  <a
+                    href={buildSiteUrl('/')}
+                    className="text-xs hover:opacity-90 transition-opacity shrink-0"
+                  >
+                    <PocketDeskWordmark className="text-xs" />
+                  </a>
+                  <span className="text-slate-700">/</span>
                   <span className="text-xs font-medium text-slate-400 truncate hidden lg:inline">
                     {tenant.name}
                   </span>
                   <span className="text-slate-700 hidden lg:inline">/</span>
+                  <span className="text-xs font-semibold text-slate-100 truncate tracking-[-0.02em]">
+                    {navItems.find((n) => n.id === activeView)?.label ||
+                      'Command Center'}
+                  </span>
                 </>
               )}
-              <span className="text-xs font-semibold text-slate-100 truncate tracking-[-0.02em]">
-                {navItems.find((n) => n.id === activeView)?.label ||
-                  'Command Center'}
-              </span>
             </div>
 
-            {/* Center: Sleek Search or Jump (⌘K) Pill */}
+            {/* Center: Global Cmd+K Command Bar Trigger */}
             <div className="hidden md:flex justify-center">
               <button
                 type="button"
-                onClick={() => setCmdOpen(true)}
-                className="w-full max-w-[300px] h-8 px-3 rounded-full bg-[#0E1117] hover:bg-[#161B22] border border-white/[0.07] hover:border-white/[0.14] text-xs text-slate-400 hover:text-slate-200 inline-flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                onClick={() => {
+                  setCmdActiveIdx(0);
+                  setCmdOpen(true);
+                }}
+                className="w-full max-w-[340px] h-8 px-3 rounded-lg bg-[#0A0B10] hover:bg-[#11131B] border border-white/[0.08] hover:border-[#00E5FF]/35 text-[11px] text-slate-400 hover:text-slate-100 inline-flex items-center justify-between gap-2 transition-colors cursor-pointer"
               >
                 <span className="inline-flex items-center gap-2 truncate">
-                  <Search className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                  <span className="truncate">Search or Jump</span>
+                  <Search className="w-3.5 h-3.5 text-[#00E5FF]/80 shrink-0" />
+                  <span className="truncate">
+                    {isHQ
+                      ? 'Search leads, run AI command...'
+                      : 'Search requests, run AI command...'}
+                  </span>
                 </span>
-                <kbd className="font-mono-num text-[10px] px-1.5 py-0.5 rounded bg-white/[0.05] border border-white/[0.08] text-slate-400 leading-none shrink-0">
+                <kbd className="font-mono-num text-[10px] px-1.5 py-0.5 rounded bg-white/[0.05] border border-white/[0.1] text-slate-300 leading-none shrink-0">
                   ⌘K
                 </kbd>
               </button>
             </div>
 
-            {/* Right: Live Sync + AI Co-Pilot + Dialer + Primary CTA */}
-            <div className="flex items-center justify-end gap-2">
+            {/* Right: Mode Toggle + Live Sync + AI Co-Pilot + Dialer + Primary CTA */}
+            <div className="flex items-center justify-end gap-1.5 sm:gap-2">
+              <WorkspaceModeToggle
+                mode={workspaceMode}
+                onChange={(next) => {
+                  setWorkspaceMode(next);
+                  pushToast({
+                    tone: 'info',
+                    title:
+                      next === 'truck'
+                        ? 'Truck Mode Engaged'
+                        : 'Desk Mode Engaged',
+                    description:
+                      next === 'truck'
+                        ? 'Large touch targets, sunlight contrast, field bar active.'
+                        : 'High-density multi-column telemetry restored.',
+                  });
+                }}
+                compact
+              />
+
               {/* Mobile Cmd+K icon button */}
               <button
                 type="button"
-                onClick={() => setCmdOpen(true)}
+                onClick={() => {
+                  setCmdActiveIdx(0);
+                  setCmdOpen(true);
+                }}
                 aria-label="Search or jump"
                 className="md:hidden h-8 w-8 rounded-lg bg-[#0E1117] border border-white/[0.07] text-slate-400 hover:text-white inline-flex items-center justify-center cursor-pointer"
               >
@@ -1374,6 +1615,57 @@ export function WorkspaceShell({
             </div>
           </header>
 
+          {/* Truck Mode Field Ergonomics Action Bar (hidden in Desk Mode) */}
+          <div className="hq-truck-only sticky top-14 z-20 bg-[#07080C]/95 backdrop-blur-md border-b border-[#F59E0B]/30 px-3 sm:px-5 py-2.5">
+            <div className="grid grid-cols-3 gap-2 max-w-2xl">
+              <button
+                type="button"
+                onClick={() => {
+                  handleNavigate('inbox');
+                  pushToast({
+                    tone: 'info',
+                    title: 'Voice Note Ready',
+                    description: 'Tap the mic icon inside the thread composer to dictate.',
+                  });
+                }}
+                className="min-h-[48px] px-3 rounded-xl bg-[#11131B] hover:bg-[#191D2B] border border-[#00E5FF]/35 text-xs font-semibold text-white inline-flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <Mic className="w-4 h-4 text-[#00E5FF] shrink-0" />
+                <span className="truncate">Voice Note</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  handleNavigate('inbox');
+                  pushToast({
+                    tone: 'warning',
+                    title: 'On-My-Way SMS Ready',
+                    description: 'Open any thread to fire a 1-tap ETA text.',
+                  });
+                }}
+                className="min-h-[48px] px-3 rounded-xl bg-[#11131B] hover:bg-[#191D2B] border border-[#F59E0B]/40 text-xs font-semibold text-white inline-flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <Navigation className="w-4 h-4 text-[#F59E0B] shrink-0" />
+                <span className="truncate">On-My-Way</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  handleNavigate('inbox');
+                  pushToast({
+                    tone: 'info',
+                    title: 'Photo-to-Quote Ready',
+                    description: 'Upload a job-site photo inside a thread for instant tiered estimates.',
+                  });
+                }}
+                className="min-h-[48px] px-3 rounded-xl bg-[#11131B] hover:bg-[#191D2B] border border-[#10B981]/40 text-xs font-semibold text-white inline-flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <Camera className="w-4 h-4 text-[#10B981] shrink-0" />
+                <span className="truncate">Photo Quote</span>
+              </button>
+            </div>
+          </div>
+
           {/* View Body with crisp module transition */}
           <main
             className={
@@ -1402,7 +1694,7 @@ export function WorkspaceShell({
                 key={`${tenant.id}-${activeView}-${pathname}`}
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
                 className={
                   activeView === 'inbox'
                     ? 'flex-1 flex flex-col min-h-0 min-w-0'
@@ -1421,6 +1713,13 @@ export function WorkspaceShell({
                         onOpenNewSubAccountDrawer={() =>
                           setActiveDrawer('new_account')
                         }
+                      />
+                    )}
+
+                    {activeView === 'assistant' && isHQ && (
+                      <AiAssistantMissionControl
+                        tenant={tenant}
+                        onNavigate={handleNavigate}
                       />
                     )}
 
@@ -1602,57 +1901,127 @@ export function WorkspaceShell({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.14 }}
-            className="fixed inset-0 z-[95] bg-black/70 backdrop-blur-md flex items-start justify-center pt-[12vh] px-4"
+            transition={{ duration: 0.12 }}
+            className="fixed inset-0 z-[95] bg-black/75 backdrop-blur-md flex items-start justify-center pt-[11vh] px-4"
             onClick={(e) => {
-              if (e.target === e.currentTarget) setCmdOpen(false);
+              if (e.target === e.currentTarget) {
+                setCmdOpen(false);
+                setCmdQuery('');
+                setCmdActiveIdx(0);
+              }
             }}
           >
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: -8 }}
+              initial={{ opacity: 0, scale: 0.96, y: -6 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: -8 }}
-              transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-              className="w-full max-w-lg rounded-2xl hq-glass-popover overflow-hidden"
+              exit={{ opacity: 0, scale: 0.96, y: -6 }}
+              transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+              className="w-full max-w-xl rounded-xl hq-glass-popover overflow-hidden"
             >
-              <div className="p-3.5 border-b border-white/[0.06] flex items-center gap-2.5">
-                <Command className="w-4 h-4 text-[#38BDF8] shrink-0" />
+              <div className="px-3.5 py-3 border-b border-white/[0.08] flex items-center gap-2.5 bg-[#07080C]/80">
+                <Command className="w-4 h-4 text-[#00E5FF] shrink-0" />
                 <input
                   type="text"
                   autoFocus
                   value={cmdQuery}
-                  onChange={(e) => setCmdQuery(e.target.value)}
-                  placeholder="Jump to workspace, chat, booking, or quick action..."
-                  className="flex-1 bg-transparent text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none"
+                  onChange={(e) => {
+                    setCmdQuery(e.target.value);
+                    setCmdActiveIdx(0);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'ArrowDown') {
+                      e.preventDefault();
+                      setCmdActiveIdx((prev) =>
+                        cmdItems.length > 0 ? (prev + 1) % cmdItems.length : 0
+                      );
+                    } else if (e.key === 'ArrowUp') {
+                      e.preventDefault();
+                      setCmdActiveIdx((prev) =>
+                        cmdItems.length > 0
+                          ? (prev - 1 + cmdItems.length) % cmdItems.length
+                          : 0
+                      );
+                    } else if (e.key === 'Enter' && cmdItems.length > 0) {
+                      e.preventDefault();
+                      const chosen = cmdItems[cmdActiveIdx] ?? cmdItems[0];
+                      setCmdOpen(false);
+                      setCmdQuery('');
+                      setCmdActiveIdx(0);
+                      chosen.action();
+                    }
+                  }}
+                  placeholder={
+                    isHQ
+                      ? 'Search leads, threads, routes, or run AI command...'
+                      : 'Search requests, routes, or quick actions...'
+                  }
+                  className="flex-1 bg-transparent text-sm text-white placeholder:text-slate-500 focus:outline-none"
                 />
                 <button
                   type="button"
-                  onClick={() => setCmdOpen(false)}
-                  className="px-1.5 py-0.5 rounded-md bg-white/[0.06] border border-white/[0.08] text-[10px] font-mono-num text-slate-400 hover:text-white cursor-pointer"
+                  onClick={() => {
+                    setCmdOpen(false);
+                    setCmdQuery('');
+                    setCmdActiveIdx(0);
+                  }}
+                  className="px-1.5 py-0.5 rounded bg-white/[0.06] border border-white/[0.1] text-[10px] font-mono-num text-slate-400 hover:text-white cursor-pointer"
                 >
                   ESC
                 </button>
               </div>
-              <div className="max-h-[360px] overflow-y-auto p-2 space-y-0.5">
-                {cmdItems.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      setCmdOpen(false);
-                      setCmdQuery('');
-                      item.action();
-                    }}
-                    className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-[#161B22] hover:border-white/[0.08] border border-transparent flex items-center justify-between gap-2 transition-colors cursor-pointer"
-                  >
-                    <span className="text-xs font-medium text-slate-100">
-                      {item.label}
-                    </span>
-                    <span className="text-[10px] font-mono-num text-slate-500">
-                      {item.group}
-                    </span>
-                  </button>
-                ))}
+              <div className="max-h-[380px] overflow-y-auto p-1.5 space-y-0.5">
+                {cmdItems.length === 0 ? (
+                  <p className="py-8 text-center font-mono-num text-xs text-slate-500">
+                    No matching routes, contacts, or commands.
+                  </p>
+                ) : (
+                  cmdItems.map((item, idx) => {
+                    const isActive = idx === cmdActiveIdx;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onMouseEnter={() => setCmdActiveIdx(idx)}
+                        onClick={() => {
+                          setCmdOpen(false);
+                          setCmdQuery('');
+                          setCmdActiveIdx(0);
+                          item.action();
+                        }}
+                        className={`w-full text-left px-3 py-2 rounded-lg border flex items-center justify-between gap-3 transition-colors cursor-pointer ${
+                          isActive
+                            ? 'bg-[#00E5FF]/[0.09] border-[#00E5FF]/30 text-white'
+                            : 'border-transparent text-slate-200 hover:bg-[#11131B]'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <p className="text-xs font-medium truncate">
+                            {item.label}
+                          </p>
+                          {item.subtitle && (
+                            <p className="font-mono-num text-[10px] text-slate-500 truncate mt-0.5">
+                              {item.subtitle}
+                            </p>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {item.shortcut && (
+                            <kbd className="px-1.5 py-0.5 rounded bg-white/[0.06] border border-white/[0.1] font-mono-num text-[9px] text-slate-300">
+                              {item.shortcut}
+                            </kbd>
+                          )}
+                          <span className="text-[10px] font-mono-num uppercase tracking-wider text-slate-500">
+                            {item.group}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+              <div className="px-3.5 py-2 border-t border-white/[0.06] bg-[#07080C]/70 flex items-center justify-between font-mono-num text-[10px] text-slate-500">
+                <span>↑↓ navigate · ↵ execute</span>
+                <span>{cmdItems.length} commands</span>
               </div>
             </motion.div>
           </motion.div>

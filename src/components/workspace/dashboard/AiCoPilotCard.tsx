@@ -75,7 +75,7 @@ export function AiCoPilotCard({
             disabled={loading}
             title="Refresh AI Daily Action Overview"
             aria-label="Refresh AI Daily Action Overview"
-            className="p-1.5 rounded-lg bg-[#161B22] hover:bg-[#1E2633] border border-white/[0.08] text-slate-300 transition-colors cursor-pointer disabled:opacity-50"
+            className="p-1.5 rounded-lg bg-[#11131B] hover:bg-[#1E2633] border border-white/[0.08] text-slate-300 transition-colors cursor-pointer disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#38BDF8]' : ''}`} />
           </button>
@@ -83,7 +83,7 @@ export function AiCoPilotCard({
       </div>
 
       {/* Deep Obsidian Glass Well + Smooth Cyan Waveform */}
-      <div className="relative rounded-xl bg-[#06070A] border border-white/[0.06] px-3 py-3.5 flex flex-col items-center justify-center overflow-hidden">
+      <div className="relative rounded-xl bg-[#07080C] border border-white/[0.06] px-3 py-3.5 flex flex-col items-center justify-center overflow-hidden">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(56,189,248,0.12),transparent_68%)]"
@@ -175,11 +175,11 @@ export function AiCoPilotCard({
                 : 'opacity-50'
             }`}
           >
-            <div className="w-7 h-7 rounded-full bg-[#06070A]/75 backdrop-blur-sm border border-white/25" />
+            <div className="w-7 h-7 rounded-full bg-[#07080C]/75 backdrop-blur-sm border border-white/25" />
           </motion.div>
         </div>
 
-        <div className="mt-1 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#0E1117] border border-white/[0.08]">
+        <div className="mt-1 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#0A0B10] border border-white/[0.08]">
           <span
             className={`w-1.5 h-1.5 rounded-full ${
               !autoPilotActive
@@ -200,7 +200,7 @@ export function AiCoPilotCard({
       </div>
 
       {/* Primary Recommendation Box */}
-      <div className="mt-3 rounded-xl bg-[#090B10] border border-white/[0.07] p-3">
+      <div className="mt-3 rounded-xl bg-[#07080C] border border-white/[0.07] p-3">
         {loading ? (
           <div className="space-y-2">
             <div className="h-3 w-3/4 rounded skeleton-shimmer" />
@@ -285,7 +285,7 @@ export function AiCoPilotCard({
                   {secondaryActions.map((act) => (
                     <div
                       key={act.id}
-                      className="rounded-xl bg-[#090B10] border border-white/[0.06] px-2.5 py-2 flex items-center justify-between gap-2"
+                      className="rounded-xl bg-[#07080C] border border-white/[0.06] px-2.5 py-2 flex items-center justify-between gap-2"
                     >
                       <div className="min-w-0">
                         <p className="text-[11px] font-medium text-slate-200 truncate">

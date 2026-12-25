@@ -3066,7 +3066,7 @@ export function ThreePaneInbox({
                       </span>
                     )}
                     {c.unreadCount > 0 && (
-                      <span className="ml-auto w-2 h-2 rounded-full bg-[#38BDF8] shadow-[0_0_8px_rgba(56,189,248,0.85)]" />
+                      <span className="ml-auto w-2 h-2 rounded-full bg-[#00E5FF] shadow-[0_0_10px_rgba(0,229,255,0.95)]" />
                     )}
                   </div>
                 </div>
@@ -3076,7 +3076,7 @@ export function ThreePaneInbox({
         </div>
 
         {/* Queue Footer */}
-        <div className="px-3.5 py-2.5 border-t border-white/[0.06] bg-[#090B10] flex items-center justify-between text-[10px] font-mono-num uppercase text-slate-500">
+        <div className="px-3.5 py-2.5 border-t border-white/[0.07] bg-[#07080C] flex items-center justify-between text-[10px] font-mono-num uppercase text-slate-500">
           <span>
             {filteredConvs.length} OF {conversations.length} SHOWN
           </span>
@@ -3085,7 +3085,7 @@ export function ThreePaneInbox({
       </aside>
 
       {/* PANE 3 (Center): Live Conversation Stream & Composer */}
-      <section className="flex-1 flex flex-col min-w-0 bg-[#07080D]/60">
+      <section className="flex-1 flex flex-col min-w-0 bg-[#030305]/70">
         {activeConv ? (
           <>
             {/* Top Session Header (Inline Rename + Snooze + Resolve + Consolidated Sync) */}
@@ -3980,17 +3980,17 @@ export function ThreePaneInbox({
             )}
 
             {/* Smart Composer Unified Floating Dock */}
-            <div className="p-2.5 pt-1 bg-[#06070A]">
+            <div className="p-2.5 pt-1 bg-[#030305]">
               <div
-                className={`rounded-2xl border border-white/[0.08] bg-[#0E1117] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] relative ${
+                className={`rounded-xl border border-white/[0.1] bg-[#0A0B10] shadow-[inset_0_1px_0_rgba(255,255,255,0.07)] relative ${
                   aiDrafting || listeningVoice || Boolean(rewritingTone)
                     ? 'hq-ai-breathing'
                     : ''
                 }`}
               >
-                <div className="p-3 relative space-y-2.5 rounded-2xl">
+                <div className="p-3 relative space-y-2.5 rounded-xl">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="inline-flex p-0.5 rounded-xl bg-[#090B10] border border-white/[0.07]">
+                    <div className="inline-flex p-0.5 rounded-lg bg-[#07080C] border border-white/[0.08]">
                       {(['SMS', 'Email', 'Internal Note'] as const).map((ch) => {
                         const active = composerChannel === ch;
                         return (

@@ -118,7 +118,7 @@ export function NotificationsDrawer({
 
             <div className="flex-1 overflow-y-auto space-y-2.5 pr-1">
               {visibleNotifs.length === 0 ? (
-                <div className="rounded-xl bg-[#07080D]/80 border border-dashed border-white/10 p-6 text-center">
+                <div className="rounded-xl bg-[#07080C]/80 border border-dashed border-white/10 p-6 text-center">
                   <p className="text-xs text-slate-400">
                     No alerts in this filter yet.
                   </p>

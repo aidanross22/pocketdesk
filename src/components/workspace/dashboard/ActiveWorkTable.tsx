@@ -39,17 +39,17 @@ interface ActiveWorkTableProps {
 }
 
 const STATUS_TONE: Record<ActiveWorkRow['statusTone'], string> = {
-  emerald: 'bg-emerald-500/12 border-emerald-500/25 text-emerald-300',
-  violet: 'bg-sky-500/12 border-sky-400/25 text-sky-300',
-  amber: 'bg-amber-500/12 border-amber-500/25 text-amber-300',
-  sky: 'bg-sky-500/12 border-sky-400/25 text-sky-300',
-  slate: 'bg-[#161B22] border-white/[0.08] text-slate-300',
+  emerald: 'bg-[#10B981]/12 border-[#10B981]/30 text-emerald-300',
+  violet: 'bg-[#7C3AED]/14 border-[#7C3AED]/35 text-violet-200',
+  amber: 'bg-[#F59E0B]/12 border-[#F59E0B]/30 text-amber-300',
+  sky: 'bg-[#00E5FF]/10 border-[#00E5FF]/30 text-[#7CF0FF]',
+  slate: 'bg-[#11131B] border-white/[0.1] text-slate-300',
 };
 
 function getHealthBarStyle(pct: number): { bar: string; text: string } {
-  if (pct >= 80) return { bar: 'bg-emerald-400', text: 'text-emerald-400' };
-  if (pct >= 55) return { bar: 'bg-[#38BDF8]', text: 'text-sky-300' };
-  return { bar: 'bg-amber-400', text: 'text-amber-300' };
+  if (pct >= 80) return { bar: 'bg-[#10B981]', text: 'text-[#10B981]' };
+  if (pct >= 55) return { bar: 'bg-[#00E5FF]', text: 'text-[#7CF0FF]' };
+  return { bar: 'bg-[#F59E0B]', text: 'text-amber-300' };
 }
 
 export function ActiveWorkTable({
@@ -70,17 +70,17 @@ export function ActiveWorkTable({
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-2">
           {isHQ ? (
-            <Building2 className="w-4 h-4 text-[#38BDF8]" />
+            <Building2 className="w-4 h-4 text-[#00E5FF]" />
           ) : (
-            <Wrench className="w-4 h-4 text-emerald-400" />
+            <Wrench className="w-4 h-4 text-[#10B981]" />
           )}
-          <h3 className="font-display text-xs font-semibold uppercase tracking-[0.12em] text-slate-100">
+          <h3 className="font-mono-num text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-100">
             {title}
           </h3>
         </div>
 
         {tabs && tabs.length > 0 && onTabChange && (
-          <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#090B10] border border-white/[0.07]">
+          <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#07080C] border border-white/[0.08]">
             {tabs.map((tab) => {
               const active = activeTab === tab.id;
               return (
@@ -88,7 +88,7 @@ export function ActiveWorkTable({
                   key={tab.id}
                   type="button"
                   onClick={() => onTabChange(tab.id)}
-                  className={`relative px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors cursor-pointer ${
+                  className={`relative px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
                     active ? 'text-white' : 'text-slate-400 hover:text-slate-200'
                   }`}
                 >
@@ -96,7 +96,7 @@ export function ActiveWorkTable({
                     <motion.span
                       layoutId="hqActiveWorkTab"
                       transition={LINEAR_SPRING}
-                      className="absolute inset-0 rounded-lg bg-[#161B22] border border-sky-400/30"
+                      className="absolute inset-0 rounded-md bg-[#11131B] border border-[#00E5FF]/35"
                     />
                   )}
                   <span className="relative z-10">
@@ -122,18 +122,18 @@ export function ActiveWorkTable({
             <button
               type="button"
               onClick={onEmptyCta}
-              className="px-4 py-2 rounded-xl os-btn-primary text-xs cursor-pointer"
+              className="px-4 py-2 rounded-lg os-btn-primary text-xs cursor-pointer"
             >
               {emptyCtaLabel}
             </button>
           }
-          className="bg-[#090B10]"
+          className="bg-[#07080C]"
         />
       ) : (
         <div className="overflow-x-auto -mx-1 px-1">
           <table className="w-full min-w-[680px] text-left border-collapse">
             <thead>
-              <tr className="border-b border-white/[0.06] text-[10px] font-mono-num uppercase tracking-wider text-slate-500">
+              <tr className="sticky top-0 bg-[#0A0B10]/90 backdrop-blur-md border-b border-white/[0.07] text-[11px] font-mono-num uppercase tracking-wider text-slate-400">
                 <th className="pb-2.5 pr-3 font-medium">Name</th>
                 <th className="pb-2.5 pr-3 font-medium">Value</th>
                 <th className="pb-2.5 pr-3 font-medium">Status</th>
@@ -160,10 +160,10 @@ export function ActiveWorkTable({
                   <tr
                     key={row.id}
                     onClick={row.onRowClick}
-                    className="group hover:bg-white/[0.03] transition-colors cursor-pointer"
+                    className="hq-grid-row group hover:bg-white/[0.03] transition-colors cursor-pointer"
                   >
-                    <td className="py-3 pr-3 max-w-[200px]">
-                      <p className="font-semibold text-slate-100 truncate group-hover:text-[#38BDF8] transition-colors">
+                    <td className="py-2.5 pr-3 max-w-[200px]">
+                      <p className="font-semibold text-slate-100 truncate group-hover:text-[#00E5FF] transition-colors">
                         {row.name}
                       </p>
                       <p className="text-[11px] text-slate-500 truncate">
@@ -171,7 +171,7 @@ export function ActiveWorkTable({
                       </p>
                     </td>
 
-                    <td className="py-3 pr-3 font-mono-num font-semibold text-emerald-400 whitespace-nowrap">
+                    <td className="py-2.5 pr-3 font-mono-num font-semibold text-[#10B981] whitespace-nowrap">
                       {row.valueText}
                     </td>
 

@@ -94,7 +94,7 @@ export function CalendarSummaryCards({
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
       {/* CARD 1: TODAY'S SCHEDULE */}
-      <div className="os-panel p-4 flex items-center justify-between gap-3 hover:border-sky-400/35 transition-colors">
+      <div className="os-panel p-4 flex items-center justify-between gap-3 hover:border-[#00E5FF]/40 transition-colors">
         <div className="min-w-0 space-y-1">
           <div className="flex items-center gap-1.5 text-[10px] font-mono-num uppercase tracking-wider text-slate-400">
             <CalendarDays className="w-3.5 h-3.5 text-sky-400 shrink-0" />
@@ -132,7 +132,7 @@ export function CalendarSummaryCards({
         {/* Mini hourly timeline bar sparkline */}
         <div
           aria-hidden="true"
-          className="flex items-center gap-1 h-11 px-2 rounded-xl bg-[#07080D]/80 border border-white/[0.06] shrink-0"
+          className="flex items-center gap-1 h-11 px-2 rounded-xl bg-[#07080C]/80 border border-white/[0.06] shrink-0"
         >
           {timeBuckets.map((count, idx) => {
             const hPct = count > 0 ? Math.max(28, (count / maxBucket) * 100) : 14;
@@ -158,7 +158,7 @@ export function CalendarSummaryCards({
       </div>
 
       {/* CARD 2: TASK PRIORITY */}
-      <div className="os-panel p-4 flex items-center justify-between gap-3 hover:border-sky-400/35 transition-colors">
+      <div className="os-panel p-4 flex items-center justify-between gap-3 hover:border-[#00E5FF]/40 transition-colors">
         <div className="min-w-0 space-y-1">
           <div className="flex items-center gap-1.5 text-[10px] font-mono-num uppercase tracking-wider text-slate-400">
             <ListChecks className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
@@ -229,7 +229,7 @@ export function CalendarSummaryCards({
       </div>
 
       {/* CARD 3: MEETING / JOB PREP */}
-      <div className="os-panel p-4 flex items-center justify-between gap-3 hover:border-sky-400/35 transition-colors">
+      <div className="os-panel p-4 flex items-center justify-between gap-3 hover:border-[#00E5FF]/40 transition-colors">
         <div className="min-w-0 space-y-1">
           <div className="flex items-center gap-1.5 text-[10px] font-mono-num uppercase tracking-wider text-slate-400">
             <Sparkles className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />
@@ -312,7 +312,7 @@ export function CalendarSummaryCards({
       </div>
 
       {/* CARD 4: TIME-BLOCKING */}
-      <div className="os-panel p-4 flex items-center justify-between gap-3 hover:border-sky-400/35 transition-colors">
+      <div className="os-panel p-4 flex items-center justify-between gap-3 hover:border-[#00E5FF]/40 transition-colors">
         <div className="min-w-0 space-y-1">
           <div className="flex items-center gap-1.5 text-[10px] font-mono-num uppercase tracking-wider text-slate-400">
             <Clock className="w-3.5 h-3.5 text-emerald-400 shrink-0" />

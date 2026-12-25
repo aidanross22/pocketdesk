@@ -13,7 +13,11 @@ import {
   Activity,
   AlertTriangle,
   FileSpreadsheet,
+  Bot,
+  Terminal,
+  ArrowUpRight,
 } from 'lucide-react';
+import { SpatialCard, StatusBadge } from '@/components/ui/spatial';
 import { usePocketDesk } from '@/components/providers/PocketDeskProvider';
 import { dataService } from '@/services/dataService';
 import { geminiService } from '@/services/geminiService';
@@ -963,43 +967,125 @@ export function CommandCenter({
     }
   }
 
+  // Live AI Activity & Intraday Feed (real workspace records)
+  const liveFeedItems = useMemo(() => {
+    const items: {
+      id: string;
+      tag: 'AI' | 'MSG' | 'APT' | 'REV';
+      tone: 'cyan' | 'emerald' | 'amber' | 'violet';
+      title: string;
+      detail: string;
+      timeAgo: string;
+      sortMs: number;
+      actionLabel: string;
+      onAction: () => void;
+    }[] = [];
+
+    notifications.slice(0, 4).forEach((n) => {
+      const ts = new Date(n.timestamp).getTime();
+      items.push({
+        id: `n-${n.id}`,
+        tag:
+          n.category === 'booking'
+            ? 'APT'
+            : n.category === 'alert'
+            ? 'MSG'
+            : 'AI',
+        tone:
+          n.category === 'booking'
+            ? 'emerald'
+            : n.category === 'alert'
+            ? 'amber'
+            : 'cyan',
+        title: n.title,
+        detail: n.body,
+        timeAgo: formatRelativeTime(n.timestamp),
+        sortMs: Number.isFinite(ts) ? ts : 0,
+        actionLabel: 'Inspect',
+        onAction: () =>
+          n.targetView
+            ? onNavigate(n.targetView, n.targetId)
+            : onNavigate('assistant'),
+      });
+    });
+
+    conversations.slice(0, 4).forEach((c) => {
+      const ts = new Date(c.lastMessageAt).getTime();
+      items.push({
+        id: `c-${c.id}`,
+        tag: c.aiAutopilot ? 'AI' : 'MSG',
+        tone: c.unreadCount > 0 ? 'amber' : c.aiAutopilot ? 'violet' : 'cyan',
+        title: `${c.contactName} · ${c.channel}`,
+        detail: c.lastMessagePreview || c.requestedService,
+        timeAgo: formatRelativeTime(c.lastMessageAt),
+        sortMs: Number.isFinite(ts) ? ts : 0,
+        actionLabel: 'Reply',
+        onAction: () => onNavigate('inbox', c.id),
+      });
+    });
+
+    activeAppointments.slice(0, 3).forEach((a) => {
+      const ts = new Date(a.startsAt).getTime();
+      items.push({
+        id: `a-${a.id}`,
+        tag: 'APT',
+        tone: 'emerald',
+        title: `${a.customerName} — ${a.serviceName}`,
+        detail: `$${(a.price || 0).toLocaleString()} · ${a.status.toUpperCase()}`,
+        timeAgo: formatRelativeTime(a.startsAt),
+        sortMs: Number.isFinite(ts) ? ts : 0,
+        actionLabel: 'Schedule',
+        onAction: () => onNavigate('calendar'),
+      });
+    });
+
+    return items.sort((a, b) => b.sortMs - a.sortMs).slice(0, 6);
+  }, [notifications, conversations, activeAppointments, onNavigate]);
+
   return (
     <div className="space-y-4">
       {/* HEADER STRIP */}
       <header className="os-panel px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         {/* Breadcrumb */}
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="flex items-center gap-1.5 text-xs">
-            <span className="text-zinc-500">Workspace</span>
-            <span className="text-zinc-700">/</span>
-            <span className="text-slate-100 font-semibold tracking-tight">Dashboard</span>
+          <div className="flex items-center gap-1.5 font-mono-num text-[11px] uppercase tracking-[0.06em]">
+            <span className="text-slate-500">{isHQ ? 'HQ' : 'Workspace'}</span>
+            <span className="text-slate-700">/</span>
+            <span className="text-white font-semibold">Telemetry</span>
           </div>
           <span className="hidden sm:inline-block h-3.5 w-px bg-white/[0.08]" />
-          <span className="hidden sm:inline-block text-xs text-zinc-400 truncate max-w-[200px]">
+          <span className="hidden sm:inline-block text-xs text-slate-400 truncate max-w-[200px]">
             {tenant.name}
           </span>
         </div>
 
         {/* Status Indicators & Primary Action */}
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 px-2 text-[11px] font-medium text-zinc-400">
-            <span className="relative flex h-1.5 w-1.5">
-              <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75 animate-ping" />
-              <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-400" />
-            </span>
+          <StatusBadge tone="emerald" pulse>
             Live Sync
-          </span>
+          </StatusBadge>
 
-          <button
-            type="button"
-            onClick={refreshBriefing}
-            className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-sky-500/10 hover:bg-sky-500/18 border border-sky-400/25 text-[11px] font-medium text-sky-200 transition-colors cursor-pointer"
-          >
-            <Activity className="w-3 h-3 text-[#38BDF8]" />
-            {activeAgentsCount > 0
-              ? `AI Agents: ${activeAgentsCount}`
-              : 'AI Co-Pilot'}
-          </button>
+          {isHQ ? (
+            <button
+              type="button"
+              onClick={() => onNavigate('assistant')}
+              className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#00E5FF]/[0.08] hover:bg-[#00E5FF]/[0.15] border border-[#00E5FF]/30 text-[11px] font-mono-num font-semibold text-[#7CF0FF] transition-colors cursor-pointer"
+            >
+              <Bot className="w-3.5 h-3.5 text-[#00E5FF]" />
+              Mission Control
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={refreshBriefing}
+              className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#00E5FF]/[0.08] hover:bg-[#00E5FF]/[0.15] border border-[#00E5FF]/25 text-[11px] font-medium text-[#7CF0FF] transition-colors cursor-pointer"
+            >
+              <Activity className="w-3 h-3 text-[#00E5FF]" />
+              {activeAgentsCount > 0
+                ? `AI Agents: ${activeAgentsCount}`
+                : 'AI Co-Pilot'}
+            </button>
+          )}
 
           {!isHQ && (
             <button
@@ -1018,10 +1104,10 @@ export function CommandCenter({
             aria-label="Open live notifications"
             className="relative inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg pd-btn-secondary text-xs font-medium cursor-pointer"
           >
-            <Bell className="w-3.5 h-3.5 text-[#38BDF8]" />
+            <Bell className="w-3.5 h-3.5 text-[#00E5FF]" />
             <span className="hidden sm:inline">Alerts</span>
             {unreadNotifCount > 0 && (
-              <span className="font-mono-num tabular-nums text-[10px] font-semibold px-1.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30">
+              <span className="font-mono-num tabular-nums text-[10px] font-semibold px-1.5 rounded-full bg-[#00E5FF]/15 text-[#7CF0FF] border border-[#00E5FF]/35">
                 {unreadNotifCount}
               </span>
             )}
@@ -1157,6 +1243,86 @@ export function CommandCenter({
         <div className="space-y-4 min-w-0">
           {/* Top Row: 4 KPI Cards */}
           <DashboardKpiRow items={kpiItems} compact={compact} />
+
+          {/* Live AI Activity & Intraday Feed (terminal-clean rows) */}
+          <SpatialCard className="p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2 border-b border-white/[0.06]">
+              <div className="flex items-center gap-2">
+                <span className="w-6 h-6 rounded-md bg-[#00E5FF]/10 border border-[#00E5FF]/25 flex items-center justify-center text-[#00E5FF]">
+                  <Terminal className="w-3.5 h-3.5" />
+                </span>
+                <h3 className="font-mono-num text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-100">
+                  Live AI Activity &amp; Intraday Feed
+                </h3>
+                <StatusBadge tone="cyan" pulse>
+                  STREAM
+                </StatusBadge>
+              </div>
+              {isHQ && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('assistant')}
+                  className="font-mono-num text-[10px] uppercase tracking-[0.06em] text-[#00E5FF] hover:text-cyan-200 inline-flex items-center gap-1 cursor-pointer"
+                >
+                  Open Mission Control
+                  <ArrowUpRight className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+
+            {liveFeedItems.length === 0 ? (
+              <p className="py-4 text-center font-mono-num text-xs text-slate-500">
+                [IDLE] No recent notifications, messages, or bookings logged yet.
+              </p>
+            ) : (
+              <div className="divide-y divide-white/[0.05]">
+                {liveFeedItems.map((ev) => {
+                  const tagCls =
+                    ev.tone === 'emerald'
+                      ? 'bg-[#10B981]/12 border-[#10B981]/30 text-emerald-300'
+                      : ev.tone === 'amber'
+                      ? 'bg-[#F59E0B]/12 border-[#F59E0B]/30 text-amber-300'
+                      : ev.tone === 'violet'
+                      ? 'bg-[#7C3AED]/14 border-[#7C3AED]/35 text-violet-200'
+                      : 'bg-[#00E5FF]/10 border-[#00E5FF]/30 text-[#7CF0FF]';
+                  return (
+                    <div
+                      key={ev.id}
+                      className="py-2 flex items-center justify-between gap-3 hover:bg-white/[0.02] -mx-2 px-2 rounded-lg transition-colors"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span
+                          className={`font-mono-num text-[9px] font-semibold uppercase tracking-[0.06em] px-1.5 py-0.5 rounded border shrink-0 ${tagCls}`}
+                        >
+                          [{ev.tag}]
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-xs font-medium text-slate-100 truncate">
+                            {ev.title}
+                            <span className="text-slate-500 font-normal ml-2 hidden sm:inline">
+                              {ev.detail}
+                            </span>
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2.5 shrink-0">
+                        <span className="font-mono-num text-[10px] text-slate-500 hidden md:inline">
+                          {ev.timeAgo}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={ev.onAction}
+                          className="px-2 py-1 rounded-md bg-[#11131B] hover:bg-[#1A1F2E] border border-white/[0.09] hover:border-[#00E5FF]/35 font-mono-num text-[10px] font-medium text-slate-200 hover:text-white cursor-pointer transition-colors"
+                        >
+                          {ev.actionLabel}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </SpatialCard>
 
           {/* Middle Left: Stage Flow + Pure-SVG Revenue Area Chart */}
           <StageFlowAndRevenueCard

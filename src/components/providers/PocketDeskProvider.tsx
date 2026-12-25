@@ -49,6 +49,8 @@ export interface ToastMessage {
 }
 
 export type DensityMode = 'comfortable' | 'compact';
+export type WorkspaceErgonomicsMode = 'desk' | 'truck';
+export type AwayModeTier = 0 | 1 | 2 | 3;
 
 interface PocketDeskContextValue {
   db: PocketDeskDatabase;
@@ -56,6 +58,10 @@ interface PocketDeskContextValue {
   cloudHydrated: boolean;
   density: DensityMode;
   setDensity: (d: DensityMode) => void;
+  workspaceMode: WorkspaceErgonomicsMode;
+  setWorkspaceMode: (m: WorkspaceErgonomicsMode) => void;
+  awayModeTier: AwayModeTier;
+  setAwayModeTier: (tier: AwayModeTier) => void;
   pushToast: (toast: Omit<ToastMessage, 'id'>) => void;
   dismissToast: (id: string) => void;
   authUser: User | null;
@@ -100,6 +106,31 @@ export function PocketDeskProvider({
     }
     return 'comfortable';
   });
+  const [workspaceMode, setWorkspaceModeState] =
+    useState<WorkspaceErgonomicsMode>(() => {
+      if (typeof window === 'undefined') return 'desk';
+      try {
+        const saved = window.localStorage.getItem('pocketdesk_workspace_mode');
+        if (saved === 'truck' || saved === 'desk') return saved;
+      } catch {
+        // ignore
+      }
+      return 'desk';
+    });
+  const [awayModeTier, setAwayModeTierState] = useState<AwayModeTier>(() => {
+    if (typeof window === 'undefined') return 0;
+    try {
+      const saved = Number(
+        window.localStorage.getItem('pocketdesk_away_mode_tier')
+      );
+      if (saved === 0 || saved === 1 || saved === 2 || saved === 3) {
+        return saved;
+      }
+    } catch {
+      // ignore
+    }
+    return 0;
+  });
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [cloudSynced, setCloudSynced] = useState(false);
@@ -114,6 +145,24 @@ export function PocketDeskProvider({
     setDensityState(d);
     try {
       window.localStorage.setItem('pocketdesk_density', d);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const setWorkspaceMode = useCallback((m: WorkspaceErgonomicsMode) => {
+    setWorkspaceModeState(m);
+    try {
+      window.localStorage.setItem('pocketdesk_workspace_mode', m);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const setAwayModeTier = useCallback((tier: AwayModeTier) => {
+    setAwayModeTierState(tier);
+    try {
+      window.localStorage.setItem('pocketdesk_away_mode_tier', String(tier));
     } catch {
       // ignore
     }
@@ -323,6 +372,10 @@ export function PocketDeskProvider({
       cloudHydrated,
       density,
       setDensity,
+      workspaceMode: hydrated ? workspaceMode : 'desk',
+      setWorkspaceMode,
+      awayModeTier: hydrated ? awayModeTier : (0 as AwayModeTier),
+      setAwayModeTier,
       pushToast,
       dismissToast,
       authUser,
@@ -342,6 +395,10 @@ export function PocketDeskProvider({
       cloudHydrated,
       density,
       setDensity,
+      workspaceMode,
+      setWorkspaceMode,
+      awayModeTier,
+      setAwayModeTier,
       pushToast,
       dismissToast,
       authUser,
@@ -361,7 +418,7 @@ export function PocketDeskProvider({
     <MotionConfig reducedMotion="user">
       <PocketDeskContext.Provider value={value}>
         {children}
-        {/* Stacked Bottom-Right Toast System */}
+        {/* Stacked Bottom-Right Monospace Telemetry Toast Pills */}
         <div
           aria-live="polite"
           className="fixed bottom-20 md:bottom-5 right-4 z-[90] flex flex-col gap-2 w-[calc(100vw-2rem)] max-w-sm pointer-events-none"
@@ -376,31 +433,52 @@ export function PocketDeskProvider({
                   : t.tone === 'info'
                   ? Info
                   : CheckCircle2;
+              const prefix =
+                t.tone === 'error'
+                  ? '[ALERT]'
+                  : t.tone === 'warning'
+                  ? '[WARN]'
+                  : t.tone === 'info'
+                  ? '[INFO]'
+                  : '[SYNCED]';
+              const toneBorder =
+                t.tone === 'error'
+                  ? 'border-[#EF4444]/35'
+                  : t.tone === 'warning'
+                  ? 'border-[#F59E0B]/35'
+                  : t.tone === 'info'
+                  ? 'border-[#00E5FF]/35'
+                  : 'border-[#10B981]/35';
               const iconColor =
                 t.tone === 'error'
-                  ? 'text-red-400'
+                  ? 'text-[#EF4444]'
                   : t.tone === 'warning'
-                  ? 'text-amber-400'
+                  ? 'text-[#F59E0B]'
                   : t.tone === 'info'
-                  ? 'text-sky-400'
-                  : 'text-emerald-400';
+                  ? 'text-[#00E5FF]'
+                  : 'text-[#10B981]';
 
               return (
                 <motion.div
                   key={t.id}
-                  initial={{ opacity: 0, y: 14, scale: 0.96 }}
+                  initial={{ opacity: 0, y: 12, scale: 0.96 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 8, scale: 0.96 }}
-                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                  className="pointer-events-auto rounded-2xl hq-glass-popover px-4 py-3 flex items-start gap-3"
+                  transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                  className={`pointer-events-auto rounded-xl bg-[#0A0B10]/95 backdrop-blur-xl border ${toneBorder} shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_18px_42px_-12px_rgba(0,0,0,0.85)] px-3.5 py-2.5 flex items-start gap-2.5`}
                 >
-                  <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${iconColor}`} />
+                  <Icon className={`w-3.5 h-3.5 mt-0.5 shrink-0 ${iconColor}`} />
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-slate-50 leading-snug">
+                    <p className="text-xs font-medium text-slate-50 leading-snug">
+                      <span
+                        className={`font-mono-num text-[10px] font-semibold tracking-[0.06em] mr-1.5 ${iconColor}`}
+                      >
+                        {prefix}
+                      </span>
                       {t.title}
                     </p>
                     {t.description && (
-                      <p className="text-xs text-slate-400 mt-0.5 leading-snug">
+                      <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">
                         {t.description}
                       </p>
                     )}
@@ -411,7 +489,7 @@ export function PocketDeskProvider({
                           t.action?.onClick();
                           dismissToast(t.id);
                         }}
-                        className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-sky-400 hover:text-sky-300 transition-colors cursor-pointer"
+                        className="mt-1.5 inline-flex items-center gap-1 font-mono-num text-[11px] font-medium text-[#00E5FF] hover:text-cyan-200 transition-colors cursor-pointer"
                       >
                         <RotateCcw className="w-3 h-3" />
                         {t.action.label}
@@ -422,7 +500,7 @@ export function PocketDeskProvider({
                     type="button"
                     onClick={() => dismissToast(t.id)}
                     aria-label="Dismiss notification"
-                    className="text-slate-500 hover:text-slate-300 transition-colors p-0.5 cursor-pointer"
+                    className="text-slate-500 hover:text-slate-200 transition-colors p-0.5 cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>

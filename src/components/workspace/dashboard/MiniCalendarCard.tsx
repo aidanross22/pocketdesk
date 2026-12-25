@@ -126,7 +126,7 @@ export function MiniCalendarCard({
             type="button"
             onClick={handlePrevMonth}
             aria-label="Previous month"
-            className="p-1 rounded-lg bg-[#161B22] hover:bg-[#1E2633] border border-white/[0.08] text-slate-300 transition-colors cursor-pointer"
+            className="p-1 rounded-lg bg-[#11131B] hover:bg-[#1E2633] border border-white/[0.08] text-slate-300 transition-colors cursor-pointer"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
           </button>
@@ -134,7 +134,7 @@ export function MiniCalendarCard({
             type="button"
             onClick={handleNextMonth}
             aria-label="Next month"
-            className="p-1 rounded-lg bg-[#161B22] hover:bg-[#1E2633] border border-white/[0.08] text-slate-300 transition-colors cursor-pointer"
+            className="p-1 rounded-lg bg-[#11131B] hover:bg-[#1E2633] border border-white/[0.08] text-slate-300 transition-colors cursor-pointer"
           >
             <ChevronRight className="w-3.5 h-3.5" />
           </button>
@@ -180,7 +180,7 @@ export function MiniCalendarCard({
               {count > 0 && (
                 <span
                   className={`absolute bottom-0.5 w-1 h-1 rounded-full ${
-                    isToday ? 'bg-[#06070A]' : 'bg-emerald-400'
+                    isToday ? 'bg-[#07080C]' : 'bg-emerald-400'
                   }`}
                 />
               )}
@@ -207,7 +207,7 @@ export function MiniCalendarCard({
         </div>
 
         {selectedAppointments.length === 0 ? (
-          <div className="rounded-xl bg-[#090B10] border border-white/[0.06] px-3 py-3 text-center">
+          <div className="rounded-xl bg-[#07080C] border border-white/[0.06] px-3 py-3 text-center">
             <p className="text-[11px] text-slate-500">
               No {isHQ ? 'appointments' : 'booked jobs'} on {selectedDateLabel}.
             </p>

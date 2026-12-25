@@ -225,7 +225,7 @@ export function ExecutionLogsPanel() {
           <div
             className={`${
               selectedLog ? 'lg:col-span-7' : 'lg:col-span-12'
-            } divide-y divide-white/[0.06] rounded-xl border border-white/[0.07] bg-[#090B10] max-h-[520px] overflow-y-auto`}
+            } divide-y divide-white/[0.06] rounded-xl border border-white/[0.07] bg-[#07080C] max-h-[520px] overflow-y-auto`}
           >
             {filtered.map((log) => {
               const st = statusStyle(log.status);
@@ -273,7 +273,7 @@ export function ExecutionLogsPanel() {
           </div>
 
           {selectedLog && (
-            <div className="lg:col-span-5 rounded-xl border border-sky-400/30 bg-[#090B10] p-4 space-y-3">
+            <div className="lg:col-span-5 rounded-xl border border-sky-400/30 bg-[#07080C] p-4 space-y-3">
               <div className="flex items-center justify-between border-b border-white/[0.06] pb-2">
                 <p className="text-xs font-bold text-sky-400">
                   Trace Details
@@ -295,7 +295,7 @@ export function ExecutionLogsPanel() {
                 </p>
                 <p className="text-slate-300">{selectedLog.summary}</p>
               </div>
-              <pre className="rounded-lg bg-[#06070A] border border-white/[0.08] p-3 text-[11px] font-mono-num text-emerald-400 overflow-x-auto max-h-[320px] whitespace-pre-wrap">
+              <pre className="rounded-lg bg-[#07080C] border border-white/[0.08] p-3 text-[11px] font-mono-num text-emerald-400 overflow-x-auto max-h-[320px] whitespace-pre-wrap">
                 {selectedLog.payloadJson ||
                   JSON.stringify(
                     {

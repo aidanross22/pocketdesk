@@ -410,7 +410,7 @@ export function AntigravityAgentsPanel({
                     className={`px-2.5 py-1 rounded-lg border text-[11px] cursor-pointer transition-colors ${
                       active
                         ? 'bg-emerald-500/12 border-emerald-500/30 text-emerald-300'
-                        : 'bg-[#090B10] border-white/[0.08] text-slate-400 hover:text-slate-200'
+                        : 'bg-[#07080C] border-white/[0.08] text-slate-400 hover:text-slate-200'
                     }`}
                   >
                     {active ? '✓ ' : '+ '}
@@ -486,7 +486,7 @@ export function AntigravityAgentsPanel({
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-start gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-[#161B22] border border-sky-400/25 flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-[#11131B] border border-sky-400/25 flex items-center justify-center shrink-0">
                       <Bot className="w-5 h-5 text-sky-400" />
                     </div>
                     <div>
@@ -554,7 +554,7 @@ export function AntigravityAgentsPanel({
                   </div>
                 </div>
 
-                <p className="text-xs text-slate-300 bg-[#090B10] border border-white/[0.06] rounded-xl p-2.5 line-clamp-2">
+                <p className="text-xs text-slate-300 bg-[#07080C] border border-white/[0.06] rounded-xl p-2.5 line-clamp-2">
                   {agent.systemPrompt}
                 </p>
 
@@ -570,7 +570,7 @@ export function AntigravityAgentsPanel({
                 </div>
 
                 {/* Team Attachment Row */}
-                <div className="rounded-xl bg-[#090B10] border border-white/[0.07] p-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div className="rounded-xl bg-[#07080C] border border-white/[0.07] p-2.5 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 text-[11px] text-slate-300">
                     <Link2 className="w-3.5 h-3.5 text-sky-400" />
                     <span>Attached Team Member:</span>
@@ -641,7 +641,7 @@ export function AntigravityAgentsPanel({
 
       {/* Interactive Agent Test Console */}
       {testingAgent && (
-        <div className="rounded-2xl bg-[#090B10] border border-sky-400/35 p-5 space-y-3">
+        <div className="rounded-2xl bg-[#07080C] border border-sky-400/35 p-5 space-y-3">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-[10px] font-mono-num uppercase text-sky-400">
@@ -681,7 +681,7 @@ export function AntigravityAgentsPanel({
           </div>
 
           {testOutput && (
-            <div className="rounded-xl bg-[#06070A] border border-emerald-500/30 p-3.5 space-y-1.5">
+            <div className="rounded-xl bg-[#07080C] border border-emerald-500/30 p-3.5 space-y-1.5">
               <p className="text-[10px] font-mono-num uppercase text-emerald-400">
                 Agent Response (Logged to Execution Logs)
               </p>
